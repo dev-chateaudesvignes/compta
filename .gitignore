@@ -26,3 +26,10 @@ npm-debug.log*
 # Divers (Next.js)
 *.pem
 /coverage
+
+# Import Airtable : lots (données client) et journaux
+/data/import/
+/logs/
+
+# Environnement Python
+/venv/

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible } from "next/font/google";
 import "./globals.css";
-import "./ecrans.css";
 
 // Police très lisible (maquettes) : conçue pour les personnes qui voient mal.
 const atkinson = Atkinson_Hyperlegible({
