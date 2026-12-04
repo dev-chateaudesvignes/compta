@@ -1,6 +1,9 @@
+# Version 04/12/2026 — ajout stock_txt_clean, skip_rows, BAD_DATES dict (rétrocompatible) ; chemins relatifs à IMPORT_DIR
 """Préparation d'un lot d'import (une campagne) : logique commune à toutes les campagnes.
 
-Usage : python3 prep_commun.py config_2223      (module de config, sans .py)
+Usage (depuis la racine du repo) : python3 scripts/import/prep_commun.py config_2223      (module de config, sans .py)
+Chemins des configs (FACTURES, BL_CSV, OUT…) relatifs à IMPORT_DIR (variable d’environnement, défaut data/import) :
+sources/AANN/ (fichiers), sources/AANN/csv/ (conversions), lots/ (lots produits). Un chemin absolu reste accepté.
 Une config de campagne (config_AANN.py) ne contient que ce qui change d'une année à l'autre :
 fichiers, positions de colonnes, champs / assolement, contrats de vente, chiffres du FARM,
 correspondance lignes de facture -> produits, notes, dates corrigées, corrections d'autres campagnes.
@@ -16,6 +19,9 @@ Règles métier communes (décisions dans decisions.md) :
 import json, csv, sys, os, datetime, importlib
 from collections import defaultdict
 
+IMPORT_DIR = os.environ.get('IMPORT_DIR', 'data/import')
+def chemin(p): return os.path.join(IMPORT_DIR, p)
+
 
 def r2(x): return round(x + 0, 2)
 def ref(table, key): return {'$ref': table, 'key': key}
@@ -24,7 +30,7 @@ def ref(table, key): return {'$ref': table, 'key': key}
 # ------------------------------------------------------------------ lecture du fichier Factures (.ods)
 def parse_factures(cfg):
     import pandas as pd
-    x = pd.read_excel(cfg.FACTURES, sheet_name=None, header=None, engine='odf')
+    x = pd.read_excel(chemin(cfg.FACTURES), sheet_name=None, header=None, engine='odf')
 
     def num(v):
         if v is None or (isinstance(v, float) and pd.isna(v)): return 0.0
@@ -58,7 +64,7 @@ def parse_factures(cfg):
         parts = {c: num(r[k]) for k, c in I['cultures'].items()}
         lines.append(dict(onglet='Intrants', section=section, date=dt(r[I['date']]), date_txt=txt(r[I['date']]), libelle=lib,
                           montant=num(r[I['montant']]), parts=parts, a_repartir=num(r[I['a_rep']]), hc=num(r[I['hc']]),
-                          stock_eur=num(r[I['stock']]), stock_txt=txt(r[I['stock_txt']]), ouv_eur=num(r[I['ouv']]),
+                          stock_eur=num(r[I['stock']]), stock_txt=I.get('stock_txt_clean', lambda t: t)(txt(r[I['stock_txt']])), ouv_eur=num(r[I['ouv']]),
                           note=' '.join(t for t in [txt(r[k]) for k in I['notes']] if t)))
     T = cfg.COL_TRAVAUX
     for i, r in x['Travaux Agricoles'].iterrows():
@@ -74,7 +80,7 @@ def parse_factures(cfg):
     F = cfg.COL_CHARGES
     for i, r in x['Charges Diverses'].iterrows():
         lib = txt(r[F['lib']])
-        if i < F['first_row'] or lib == '' or lib.startswith('Total'): continue
+        if i < F['first_row'] or lib == '' or lib.startswith('Total') or i in F.get('skip_rows', ()): continue
         m = num(r[F['montant']])
         if m == 0: continue
         cats = [c for k, c in F['cats'].items() if num(r[k]) != 0]
@@ -120,7 +126,7 @@ def build(cfg):
         try: return float(s) if s else None
         except ValueError: return None
     livs = []; cur = None
-    for r in csv.reader(open(cfg.BL_CSV)):
+    for r in csv.reader(open(chemin(cfg.BL_CSV))):
         r = (r + [''] * 16)[:16]
         if r[0].strip() in cfg.BL_CULT: cur = cfg.BL_CULT[r[0].strip()]; continue
         if cur is None or cur in cfg.BL_SKIP or r[0].count('/') != 2 or not r[1].strip(): continue
@@ -182,8 +188,9 @@ def build(cfg):
         notes = [x for x in [note] if x]
         if typ == 'Report stock':
             notes.append(f'Stock reporté de {prev} (date du fichier : {date or "aucune"}).'); date = f'{YEAR - 1}-07-01'
-        elif date in cfg.BAD_DATES:
-            notes.append(f'Date corrigée d’un an (fichier : {date}), décision 04/12/2026.'); date = f'{int(date[:4]) - 1}{date[4:]}'
+        elif date in cfg.BAD_DATES:   # set : année − 1 ; dict : date du fichier -> date corrigée
+            d2 = cfg.BAD_DATES[date] if isinstance(cfg.BAD_DATES, dict) else f'{int(date[:4]) - 1}{date[4:]}'
+            notes.append(f'Date corrigée d’un an (fichier : {date}), décision 04/12/2026.'); date = d2
         elif date in getattr(cfg, 'DATES_A_VERIFIER', ()):
             notes.append(f'Date du fichier ({date}) hors des dates de la campagne : à vérifier.')
         fl = {'Libellé': lib, 'Clé facture': key, 'Campagne': [ref('Campagnes', CAMP)], 'Type': typ, 'Famille': fam,
@@ -294,9 +301,10 @@ def build(cfg):
     lot = {'lot': cfg.LOT, 'description': cfg.DESCRIPTION,
            'steps': [{'table': t, 'mode': m, 'records': r} for t, m, r in steps if r],
            'controles': [dict(table='Campagnes', key=k, field=fd, attendu=v, tolerance=0.05) for k, fd, v in C]}
-    os.makedirs(os.path.dirname(cfg.OUT), exist_ok=True)
-    json.dump(lot, open(cfg.OUT, 'w'), ensure_ascii=False, indent=1)
-    print('->', cfg.OUT, '| résultat attendu', resu)
+    out = chemin(cfg.OUT)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    json.dump(lot, open(out, 'w'), ensure_ascii=False, indent=1)
+    print('->', out, '| résultat attendu', resu)
     return lot, L
 
 

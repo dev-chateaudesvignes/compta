@@ -9,11 +9,46 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 04/12/2026 — Configs d'import versionnées
+- **Décision** : configs d'import (`config_AANN.py`) versionnées dans `scripts/import/`, avec `prep_commun.py` ; sources et lots dans `data/import/` (hors git). Chemins des configs relatifs à `IMPORT_DIR` (variable d'environnement, défaut `data/import`) : `sources/AANN/` (fichiers), `sources/AANN/csv/` (conversions), `lots/` (lots produits). Lancement depuis la racine du repo : `python3 scripts/import/prep_commun.py config_AANN`. Les archives `*.zip` ne sont pas versionnées.
+- **Par** : Nardis
+- **Pourquoi** : pérennité : les règles propres à chaque campagne doivent pouvoir être relues et rejouées depuis le repo, pas seulement depuis le projet « compta_airtable_2 ».
+- **Impact** : `scripts/import/` (`prep_commun.py`, `config_2021.py` ; `config_2122.py` et `config_2223.py` à ajouter, `config_2021` importe `config_2122` qui importe `config_2223`), `.gitignore`. Rien n'est régénéré pour l'instant : à la prochaine campagne, vérifier que les lots régénérés sont identiques octet pour octet aux lots appliqués. Les lots déjà appliqués restent à la racine de `data/import/` ; les nouveaux iront dans `data/import/lots/`.
+- **Écarté** : configs hors git (« Emplacement du générateur commun et des configs », « Config 20/21 rangée avec les données »).
+
+### 04/12/2026 — Familles de Boravi WG et Mandarin Gold corrigées
+- **Décision** : Boravi WG passe de « Désherbants » à **« Insecticides »** ; Mandarin Gold passe d'« Insecticides » à **« Désherbants »**. Changé partout : catalogue Produits (2), Achats (12 lignes, 20/21 à 24/25), Usages (11 lignes, ceux qui pilotent la Synthèse). Journal : `logs/familles_boravi_mandarin_20261204.json`.
+- **Par** : Nardis (signalé par le projet « compta_airtable_2 » : le FARM 20-21 range Boravi en insecticides)
+- **Pourquoi** : Boravi WG est un insecticide, Mandarin Gold un désherbant ; le catalogue 24/25 les avait inversés.
+- **Impact** : lignes Désherbants / Insecticides de la Synthèse de 20/21 à 24/25. Totaux et résultats inchangés (relus : 20/21 25 233,35 ; 21/22 42 853,50 ; 22/23 13 328,98 ; 23/24 −1 516,32 ; 24/25 6 758,50).
+
+### 04/12/2026 — Import 20/21
+- **Lot** `lot_2021.json` (préparé avec `prep_commun.py` + `config_2021.py`), appliqué sur la base de travail tel qu'il a été livré (décision Nardis). Rapport : `docs/import/2020-2021.md`. `prep_commun.py` reçoit 3 options rétrocompatibles (`stock_txt_clean`, `skip_rows`, `BAD_DATES` en dict).
+- **Assurance grêle 20/21** (1 351,52 €, absente de Factures 20-21) : ligne créée d'après le FARM 20-21, répartie par culture comme le FARM (blé 254,72 ; orge 203,85 ; colza 892,95).
+- **Bonus TSA 20/21** (2 902,35 €, absent de Factures 20-21) : ligne créée d'après le FARM 20-21, **hors culture** (le FARM le répartit sur les cultures).
+- **Colonne « Invests » des frais généraux 20/21** (605,88 € : Trading EU, Amazon EU, bétonnière, Gosto) : **répartie en « Divers frais généraux »** comme le FARM 20-21 (ligne « Petits investissements » des charges fixes), donc dans le résultat. **Différent de 22/23** (« Import 22/23 » : colonne « Invests » en « Hors culture », hors résultat) : pour l'historique, on suit le FARM de chaque campagne. La règle pour l'app (petit matériel : charge de la campagne ou hors résultat ?) est à trancher avec le client : question n° 18, qui conditionne la gestion de la famille « Hors culture » dans l'app.
+- **Report revendu** (Nemo 30 €, Ogive 111,58 €, colonne HC) et 15-15-15 (13,30 €) : hors culture comme le FARM. Huile Adenda 20 l : part HC (35,05 €) sur une ligne séparée.
+- **Dates corrigées** (fausses d'un an) : chaux et CAP 95 « 31/07/2019 » → 2020 (seul cas corrigé **vers l'avant**), analyses de terre 08/2021 → 2020, achats du 30/11/2021 → 2020, travaux TSA du 28/12/2021 → 2020, MSA / Crédit agricole 06 à 12/2022 → 2021, ristournes et intérêts Interval 31/12/2022 → 2021. Latitude T4 (02/2022) et complément (05/2022) gardés.
+- Ligne « AFR Auvet 22/12/2024 » des charges (sans colonne, hors total) ignorée.
+- **Résultat 20/21 = 25 233,35 €** (FARM 25 253,54 € ; écart −20,19 € dans `ecarts.md`). Stock au 30/06/21 = 2 551,95 € = ouverture 21/22, produit par produit (23 produits).
+- **Par** : projet « compta_airtable_2 » (préparation), lot validé tel quel par Nardis le 04/12.
+- **Impact** : toutes les tables de la campagne 2020 / 2021 ; `scripts/import/prep_commun.py`.
+
+### 04/12/2026 — Config 20/21 rangée avec les données
+- **Décision** : `config_2021.py`, livré dans `scripts/import/`, est rangé dans `data/import/` (non versionné), comme prévu par « Emplacement du générateur commun et des configs ». La note de livraison `changements_2021.md` est gardée à côté.
+- **Par** : agent (à valider)
+- **Pourquoi** : la config contient des montants (données client).
+- **Impact** : `data/import/`. `config_2021.py` importe `config_2122` (absent de `data/import/`) : le lot 20/21 ne peut pas être régénéré depuis le repo.
+
+→ remplacée le 04/12/2026 (voir « Configs d'import versionnées »)
+
 ### 04/12/2026 — Emplacement du générateur commun et des configs
 - **Décision** : `prep_commun.py` (code seul, sans donnée client) est versionné dans `scripts/import/`. Les configs `config_AANN.py`, les sources et les lots (données client) restent dans `data/import/` (non versionné). Lancement : `PYTHONPATH=data/import python3 scripts/import/prep_commun.py config_AANN` (dépendances en plus de celles du chargeur : `pandas`, `odfpy`). `build_2223.py` est gardé dans `data/import/` pour mémoire (remplacé par `prep_commun.py` + `config_2223.py`). Complète « Lot et script de préparation hors du dépôt versionné » (même jour) pour le générateur commun.
 - **Par** : agent (à valider)
 - **Pourquoi** : le générateur contient les règles communes d'import : il doit survivre au projet « compta_airtable_2 » (pérennité) ; les configs contiennent des montants.
 - **Impact** : `scripts/import/prep_commun.py`, `data/import/`. Les configs 21/22 et 22/23 et les fichiers sources ne sont pas encore dans `data/import/` : les lots ne peuvent pas être régénérés depuis le repo.
+
+→ remplacée le 04/12/2026 (voir « Configs d'import versionnées ») pour l’emplacement des configs ; le versionnement de prep_commun.py reste valable
 
 ### 04/12/2026 — Coûts reportés sans produit : restent en Report stock
 - **Décision** : les lignes du bloc « Report » de Factures qui sont des coûts sans produit (22/23 : TSA Mise en sacs 45 €, sacs plastique 51 € ; 21/22 : TSA mise en sac engrais 45 €) restent de type **Report stock**, sans Stock produit, réparties sur les cultures. Le contrôle « Stock d'ouverture » d'un lot ne compte que les lignes de report rattachées à un produit, comme `Campagnes.Stock d'ouverture (€)`.

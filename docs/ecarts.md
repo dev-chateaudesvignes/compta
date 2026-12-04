@@ -59,6 +59,23 @@ Résultat par culture 22/23 (base / FARM) : blé 7 756,81 / 7 678,42 ; orge H 35
 | Clause gasoil | −0,01 non réparti | arrondi des parts (754,2945 € sur 754,29 €). |
 | Arrondis de prorata | quelques centimes | idem. |
 
+### 20/21 (résultat base 25 233,35 / FARM 25 253,54, −20,19)
+
+| Poste | Factures (import) | FARM 20-21 | Écart | Explication |
+|---|---|---|---|---|
+| Divers à répartir + ristournes | 353,27 | 333,07 | +20,20 | Analyses 247,40 + reliquats 244 + Epso 207 − ristournes 345,13 ; écart non expliqué. |
+| Ambition 4 l (report) | colza 123,52 | orge | ±123,52 | Fichier sur le colza, le FARM sur l'orge. On suit le fichier. |
+| Fianaky 2 l (report) | colza 23,27 | orge | ±23,27 | Idem. |
+| Total intrants | 37 975,11 | 37 954,91 | +20,20 | Divers à répartir. Assurance grêle reprise du FARM (pas de facture). |
+| Résultat | 25 233,35 | 25 253,54 | −20,19 | Divers à répartir (+0,01 d'arrondi). Bonus TSA : même total, colonne Total chez nous. |
+| Ajustements ventes | blé −322,17 ; orge −210,16 ; colza −341,30 | | | Encaissé FARM − contrats (Prix Moyens Réalisés récolte 2021). |
+
+Hors écart : le FARM met 5 400 € de « Récolte » dans la colonne DIVERS, hors total : ignoré.
+
+Résultat par culture 20/21 (base) : blé 8 820,99 ; orge H 14 985,30 ; colza 4 452,82 ; jachère −123,41 ; Bonus TSA hors culture −2 902,35.
+
+**Familles (04/12)** : Boravi WG passé en insecticides et Mandarin Gold en désherbants, dans toutes les campagnes. La ventilation désherbants / insecticides des écarts par famille ci-dessus (ex. colza 21/22) peut donc différer ; les totaux ne changent pas.
+
 ## 2. Anomalies des données (sans effet sur les totaux, ou acceptées)
 
 | Campagne | Anomalie | Traitement |
@@ -70,6 +87,9 @@ Résultat par culture 22/23 (base / FARM) : blé 7 756,81 / 7 678,42 ; orge H 35
 | 23/24 | Helsinki « 2,2 l » en stock à 0 € | stock non retenu. |
 | 23/24 | 2 BL blé « Puisot-Quatre Vingt » (deux champs) | pas de champ rattaché. |
 | 23/24 | 5 dates en 2025 | corrigées d'un an (décision 04/12) : 2324-094, 164, 166, 167, 168. |
+| 20/21 | BL 1393120 blé « Puisot+80 » (deux champs) | pas de champ rattaché. |
+| 20/21 | Frais généraux colonne « Invests » (605,88 €) en divers frais généraux, alors qu'en 22/23 la même colonne est hors culture | on suit le FARM de chaque année ; question n° 18. |
+| 20/21 | Chaux et CAP 95 datés du 31/07/2019 | corrigés d'un an vers l'avant (2020). |
 | 22/23 | Colza livré : BL 59,932 t / FARM 59,921 t | on suit les BL (11 kg). |
 | 22/23 | Unix Max « 2,1 l » et Priaxor « 1,9 l » en stock à 0 € | stock non retenu. |
 | 22/23 | Orge d'hiver de la moisson dans la colonne « Orge P » des factures | lue comme orge d'hiver. |

@@ -34,6 +34,10 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
     Dans Factures 21-22 : AFR Bouhans et Feurg 39,30 € daté du 08/10/2023 (même montant en 22/23 : la même cotisation comptée deux fois ?), Latitude 212 € daté du 23/05/2023, AFR Auvet daté du 22/12/2024. Ces lignes sont-elles bien des frais de 21/22 ?
     _Import : gardées en 21/22 avec la date du fichier, note « à vérifier » (achats 2122-182, 183, 184)._
 
+18. **Petit matériel (colonne « Invests ») : charge de la campagne ou hors résultat ?** (04/12/2026, import 20/21)
+    Les FARM ne le traitent pas pareil : en 20/21, 605,88 € (Trading EU, Amazon EU, bétonnière, Gosto) sont dans les charges fixes (« Petits investissements »), donc dans le résultat ; en 22/23, 520,03 € (motoculture, pulvérisateur dorsal) sont hors résultat. Pour l'app : un achat de petit matériel compte-t-il dans le compte d'exploitation (réparti en divers frais généraux) ou reste-t-il hors culture ? Y a-t-il un seuil (au-delà : investissement, compta officielle) ?
+    _Import : on suit le FARM de chaque campagne. La réponse décide si l'app garde une famille « Hors culture » pour le matériel et comment elle se saisit._
+
 ## Tranchées
 
 1. **Prix moyen pondéré et stock reporté** (27/11/2026) — **tranché le 04/12/2026** : le stock reporté entre dans le prix moyen : (valeur du stock reporté + achats de la campagne) ÷ (quantité reportée + quantités achetées). Formule `Stock produit.Prix moyen pondéré` mise à jour.

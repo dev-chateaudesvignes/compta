@@ -33,3 +33,6 @@ npm-debug.log*
 
 # Environnement Python
 /venv/
+
+# Archives (livraisons zip du projet compta_airtable_2)
+*.zip
