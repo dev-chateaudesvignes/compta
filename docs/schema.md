@@ -149,7 +149,7 @@ Toutes les charges viennent de **Usages** (lien inverse `fldaqnHICR616zqbW`), ro
 | Résultat avant impôts | fldk12FClE03DvRir | formule CA − intrants − prestations − FG | |
 | Résultat par ha | fldZq5MPsJEfIXlu9 | formule | |
 | Intrants par famille | Engrais fld55OQAC4p0jjdmL · Composts / fientes fld56DxXMRYfWadOF · Semences fldxHuokX8i67u9F8 · Désherbants fldFzbrEOvJSh7U2T · Fongicides fldNUjQhKFsByCNfC · Insecticides fld7nOau7C7WAZhIH · Antilimaces fldL7pO4CunmlgLNd · Autres phytos fldkF9PSUu70hImJ8 · Adjuvants fldzTcwSUvffmSLkY · Régulateurs fld5WERLzxaFJyBgs · Glyphosate fldQ0GtERQCOhbe9G · Oligos fldtUVdz7OJMxPpUg · CaO-MgO / analyse terre fldOiSMukPeQSqiX0 · Divers à répartir fld2qneFFdz6blwfe · Divers intrants (famille « Divers ») fldS4Kw0YYxPpeY2W · Assurance grêle fldTDzEQTOF0loRux | rollups par famille | |
-| Prestations par famille | Travail du sol fldV0E1KkkyG6l2Cf · Autres travaux fldG4uNNcK4mOzzKh · Travaux divers à répartir fldjX5brT9Xrus57l · Bonus TSA fldtnwSyCH5EmoswR · Clause gasoil fld1ifAh8cShjw4Hs · Récolte fld2VdwvGAuyUs6HV | rollups par famille | Bonus TSA : vide quand il est hors culture (24/25) |
+| Prestations par famille | Travail du sol fldV0E1KkkyG6l2Cf · Autres travaux fldG4uNNcK4mOzzKh · Travaux divers à répartir fldjX5brT9Xrus57l · ~~À SUPPRIMER – Bonus TSA~~ fldtnwSyCH5EmoswR · Clause gasoil fld1ifAh8cShjw4Hs · Récolte fld2VdwvGAuyUs6HV | rollups par famille | Bonus TSA renommé « À SUPPRIMER – Bonus TSA » le 04/12 : toujours hors culture, donc toujours vide |
 | Frais généraux par famille | MSA fldLPVJlJdZykv3Fs · Fermages / baux fldpNJwmHG76ObDvH · Assurances fldObUo6nonwTJrTi · Téléphone / internet fld9Nldkk6v8zYEdk · Centre comptable fldC5VVSVb4VLz90o · Taxes / AFR fldUpSgPlANeuAfyf · Impôts fld9o3NTRhChY5vCA · Divers frais généraux fldi6OMXaVywXn5lk | rollups par famille | |
 
 % CA : calcul d'affichage côté app (= ligne ÷ Total CA).
@@ -164,7 +164,7 @@ Toutes les charges viennent de **Usages** (lien inverse `fldaqnHICR616zqbW`), ro
 | Total frais généraux | fld1lBhQppFlfuIDI | rollup Σ Synthèse | |
 | Bonus TSA (montant total) | fld8oR1Ff9mRM41Qa | rollup Σ Achats.Montant produit, Famille = Bonus TSA | info (réparti ou non) |
 | Résultat cultures | fldUfPoXmxHHMIbNP | rollup Σ Synthèse.Résultat | |
-| Bonus TSA non réparti | fldL1DPaxFJjDjymd | rollup Σ Achats.Reste à répartir, Famille = Bonus TSA | part hors culture (24/25 : tout ; 23/24 : 0) |
+| Bonus TSA non réparti | fldL1DPaxFJjDjymd | rollup Σ Achats.Reste à répartir, Famille = Bonus TSA | part hors culture = tout le Bonus TSA, toutes campagnes (décision du 04/12) |
 | Résultat avant impôts | fldcbmBU6RGzReaLX | formule Résultat cultures − Bonus TSA non réparti | = « Total » du FARM |
 
 
@@ -194,7 +194,7 @@ Créée par l'app au premier achat (ou report) du produit dans la campagne ; `Ac
 | Ouverture (qté) / (€) | fldpdFSwwzDfZ6rjg / fldDYJeTESexBij3M | rollups Achats Type = Report stock | stock d'ouverture |
 | Acheté (qté) / (€) | fldcNr0Npp0lMdIUE / fldhEKpIVD3jqdJsU | rollups Type = Intrants | (€) inclut les lignes de coût sans quantité |
 | Acheté avec quantité (€) | fldwKiLPv6nRoIszN | rollup Type = Intrants et Quantité non vide | base du prix moyen |
-| Prix moyen pondéré (€/unité) | flddY5Bvw1onkQu0i | formule | achats de la campagne avec qté ; sinon prix du stock d'ouverture (question client n° 1) |
+| Prix moyen pondéré (€/unité) | flddY5Bvw1onkQu0i | formule (Ouverture € + Acheté avec quantité €) ÷ (Ouverture qté + Acheté qté) | stock reporté compris (décision du 04/12, question client n° 1) |
 | Disponible (qté) / (€) | fldALe7qWSQipdTwV / fldGDWIlND83p0ZJb | formules ouverture + acheté | |
 | Stock au 30/06 (qté) / (€) | fldfqggwWgVllLdhX / fldKdqvNCz55TTBMo | rollups Σ Achats.Stock au 30/06 | (€) = valeurs saisies ligne par ligne, comme le fichier Factures |
 | Stock au 30/06 au PMP (€) | fldUi7sag0RDjfnRo | formule qté × prix moyen | règle de l'app ; info / contrôle |
@@ -202,7 +202,7 @@ Créée par l'app au premier achat (ou report) du produit dans la campagne ; `Ac
 | Dernier achat | fldsQAThFDl0cvS71 | rollup MAX Date, Type = Intrants | vide = seulement du report |
 | En stock | fldG22khGdudWlADJ | formule 1/0 | stock au 30/06 > 0 |
 
-Campagnes : `Stock d'ouverture (€)` fldC4O6fYLQ6Pci34, `Stock au 30/06 (€)` fldUnYfAvImShc6W9, `Nb produits en stock au 30/06` fldSOXHemJF9faJtN, lien `Stock produit` fldJg1OT3uSncVkS4. **Contrôle du report** quand on importe une campagne plus ancienne : `Stock au 30/06 (€)` de N-1 = `Stock d'ouverture (€)` de N (et produit par produit).
+Campagnes : `Stock d'ouverture (€)` fldC4O6fYLQ6Pci34, `Stock au 30/06 (€)` fldUnYfAvImShc6W9, `Nb produits en stock au 30/06` fldSOXHemJF9faJtN, lien `Stock produit` fldJg1OT3uSncVkS4. **Contrôle du report** quand on importe une campagne plus ancienne : `Stock au 30/06 (€)` de N-1 = `Stock d'ouverture (€)` de N (et produit par produit). `Stock d'ouverture (€)` ne compte que les lignes Report stock rattachées à un Stock produit : un coût reporté sans produit (ex. sacs TSA 22/23) reste en Report stock, réparti sur les cultures, hors stock d'ouverture (décision du 04/12).
 
 Contrôle 24/25 (02/12) : ouverture 4 953,94 € (30 lignes de report) ; acheté 48 635,31 € ; stock au 30/06/25 5 695,28 € = fichier ; utilisé 47 893,97 € ; 33 produits en stock. Avec la règle de l'app (qté × PMP), écarts surtout sur Kardix + Quibilium (pack) et Agave (stock 17 l + 20 l valorisés ligne par ligne dans le fichier).
 
