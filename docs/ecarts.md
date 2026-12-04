@@ -59,6 +59,19 @@ Résultat par culture 22/23 (base / FARM) : blé 7 756,81 / 7 678,42 ; orge H 35
 | Clause gasoil | −0,01 non réparti | arrondi des parts (754,2945 € sur 754,29 €). |
 | Arrondis de prorata | quelques centimes | idem. |
 
+### 19/20 (résultat base 13 890,09 / FARM 13 923,27, −33,18)
+
+| Poste | Import | FARM 19-20 | Écart | Explication |
+|---|---|---|---|---|
+| Bonus TSA | 1 749,03 | 1 715,85 (Total) / 1 749,04 (cultures) | +33,18 | On suit la facture. Seul écart de résultat. |
+| Urée 1 030 kg | blé 149,21 ; tournesol 208,20 | blé 357,41 | ±208,20 | On suit le fichier (note « sur blé à vérifier », question n° 19). |
+| Assurance grêle | répartie au prorata hors jachère | colonne Divers (non répartie) | 0 au total | Résultats par culture différents du FARM. |
+| Frais généraux par culture | prorata des surfaces | Centre comptable du blé saisi à 286,20 € (au lieu du prorata) | ±132,22 | Erreur du FARM : sa somme des cultures (20 100,93 €) ≠ son total (20 233,15 €). |
+| Livraisons colza | 46,342 t (BL) | 46,298 t | +0,044 t | On suit les BL. |
+| Ajustements ventes | blé −280,49 ; orge −486,87 ; colza −142,64 ; tournesol −107,26 | | | Encaissé FARM − contrats (Prix Moyens Réalisés, récolte 2020). |
+
+Résultat par culture 19/20 (base) : blé 9 407,13 ; orge H 4 369,95 ; colza 2 998,84 ; tournesol −450,83 ; jachère −685,97 ; Bonus TSA hors culture −1 749,03.
+
 ### 20/21 (résultat base 25 233,35 / FARM 25 253,54, −20,19)
 
 | Poste | Factures (import) | FARM 20-21 | Écart | Explication |
@@ -87,6 +100,10 @@ Résultat par culture 20/21 (base) : blé 8 820,99 ; orge H 14 985,30 ; colza 4 
 | 23/24 | Helsinki « 2,2 l » en stock à 0 € | stock non retenu. |
 | 23/24 | 2 BL blé « Puisot-Quatre Vingt » (deux champs) | pas de champ rattaché. |
 | 23/24 | 5 dates en 2025 | corrigées d'un an (décision 04/12) : 2324-094, 164, 166, 167, 168. |
+| 19/20 | BL « 104138690 » : un chiffre de moins que les autres | gardé tel quel. |
+| 19/20 | BL 2020 : orge « variété/lieu », un bon d'orge sans lieu, deux bons colza « Pommier+Puisot » | 3 bons non rattachés. |
+| 19/20 | Achats annulés par un avoir (Primus WG, Arkem, Terpal) | non importés (décision du 04/12) ; Pack Elatus + Arioste : achat et avoir importés, restes ±386,85 €. |
+| 19/20 → 20/21 | Priaxor : 1,9 l / 144,50 € en stock au 30/06/20 ; ligne de report 20/21 `2021-023` sans quantité (fichier) | quantité 1,9 l ajoutée le 04/12 ; report juste en quantité et en €. |
 | 20/21 | BL 1393120 blé « Puisot+80 » (deux champs) | pas de champ rattaché. |
 | 20/21 | Frais généraux colonne « Invests » (605,88 €) en divers frais généraux, alors qu'en 22/23 la même colonne est hors culture | on suit le FARM de chaque année ; question n° 18. |
 | 20/21 | Chaux et CAP 95 datés du 31/07/2019 | corrigés d'un an vers l'avant (2020). |

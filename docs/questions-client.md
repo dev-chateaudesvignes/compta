@@ -38,6 +38,11 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
     Les FARM ne le traitent pas pareil : en 20/21, 605,88 € (Trading EU, Amazon EU, bétonnière, Gosto) sont dans les charges fixes (« Petits investissements »), donc dans le résultat ; en 22/23, 520,03 € (motoculture, pulvérisateur dorsal) sont hors résultat. Pour l'app : un achat de petit matériel compte-t-il dans le compte d'exploitation (réparti en divers frais généraux) ou reste-t-il hors culture ? Y a-t-il un seuil (au-delà : investissement, compta officielle) ?
     _Import : on suit le FARM de chaque campagne. La réponse décide si l'app garde une famille « Hors culture » pour le matériel et comment elle se saisit._
 
+19. **Deux vérifications sur des intrants 19/20 (une seule question au client)** (04/12/2026, import 19/20)
+    - **Urée 1 030 kg : blé seul, ou blé + tournesol ?** Factures 19-20 la répartit blé 149,21 € / tournesol 208,20 €, avec la note « sur blé à vérifier » ; le FARM 19-20 met tout sur le blé (357,41 €).
+    - **Mandarin Pro : insecticide ?** Noté « insecticide » dans Factures et rangé en insecticides dans le FARM, utilisé sur le colza (18/19, 19/20) ; personne ne le sait vraiment de notre côté (Mandarin Gold, lui, est un désherbant).
+    _Import : urée comme le fichier (factures prioritaires), écart dans `ecarts.md` ; Mandarin Pro en insecticides._
+
 ## Tranchées
 
 1. **Prix moyen pondéré et stock reporté** (27/11/2026) — **tranché le 04/12/2026** : le stock reporté entre dans le prix moyen : (valeur du stock reporté + achats de la campagne) ÷ (quantité reportée + quantités achetées). Formule `Stock produit.Prix moyen pondéré` mise à jour.

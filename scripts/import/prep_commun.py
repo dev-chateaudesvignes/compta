@@ -1,4 +1,4 @@
-# Version 04/12/2026 — ajout stock_txt_clean, skip_rows, BAD_DATES dict (rétrocompatible) ; chemins relatifs à IMPORT_DIR
+# Version 04/12/2026 18h — options stock_txt_clean, skip_rows, BAD_DATES dict, FAMX_FG, CONTROLES_FIX (rétrocompatibles) ; chemins relatifs à IMPORT_DIR
 """Préparation d'un lot d'import (une campagne) : logique commune à toutes les campagnes.
 
 Usage (depuis la racine du repo) : python3 scripts/import/prep_commun.py config_2223      (module de config, sans .py)
@@ -242,11 +242,12 @@ def build(cfg):
                       parts=l['parts'], a_rep=l['a_repartir'])
         else:
             note = cfg.NOTES.get(i)
-            if l['famille'] == 'Hors culture':
+            fam = getattr(cfg, 'FAMX_FG', {}).get(i, l['famille'])   # famille forcée (sinon colonne du fichier)
+            if fam == 'Hors culture' and i not in getattr(cfg, 'FAMX_FG', {}):
                 note = 'Colonne « Invests » / HC du fichier : investissement, exclu des frais généraux comme le FARM.'
             if l['date'] is None and l['date_txt']:
                 note = ' '.join(x for x in [note, f'Date illisible dans le fichier (« {l["date_txt"]} »).'] if x)
-            add_achat(lib, 'Frais généraux', l['famille'], l['montant'], l['date'], note)
+            add_achat(lib, 'Frais généraux', fam, l['montant'], l['date'], note)
     for args in getattr(cfg, 'ACHATS_EXTRA', []):
         add_achat(**args)
     unused = [i for i in cfg.M if L[i - 1]['onglet'] != 'Intrants']; assert not unused, unused
@@ -290,6 +291,8 @@ def build(cfg):
          (CAMP, 'Tonnage livré (t)', r2(sum(cfg.BL_ATTENDU.values()) / 1000)), (CAMP, 'Surface assolée (ha)', cfg.SURF_TOTAL),
          (CAMP, 'Écart assolement (ha)', 0), (CAMP, "Stock d'ouverture (€)", ouv), (CAMP, 'Stock au 30/06 (€)', stock_fin)]
     C[6] = (CAMP, 'Tonnage livré (t)', round(sum(cfg.BL_ATTENDU.values()) / 1000, 3))
+    fixc = getattr(cfg, 'CONTROLES_FIX', {})    # valeurs attendues corrigées à la main (ex. usage ajouté par FIXES)
+    C = [(k, fd, fixc.get(fd, v)) for k, fd, v in C]
     C += cfg.CONTROLES_AUTRES
 
     fixes = getattr(cfg, 'FIXES', {})

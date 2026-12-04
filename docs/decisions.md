@@ -9,6 +9,31 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 04/12/2026 — Priaxor 20/21 et Mandarin Pro
+- **Décision** : (1) la ligne de report Priaxor 20/21 (`2021-023`, « Pack Priaxor + Relmer 1,9 l ») reçoit la quantité 1,9 l, corrigée directement dans la base (un enregistrement, journal `logs/priaxor_2021-023_20261204.json`) et dans `config_2021.py` pour les prochaines générations. (2) **Mandarin Pro reste en insecticides** (Factures le note « insecticide », le FARM le range en insecticides) ; à vérifier avec l'urée dans une seule question au client (n° 19).
+- **Par** : Nardis
+- **Pourquoi** : le stock au 30/06/20 (1,9 l) doit se retrouver en quantité à l'ouverture 20/21 ; pour Mandarin Pro, aucune source ne contredit le fichier.
+- **Impact** : Achats `2021-023`, Stock produit `Priaxor-2021` (ouverture 1,9 l, prix moyen 76,05 €/l) ; totaux inchangés.
+
+### 04/12/2026 — Achats annulés par un avoir
+- **Décision** : achat + avoir du même montant, tous deux sans répartition → **non importés** ; si l'achat est réparti, les deux sont importés et leurs restes s'annulent.
+- **Par** : Nardis
+- **Pourquoi** : un achat annulé sans répartition n'a aucun effet sur les comptes ; s'il est réparti, l'avoir doit rester visible pour expliquer le reste.
+- **Impact** : préparation des lots (`SKIP_LINES` de la config). 19/20 : Primus WG, Arkem, Terpal non importés ; Pack Elatus + Arioste importé (`1920-072` +386,85 € et avoir `1920-073` −386,85 € de reste à répartir). Contrôle « Reste à répartir = 0 » : ces paires sont des exceptions admises.
+
+### 04/12/2026 — Import 19/20
+- **Lot** `lot_1920.json` (2e livraison : Boravi WG en insecticides, comme la base), préparé avec `prep_commun.py` + `config_1920.py`, appliqué sur la base de travail. Rapport : `docs/import/2019-2020.md`. Les lots 22/23 à 20/21 ne sont pas réappliqués (base déjà corrigée). `prep_commun.py` reçoit 2 options rétrocompatibles : `FAMX_FG` (famille forcée d'une ligne de frais généraux) et `CONTROLES_FIX` (valeur attendue corrigée à la main). `config_2223.py` (familles Boravi WG / Mandarin Gold corrigées dans son catalogue) ajouté dans `scripts/import/`, chemins relatifs à `IMPORT_DIR` (catalogue 24/25 : `sources/2425/produits_2425.json`).
+- **Assurance grêle 19/20** (1 138,16 €, absente de Factures 19-20) : ligne créée d'après le FARM 19-20. Le FARM ne la répartit pas (colonne Divers) : répartie **au prorata des surfaces hors jachère**. Total = FARM, répartition par culture différente.
+- **Bonus TSA 19/20** = facture « SARL TSA complément (ref 18/19) » (1 749,03 €), hors culture. Le FARM 19-20 compte 1 715,85 € en Total et 1 749,04 € sur les cultures : **la facture fait foi**.
+- **Frais de transfert du siège social** (Latitude 636 €, greffes de Coutances 222,87 € et de Vesoul 91,43 €) : **hors culture**, exclus des frais généraux comme le FARM. Colonne HC (JS Fournitures, Jobard Motoculture, OCEP, Prolians : 370,05 €) : hors culture, comme en 22/23.
+- **« Régularisation taxe CRIV »** (30,50 €) : pas de colonne dans le fichier ; usage mis sur le blé comme le FARM (`1920-107-Blé`).
+- **Urée 1 030 kg** : le fichier la répartit blé 149,21 € / tournesol 208,20 € (note « sur blé à vérifier ») ; le FARM met tout sur le blé. **On suit le fichier** (question client n° 19).
+- **BL 2020** : orge écrite « variété/lieu », autres cultures « lieu/variété ». Toute l'orge est rattachée à Combe Martin ; un bon d'orge sans lieu et deux bons de colza « Pommier+Puisot » non rattachés.
+- **Dates corrigées** (fausses d'un an) : achats du 31/10/2020 et du 30/11/2020 → 2019 ; travaux TSA du 28/11/2020 → 2019 ; moisson tournesol 30/11/2021 → 2020 ; frais généraux de 09 à 12/2021 → 2020. SAUR 01/2021, Latitude T4 02/2021, greffe 01/2021 et transfert 04/2021 gardés.
+- **Résultat 19/20 = 13 890,09 €** (FARM 13 923,27 € ; écart −33,18 € = Bonus TSA facture − FARM). Stock au 30/06/20 = 3 054,68 € = ouverture 20/21 (en €, produit par produit ; Priaxor sans quantité à l'ouverture 20/21, voir le rapport).
+- **Par** : projet « compta_airtable_2 » (préparation), application demandée par Nardis le 04/12.
+- **Impact** : toutes les tables de la campagne 2019 / 2020 ; `scripts/import/prep_commun.py`, `config_1920.py`, `config_2223.py`.
+
 ### 04/12/2026 — Configs d'import versionnées
 - **Décision** : configs d'import (`config_AANN.py`) versionnées dans `scripts/import/`, avec `prep_commun.py` ; sources et lots dans `data/import/` (hors git). Chemins des configs relatifs à `IMPORT_DIR` (variable d'environnement, défaut `data/import`) : `sources/AANN/` (fichiers), `sources/AANN/csv/` (conversions), `lots/` (lots produits). Lancement depuis la racine du repo : `python3 scripts/import/prep_commun.py config_AANN`. Les archives `*.zip` ne sont pas versionnées.
 - **Par** : Nardis

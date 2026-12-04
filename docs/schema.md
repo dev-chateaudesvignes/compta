@@ -293,6 +293,8 @@ Seules les valeurs saisies (en noir) sont stockées ; supprimer la ligne = reven
 
 Lots JSON `data/import/lot_xxyy.json` chargés par `scripts/import/import_lot.py` (repo). Clé d'upsert par table (dans le script, `KEYS`) : Campagnes.Nom · Cultures.Nom · Parcellaire.Section · Champs.Clé import · Synthèse.Clé · Assolement.Clé · Livraisons.N° BL · Ventes.Clé import · Produits.Nom · Stock produit.Clé · Achats.Clé facture · Usages.Clé import. Champs écrits par **nom** (vérifiés contre le schéma avant écriture : un renommage arrête l'import). Contrôles après écriture = totaux attendus du FARM (`controles` du lot).
 
+Lot 19/20 (04/12) : 14 champs, 14 assolements, 5 Synthèse, 24 BL, 31 ventes, 19 nouveaux produits, 62 Stock produit, 175 achats, 405 usages.
+
 Lot 20/21 (04/12) : 14 champs, 14 assolements, 4 Synthèse, 22 BL, 27 ventes, 12 nouveaux produits, 59 Stock produit, 170 achats, 398 usages.
 
 Lot 23/24 : 15 champs, 15 assolements, 5 Synthèse, 20 BL, 27 ventes, 14 nouveaux produits, 58 Stock produit, 169 achats + correction Lambdastar 24/25 (2425-042 modifiée, 2425-R31 créée, usage colza rattaché au report), 477 usages.
