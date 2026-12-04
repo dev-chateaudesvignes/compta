@@ -1,0 +1,86 @@
+<!-- Version : 04/12/2026 12:40 (préparé dans le projet compta_airtable_2 ; remplacer le fichier entier, ne pas fusionner) -->
+# Écarts entre la base et les fichiers de synthèse (FARM) — et anomalies des données
+
+_Liste tenue à chaque import de campagne. « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
+
+**Question en cours (client)** : faut-il combler les écarts par des lignes fictives marquées **[ECARTS]** pour que la base retombe exactement sur chaque FARM, culture par culture ? Aujourd'hui, seules les ventes de grain sont recalées (lignes « AJUSTEMENT IMPORT »). Si oui : les lignes AJUSTEMENT IMPORT deviennent des lignes [ECARTS], et on en ajoute pour les autres écarts ci-dessous ; si non : les écarts restent documentés ici.
+
+## 1. Écarts de montants
+
+### Ventes de grain : contrats (Prix Moyens Réalisés) ≠ encaissé (FARM) — recalées par « AJUSTEMENT IMPORT »
+
+Une ligne par culture et par campagne, sans quantité, montant = encaissé FARM − contrats. Le CA de la base = FARM, mais ces montants ne viennent d'aucune pièce.
+
+| Campagne | Blé | Orge d'hiver | Colza | Orge de printemps | Maïs | Tournesol |
+|---|---|---|---|---|---|---|
+| 24/25 | +97,35 | −165,51 | −217,97 | | −1 159,38 | |
+| 23/24 | +58,09 | **−694,32** | −303,15 | −56,10 | | |
+| 22/23 | −242,81 | −368,05 | −214,47 | | | −40,69 |
+| 21/22 | −168,64 | −473,60 | −196,67 | | | |
+
+L'écart orge d'hiver 23/24 est beaucoup plus gros que les autres (vente manquante, prix d'un contrat faux, réfaction ?).
+
+### 24/25 (résultat base 6 758,50 / FARM 6 758,48)
+
+| Écart | Montant | Cause |
+|---|---|---|
+| Stockholm (fongicide) | blé +178,50 de charges, maïs −178,50 | facture : blé ; FARM : maïs. Décision 02/12 : on garde la facture. |
+| Arrondis de prorata | quelques centimes par culture, +0,02 au total | base : arrondi au centime par ligne ; FARM : toutes décimales. |
+
+### 23/24 (résultat base −1 516,32 / FARM −1 516,33)
+
+| Écart | Montant | Cause |
+|---|---|---|
+| Bonus TSA | blé −117,09, orge H −108,79, colza −161,24, orge P −52,23 de charges ; total identique | FARM 23-24 : réparti par culture ; base : hors culture (colonne Total), comme l'app (décision 04/12). |
+| Arrondis de prorata | ≤ 0,06 € par culture, +0,01 au total | idem 24/25. |
+| Familles d'intrants | Propyzaflash : autres phytos (base) / désherbants (FARM) | famille du catalogue produit ; totaux par culture identiques. |
+
+### 22/23 (résultat base 13 328,98 / FARM 13 314,31, +14,67)
+
+| Écart | Base − FARM | Cause |
+|---|---|---|
+| Clause gasoil | +14,67 au total (blé 4,17, orge H 5,60, colza 3,92, tournesol 0,98 de charges en moins dans la base) | facture 912,79 € ; FARM 927,46 €. Décision 04/12 : facture seule. |
+| Unibore (bore) | orge H −134,50 / colza +80,70 / tournesol +53,80 de charges | FARM décalé d'une colonne. Facture suivie. |
+| Lambdastar colza | colza +19,26 de charges | FARM compte 54,57 € (valeur du stock) au lieu de 73,83 € utilisés, et compense +19,26 en divers à répartir. Facture suivie. |
+| Sacs TSA (45 + 51 €) | blé −68,75, orge H +36,60, colza +25,67, tournesol +6,47 de charges | facture : à répartir ; FARM : tout sur le blé. Facture suivie. |
+| Entretien jachère et chemins (410 €) | tournesol +27,65 de charges | FARM oublie la part tournesol du prorata (son total reste 410 €). |
+| Arrondis de prorata | quelques centimes | idem. |
+
+Résultat par culture 22/23 (base / FARM) : blé 7 756,81 / 7 678,42 ; orge H 355,63 / 244,81 ; colza 8 587,89 / 8 704,47 ; tournesol −1 424,22 / −1 338,60 ; jachère −158,47 / −158,48.
+
+### 21/22 (résultat base 42 853,50 / FARM 43 062,37, −208,87)
+
+| Écart | Base − FARM (charges) | Cause |
+|---|---|---|
+| Semences | blé +55,00, orge H +202,50 | le FARM compte 257,50 € de moins que les factures (Fructidor / Astérion, Joyau + TSA Orge Joyau 100 €) ; aucune pièce ne l'explique. Facture suivie. |
+| Report Slider | blé +16,73 | ligne de report utilisée sur le blé, absente du FARM. |
+| Colza | −65,37 au total (désherbants +194,83, fongicides −238,01, insecticides −22,19) | le FARM range Boravi / Ambition autrement et compte 65,37 € de plus (fongicides, insecticides) sans pièce correspondante. |
+| Bonus TSA (« Complément additionnel ») | blé −2 496,16, orge H −1 487,28, colza −1 579,16 de charges ; total identique | FARM : réparti par culture ; base : hors culture (décision 04/12). |
+| Clause gasoil | −0,01 non réparti | arrondi des parts (754,2945 € sur 754,29 €). |
+| Arrondis de prorata | quelques centimes | idem. |
+
+## 2. Anomalies des données (sans effet sur les totaux, ou acceptées)
+
+| Campagne | Anomalie | Traitement |
+|---|---|---|
+| 24/25 | Maïs : 45,763 t vendues, aucun bon dans « BL 2025 » | rendement vide ; prix unitaire sur la quantité vendue (143,12 €/t comme le FARM). |
+| 24/25 | Lambdastar : 2 l de stock 23/24 fusionnés dans l'achat « 2 + 2 = 4 l » | séparé en report 2425-R31 + achat 2425-042. |
+| 24/25 | Packs (Kardix + Quibilium…) : stock valorisé ligne par ligne dans le fichier ≠ prix moyen du pack | accepté (petits écarts de stock sur les anciennes années, décision 04/12). |
+| 23/24 | C3 Sun : quantité absente du libellé, 7 l déduits du stock | note sur la ligne. |
+| 23/24 | Helsinki « 2,2 l » en stock à 0 € | stock non retenu. |
+| 23/24 | 2 BL blé « Puisot-Quatre Vingt » (deux champs) | pas de champ rattaché. |
+| 23/24 | 5 dates en 2025 | corrigées d'un an (décision 04/12) : 2324-094, 164, 166, 167, 168. |
+| 22/23 | Colza livré : BL 59,932 t / FARM 59,921 t | on suit les BL (11 kg). |
+| 22/23 | Unix Max « 2,1 l » et Priaxor « 1,9 l » en stock à 0 € | stock non retenu. |
+| 22/23 | Orge d'hiver de la moisson dans la colonne « Orge P » des factures | lue comme orge d'hiver. |
+| 22/23 | 7 dates d'un an trop tard (intrants, travaux, frais généraux) | corrigées d'un an (décision 04/12). |
+| 22/23 | BL colza : variété seule, pas de champ | pas de champ rattaché. |
+| 21/22 | « BL 2022 » : la section orge d'hiver contient les bons de 2023 (mêmes n°, juin 2023) | non importée ; orge 21/22 sans livraison, prix unitaire sur les 112,88 t vendues (FARM : 112,88 t livrées). Les vrais bons 2022 manquent. |
+| 21/22 | Ristournes de la coopérative (882,62 €) en recettes dans le FARM | lignes de vente de grain sans quantité, date de clôture. |
+| 21/22 | Ventes blé et colza datées 31/10/2023 | corrigées en 31/10/2022. |
+| 21/22 | 5 frais généraux de décembre 2023 et Ristournes appro 31/12/2023 | corrigés d'un an. |
+| 21/22 | MSA à date illisible (« 24/01/1900 ») ; AFR Bouhans 39,30 € (08/10/2023, montant identique en 22/23), Latitude 212 € (23/05/2023), AFR Auvet (22/12/2024) | importés sans correction, note « à vérifier » (possible doublon AFR entre 21/22 et 22/23). |
+| 21/22 | Ducat (interdit) : « 3,5 l » en stock à 0 € | stock non retenu. |
+| 21/22 | « TSA mise en sac engrais » (45 €) en stock sans produit | reporté en 22/23 (sans produit, hors contrôle de stock). |
+| Toutes | Paille, aides PAC, grêle sans date dans le FARM | date = clôture de la campagne (30/06), décision 04/12. |
+| Toutes | Champs : surfaces PAC qui varient d'une année à l'autre, Courrières en un seul champ en 22/23 | modifiables dans l'app ; pas de question client. |

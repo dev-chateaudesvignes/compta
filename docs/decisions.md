@@ -1,12 +1,19 @@
-# Journal des décisions — Gestion ferme
+<!-- Version : 04/12/2026 12:40 (projet compta_airtable_2), fusionnée dans le repo le 04/12/2026 avec les entrées propres au repo (aucune entrée effacée). -->
+# Décisions & besoins de données
 
-Source de vérité du projet (voir `.claude/CLAUDE.md` §2). Entrées les plus récentes en haut. On n'efface ni ne réécrit une entrée : on la remplace par une nouvelle qui la cite.
+_Journal des décisions prises sur l'app + liste des variables / catégories nécessaires pour construire les tables. Schéma Airtable correspondant : `schema.md`. Règles du projet : `.claude/CLAUDE.md`._
 
 ## Phase en cours
 
 **A. Import** (jalon « base confirmée » pas encore atteint).
 
 ## Décisions
+
+### 04/12/2026 — Emplacement du générateur commun et des configs
+- **Décision** : `prep_commun.py` (code seul, sans donnée client) est versionné dans `scripts/import/`. Les configs `config_AANN.py`, les sources et les lots (données client) restent dans `data/import/` (non versionné). Lancement : `PYTHONPATH=data/import python3 scripts/import/prep_commun.py config_AANN` (dépendances en plus de celles du chargeur : `pandas`, `odfpy`). `build_2223.py` est gardé dans `data/import/` pour mémoire (remplacé par `prep_commun.py` + `config_2223.py`). Complète « Lot et script de préparation hors du dépôt versionné » (même jour) pour le générateur commun.
+- **Par** : agent (à valider)
+- **Pourquoi** : le générateur contient les règles communes d'import : il doit survivre au projet « compta_airtable_2 » (pérennité) ; les configs contiennent des montants.
+- **Impact** : `scripts/import/prep_commun.py`, `data/import/`. Les configs 21/22 et 22/23 et les fichiers sources ne sont pas encore dans `data/import/` : les lots ne peuvent pas être régénérés depuis le repo.
 
 ### 04/12/2026 — Coûts reportés sans produit : restent en Report stock
 - **Décision** : les lignes du bloc « Report » de Factures qui sont des coûts sans produit (22/23 : TSA Mise en sacs 45 €, sacs plastique 51 € ; 21/22 : TSA mise en sac engrais 45 €) restent de type **Report stock**, sans Stock produit, réparties sur les cultures. Le contrôle « Stock d'ouverture » d'un lot ne compte que les lignes de report rattachées à un produit, comme `Campagnes.Stock d'ouverture (€)`.
@@ -26,24 +33,31 @@ Source de vérité du projet (voir `.claude/CLAUDE.md` §2). Entrées les plus r
 - **Pourquoi** : pas de fausse trace sur un produit existant ; notes cohérentes avec les dates ; pas d'usages à 0 € qui traînent.
 - **Impact** : Produits, Ventes (notes), Usages. Exception à la règle « on ne corrige pas un lot dans le repo », décidée par Nardis.
 
+### 04/12/2026 — Import 21/22, générateur commun, packs
+- **Packs (n° 9) validé** : dans l'app, une facture multiligne avec le montant de chaque produit (un produit par composant) ; l'historique importé garde les packs en un seul produit.
+- **Préparation des lots : module commun `prep_commun.py` + une config par campagne (`config_AANN.py`)**. La config contient tout ce qui est propre à l'année (colonnes, correspondance lignes → produits, notes, chiffres du FARM, dates, corrections d'autres campagnes) ; le module, les règles communes (prorata, achats, usages, ventes, stock, contrôles). Vérifié : le lot 22/23 régénéré est identique. Une campagne trop atypique peut garder son propre script.
+- **Contrôles de stock = lignes rattachées à un produit** (comme les rollups de Campagnes). Contrôle « Stock d'ouverture » 22/23 corrigé : 4 657,46 € (les 96 € de sacs TSA du report n'ont pas de produit).
+- **Ligne en partie hors culture** (colonne HC partielle, ex. Input 21/22 : 427,04 € orge + 27,26 € HC) : coupée en deux lignes, la part HC en famille « Hors culture ».
+- **Ristournes de la coopérative en recettes** (FARM 21-22, 882,62 €) : lignes « Vente de grain » sans quantité, une par culture, comme le FARM (comptées dans le prix unitaire).
+- **BL 2022 : la section orge d'hiver contient les bons 2023** (mêmes numéros) : non importée. Orge 21/22 sans livraison (comme le maïs 2025) : prix unitaire sur les 112,88 t vendues.
+- **21/22 : factures suivies plutôt que le FARM** (règle du 04/12) : le FARM compte 257,50 € de semences en moins (blé 55 €, orge 202,50 €), oublie un report de Slider (16,73 €) et compte 65,37 € de plus sur le colza. Résultat 21/22 = 42 853,50 € (FARM 43 062,37 €). Bonus TSA (« Complément additionnel », 5 562,60 €) hors culture.
+
 ### 04/12/2026 — Réponses aux questions client (1 à 14)
 - **Prix moyen pondéré = (stock reporté + achats de la campagne) ÷ (quantité reportée + quantités achetées)** (n° 1). Formule `Stock produit.Prix moyen pondéré` mise à jour. Remplace « calculé sur la campagne courante seulement » (27/11, Achats).
-- **Bonus TSA toujours hors culture** (colonne Total seulement), comme l'app, quelle que soit la façon dont le FARM le traite (n° 3). Remplace « traité comme le FARM de chaque campagne » (02/12, import 23/24, et `.claude/CLAUDE.md` §4) : 23/24 repassé hors culture (usages 2324-169-* supprimés) ; champ `Synthèse.Bonus TSA` → « À SUPPRIMER ».
-- **Paille, aides PAC, grêle sans date dans le FARM → date de clôture de la campagne (30/06)** (n° 4), pour 22/23, 23/24 et 24/25. Remplace « sans date si le FARM n'en donne pas » (`.claude/CLAUDE.md` §4).
-- **Dates manifestement fausses d'un an → corrigées** (n° 12 et 14) quand la ligne compte dans le résultat de la campagne ; date du fichier gardée en note. Remplace « note à vérifier » (`.claude/CLAUDE.md` §4).
+- **Bonus TSA toujours hors culture** (colonne Total seulement), comme l'app, quelle que soit la façon dont le FARM le traite (n° 3). Remplace « traité comme le FARM de chaque campagne » (02/12, import 23/24) : 23/24 repassé hors culture (usages 2324-169-* mis à 0 €, à supprimer à la main) ; champ `Synthèse.Bonus TSA` → « À SUPPRIMER ».
+- **Paille, aides PAC, grêle sans date dans le FARM → date de clôture de la campagne (30/06)** (n° 4), pour 22/23, 23/24 et 24/25.
+- **Dates manifestement fausses d'un an → corrigées** (n° 12 et 14) quand la ligne compte dans le résultat de la campagne ; date du fichier gardée en note.
 - **Packs** (n° 9, à valider) : produits séparés dans l'app ; un seul produit pour l'historique importé (pas de ventilation inventée). Petits écarts de stock des anciennes années acceptés (n° 8).
 - **Champs** : pas de question client, ils seront modifiables dans l'app (n° 7). Maïs 2025 sans BL : anomalie notée (n° 6).
 - **Écarts avec les FARM** : documentés dans `ecarts.md` ; question au client sur des lignes fictives **[ECARTS]** pour coller exactement au FARM (n° 5, 10, 13 regroupés).
-- **Par** : Nardis
 
 ### 04/12/2026 — Import 22/23
 - **Lambdastar 23/24 : la séparation du 02/12 était fausse.** Factures 22-23 montre que les 0,85 l / 54,57 € viennent d'un achat de février 2023 encore en stock au 30/06/23 : la ligne de report 23/24 « Lambdastar 3,5 l » (223,13 €) était juste. La ligne 2324-018 redevient une ligne **Report stock** (0,85 l) ; le stock d'ouverture 23/24 passe de 5 342,59 € à **5 397,16 €** (= stock au 30/06/23 de Factures 22-23). Totaux et résultat 23/24 inchangés (ces 54,57 € étaient entièrement en stock). La correction 24/25 (2425-R31 + 2425-042) reste valable.
-- **Répartition : les factures priment sur le FARM 22-23.** Le FARM 22-23 décale Unibore d'une colonne (orge au lieu de colza / tournesol), compte 54,57 € au lieu de 73,83 € de Lambdastar sur le colza (compensé en divers à répartir), met les sacs TSA (96 €) entièrement sur le blé, et oublie la part tournesol de l'entretien jachère et chemins (27,65 €). Total intrants identique ; écarts par culture expliqués dans le rapport.
+- **Répartition : les factures priment sur le FARM 22-23** (décision Nardis). Le FARM 22-23 décale Unibore d'une colonne (orge au lieu de colza / tournesol), compte 54,57 € au lieu de 73,83 € de Lambdastar sur le colza (compensé en divers à répartir), met les sacs TSA (96 €) entièrement sur le blé, et oublie la part tournesol de l'entretien jachère et chemins (27,65 €). Total intrants identique ; écarts par culture expliqués dans le rapport.
 - **Clause gasoil 22/23 = facture seule** (912,79 €) ; le FARM compte 927,46 €. Résultat 22/23 = **13 328,98 €** (FARM 13 314,31 €, écart +14,67 € expliqué).
 - **Champs 22/23** : noms gardés d'une année à l'autre, surface de la campagne (« Combe Martin 0,58 » = 0,45 ha en 22/23 d'après Surfaces 2023 / PAC 2020) ; **Courrières** = un seul champ de 7,85 ha en 22/23 (réunion des parcelles de « Courrières 5,74 » et « Courrières 2,09 »).
 - **Bonus TSA 22/23** (1 788,66 €, absent de Factures) : hors culture comme le FARM 22-23. **Colonne « Invests » des frais généraux** (motoculture 310,43 €, pulvérisateur 209,60 €) : famille « Hors culture », exclue du résultat comme le FARM (des investissements relèvent de la compta officielle).
 - Contrôle 22/23 vs FARM 22-23 : CA 110 044,14 ; intrants 55 572,36 ; prestations 20 837,44 (+ Bonus TSA 1 788,66) ; frais généraux 18 516,70 ; tonnage BL 374,034 t (colza 59,932 t contre 59,921 t dans le FARM : on suit le BL). Report 30/06/23 = ouverture 23/24 produit par produit (25 produits, 5 397,16 €).
-- **Par** : Nardis
 
 ### 02/12/2026 — Option « Hors culture » dans Achats.Famille
 - **Décision** : l'option de liste « Hors culture » de `Achats.Famille` est créée par l'import 23/24 (`typecast`), pour les intrants de la colonne HC de Factures (Praixone, Premazor Turbo, Nimrod).
@@ -63,8 +77,297 @@ Source de vérité du projet (voir `.claude/CLAUDE.md` §2). Entrées les plus r
 - **Pourquoi** : les lots et journaux contiennent des données client ; un seul document de règles.
 - **Impact** : arborescence du repo, `.gitignore`.
 
+### 02/12/2026 — Import 23/24 et import par script
+- **Import des campagnes par script** (plus via le connecteur) : les sources de chaque campagne sont analysées et contrôlées contre le FARM, puis converties en un **lot JSON** (`data/import/lot_xxyy.json`, enregistrements désignés par **clé**, liens par clé). Le lot est chargé par `scripts/import/import_lot.py` (repo) : simulation par défaut, `--apply` pour écrire, mise à jour sans doublon (upsert par clé), relecture des totaux attendus après écriture. Champs « Clé import » ajoutés dans Champs, Usages, Ventes.
+- → remplacée le 04/12/2026 (voir « Réponses aux questions client ») : **Bonus TSA : traité comme le FARM de chaque campagne**. 24/25 : hors culture (colonne Total). 23/24 : réparti par culture au prorata hors jachère (439,35 €, absent de Factures 23-24, ligne créée d'après le FARM). `Campagnes.Résultat avant impôts` = Résultat cultures − **Bonus TSA non réparti** (Σ Reste à répartir des achats Bonus TSA) ; ligne « Bonus TSA » ajoutée à la Synthèse.
+- **Intrants hors culture** (colonne « HC » de Factures 23-24 : Praixone, Premazor Turbo, Nimrod, 610,14 €) : nouvelle famille d'intrants **« Hors culture »**, sans répartition, **exclue du résultat** comme le FARM ; leur « Reste à répartir » ≠ 0 est normal.
+- **Lambdastar séparé** (question client n° 8) → **partie 23/24 remplacée le 04/12/2026 (voir « Import 22/23 »)** : 23/24 = report 2,7 l (168,56 €, = stock 30/06/23) + achat 0,8 l (54,57 €) au lieu d'une ligne de report à 223,13 € ; 24/25 = report 2 l (127,51 €, ligne 2425-R31) + achat 2 l (119,82 €) au lieu de « 2 + 2 = 4 l » à 247,33 €. Totaux inchangés ; report 23/24 → 24/25 vérifié produit par produit (5 081,45 €).
+- **Ventes de grain 23/24** : contrats (Prix Moyens Réalisés, récolte 2024) + une ligne « AJUSTEMENT IMPORT » par culture pour retomber sur l'encaissé du FARM 23-24 (dont orge H −694,32 €, question client n° 10).
+- **Orge de printemps** : mêmes mesures de livraison que l'orge d'hiver (comme les BL 2024).
+- Contrôle 23/24 vs FARM 23-24 : CA 90 572,32 ; intrants 49 489,00 (FARM 49 489,01) ; prestations 21 892,65 ; frais généraux 20 706,99 ; résultat −1 516,32 (FARM −1 516,33). Écarts de familles d'intrants (le FARM 23-24 range Propyzaflash en désherbants, regroupe autres phytos / adjuvants / régulateurs) : la famille du catalogue produit prime, totaux par culture identiques.
+
+### 02/12/2026 — Base v2 (import 24/25)
+- **Un champ = une ligne par campagne** (surface PAC et parcelles propres à chaque campagne). L'assistant « Nouvelle campagne » duplique les champs de N-1. Remplace « un champ rattaché à une ou plusieurs campagnes ».
+- **Livraisons : Variété, Ergot, Grêle deviennent de vraies mesures** (plus dans Observations). Ajoutées aux cases à cocher des mesures de livraison (Admin › Cultures, Nouvelle / Modifier culture). Blé : + Variété, Ergot ; Orge d'hiver : + Grêle ; Colza : + Grêle. **À reporter dans les maquettes** (formulaires livraison, « Voir le détail », Admin › Cultures).
+- Principe de modélisation : **privilégier les solutions à une seule table** (ex. aides PAC = lignes de Ventes, une par culture, regroupées par n° d'aide).
+- **Stockholm (178,50 €) gardé sur le blé**, comme la facture (le FARM 24-25 le met en fongicide maïs). Résultat 24/25 : blé −2 399,80 / maïs −3 258,93 (FARM −2 221,31 / −3 437,38), total inchangé.
+- **Stock : catalogue `Produits` + table `Stock produit` (un produit × une campagne)**. Chaque ligne d'achat d'intrant et chaque ligne de report est rattachée à son Stock produit, avec quantité (unité du produit) et stock au 30/06 (quantité et €). Lignes sans quantité (avoirs, traitements de semence) = lignes de coût, hors prix moyen.
+- **Report de stock à l'import** : on prend tel quel le stock d'ouverture (lignes « Report ») du fichier Factures de la campagne la plus ancienne importée. On ne le vérifie qu'en reculant d'une année : stock au 30/06 de N-1 = stock d'ouverture de N, produit par produit. 24/25 importé avec ses 30 lignes de report (4 953,94 €), sans 23/24.
+- Stock au 30/06 en € = **valeurs du fichier, ligne par ligne** (import) ; la valorisation au prix moyen pondéré (règle de l'app) est calculée à côté pour contrôle.
+
+### 27/11/2026 — Page Synthèse = compte d'exploitation
+- La page Synthèse devient un **compte d'exploitation par culture**, calqué sur le fichier **FARM 24-25** du Drive (même structure, mêmes lignes, mêmes calculs).
+- **Colonnes** = **Total** (1re colonne, ajoutée le 02/12) puis les cultures de la campagne (celles qui ont une surface).
+- **Colonne Total** : sommes pour les montants, la surface et le tonnage ; « par ha » = total ÷ surface totale ; « % du chiffre d'affaires » = total ÷ CA total ; rendement et prix unitaire : « — » (pas de sens toutes cultures confondues). **Bonus TSA** porté seulement dans la colonne Total (comme le FARM) → inclus dans Total prestations et Résultat de la colonne Total, donc Total ≠ somme des cultures sur ces lignes.
+- **Jachère** gardée en colonne.
+- **Ventes de grain** = comme le FARM : sommes réellement encaissées (pas la valeur des contrats). Prix unitaire = ventes nettes de grain ÷ tonnage livré.
+- **Écran unique abandonné** pour cette page : on défile comme dans le FARM (en-têtes de colonnes fixes).
+- **7 blocs** : Infos, Chiffre d'affaires, Intrants, Marge brute, Prestations, Frais généraux (ex-« charges fixes »), Résultat avant impôts (lignes Total et Par ha).
+- **Blocs dépliants** : Chiffre d'affaires, Intrants, Prestations, Frais généraux sont repliés par défaut (seuls leurs totaux visibles) ; clic sur le titre (flèche) pour déplier. Infos, Marge brute, Résultat toujours ouverts. Pas de bouton « tout déplier », pas de texte « voir / masquer le détail ».
+- Lignes « /ha » reprises du FARM : Intrants/ha, Marge brute/ha, Résultat par ha.
+- Le bas du FARM (« Approche du résultat comptable » : amortissements, reprise amortissements dérogatoires…) n'est **pas** repris : ça relève de la compta officielle.
+
+### 27/11/2026 — Compte d'exploitation prévisionnel
+- Bouton « Compte d'exploitation prévisionnel » à côté de « Compte réel » : même tableau, même blocs dépliants.
+- **Plusieurs budgets prévisionnels** (beaucoup par an) → **onglets** au-dessus du tableau + onglet « + Nouveau budget ».
+- Nom de l'onglet **automatique à la création** : « Budget du jj/mm/aaaa » ; **modifiable** (champ « Nom du budget »).
+- Onglet **supprimable** (« Supprimer ce budget » + confirmation « Oui, supprimer / Non, garder ») ; impossible de supprimer le dernier.
+- **Toutes les lignes de détail sont saisissables**, préremplies **en gris** ; une valeur tapée s'affiche en noir et remplace la grise. Totaux, marge brute, résultat, /ha = toujours calculés.
+- Valeur grise de départ : celle de la campagne en cours ; s'il n'y en a pas, celle de la campagne précédente. Ensuite (côté appli) : valeurs du budget précédent.
+- Bloc Infos : on saisit **rendement et prix unitaire** (la surface vient de l'assolement, non modifiable) ; **tonnage = surface × rendement** et **ventes nettes de grain = tonnage × prix** sont calculés.
+
+### 27/11/2026 — Livraisons
+- Page Livraisons : choix de la culture par gros onglets en haut (nb de bons + tonnage), tableau pleine largeur. **Plus de colonne « valeur estimée »**.
+- Chaque ligne : **Modifier** (ouvre le formulaire prérempli, avec la date d'origine) et **Supprimer** (confirmation « Oui, supprimer / Non, garder »).
+- Le tableau n'affiche que les **colonnes générales** (Date · N° BL · Poids brut · Impuretés · Poids net · Humidité · Observations). Les mesures propres à la culture (poids spécifique, protéines, germés, calibrage, variété, ergot, grêle…) sont dans **« Voir le détail »** (menu « ⋯ »), qui ouvre une fenêtre avec tous les champs de la livraison.
+- Formulaire Nouvelle / Modifier livraison : champs **selon la culture**, dans cet ordre :
+
+| Culture | Champs |
+|---|---|
+| Blé | Date · N° BL · Poids brut · Impuretés · Poids net · Humidité · Poids spécifique · Protéines · Germés · Variété · Ergot · Observations |
+| Orge d'hiver | Date · N° BL · Poids brut · Impuretés · Poids net · Humidité · Poids spécifique · Protéines · Calibrage · Poids calibré · Orgettes · Grêle · Observations |
+| Colza | Date · N° BL · Poids brut · Impuretés · Poids net · Humidité · Poids spécifique · Grêle · Observations |
+| Maïs | Date · N° BL · Poids brut · Impuretés · Poids net · Humidité · Observations |
+
+- **Poids net proposé par le calcul, champ modifiable** : poids brut × (1 − impuretés %). Même principe pour poids calibré (net × calibrage %) et orgettes (net − calibré). Formules vérifiées sur BL 2025.
+- Autres cultures (orge de printemps, soja, maïs ensilage, luzerne…) : jeu de champs par défaut (Date · N° BL · Poids brut · Impuretés · Poids net · Humidité · Observations) + mesures cochées dans Admin › Cultures.
+- Photo du bon retirée du formulaire.
+- **02/12 — Champ facultatif** : une livraison peut être rattachée à **un champ** de l'assolement (liste = champs qui ont cette culture dans la campagne, + « Aucun champ »). Colonne Champ dans la liste.
+- **Tableau « Rendement par champ »** sous les livraisons de chaque culture : Champ · Surface PAC · Livré net (t) · Rendement (t/ha) ; ligne « Sans champ » pour les livraisons non rattachées ; total de la culture (rendement = livré total ÷ surface totale).
+
+### 27/11/2026 — Ventes
+- Page Ventes : mêmes onglets culture que Livraisons (Jachère incluse : elle a des aides PAC et de la paille). Colonnes : Date · Type · Quantité nette · Montant brut · Taxes · Cotisations · Montant net · Total vendu (cumul t) · Part de la récolte vendue · menu « ⋯ » (Modifier / Supprimer avec confirmation). Résumé en haut : quantité vendue, prix moyen (net ÷ quantité), total net.
+- Même menu « ⋯ » sur Livraisons (à la place des boutons Modifier / Supprimer).
+- **Chaque vente a un type**, qui correspond à une ligne du bloc Chiffre d'affaires du compte d'exploitation : **Vente de grain · Paille / foin · Aides PAC · Indemnité grêle**. Choix par grandes cases à cocher (une seule possible) en haut du formulaire.
+- **Une vente = quantité nette (t) + montant brut (€)** ; plus de prix unitaire saisi. Quantité seulement pour la vente de grain.
+- **Taxes et cotisations** : 2 champs distincts (peuvent coexister), facultatifs, possibles sur tous les types.
+- **Montant net = brut − taxes − cotisations** (calculé) → c'est le net qui alimente le bloc Chiffre d'affaires du compte d'exploitation.
+- **Prix = résultat** (montant net ÷ quantité), restitué comme prix moyen (formulaire, page Ventes, ligne « Prix unitaire » du compte d'exploitation).
+- Jachère non proposée pour la vente de grain.
+- **02/12 — Aides PAC sorties des ventes** : plus de type « Aides PAC » dans Nouvelle vente (reste : Vente de grain · Paille / foin · Indemnité grêle). Bouton **« + Aides PAC »** à côté de « + Nouvelle vente ». Une aide PAC = date (facultative) + **montant**, **réparti par culture au prorata des surfaces PAC de la campagne** (jachère comprise), proposé en gris, **modifiable à la main** : les cultures non modifiées se partagent le reste au prorata ; « Reste à répartir » doit être à 0 ; bouton « Recalculer selon les surfaces ». Les parts apparaissent dans les onglets culture de Ventes (type Aides PAC) ; menu « ⋯ » → « Modifier l'aide PAC » (la suppression se fait dans l'écran de l'aide, avec confirmation). Vérifié : 14 531,84 € au prorata = exactement les montants du FARM 24-25.
+- Colonne « Total vendu » renommée **« Cumul vente (t) »**.
+- Une vente est comptée dans la campagne affichée (pas déduite de sa date : le grain de la récolte 2025 est souvent vendu après le 1er juillet).
+
+### 27/11/2026 — Achats
+- Page Achats : liste = **les lignes de Factures 24-25 telles qu'elles sont dans le fichier** (une ligne = un achat, dates et libellés d'origine). Exemples fictifs de factures multilignes / mixtes affichés **en rose avec [TEST]**, non comptés dans les totaux.
+- Page Achats : à gauche « Achats d'intrants » (une ligne par famille, cliquable = filtre) + « Autres achats » (Travaux, Frais généraux) + « Tous les achats ». À droite : liste des factures (Date · Facture · Contenu · Total · menu « ⋯ » Modifier / Supprimer avec confirmation) ; sous la liste, le stock de la famille d'intrants choisie.
+- **Facture multiproduit et mixte** : en-tête (date, fournisseur / libellé, n° facture facultatif) + lignes. Chaque ligne a son type **Intrants · Travaux · Frais généraux**, sa famille (liste déroulante), son produit ou libellé, sa quantité, son montant. Bouton « + Ajouter une ligne ». Total de la facture calculé.
+- **Intrants** : le produit se **choisit dans une liste** (pas de saisie libre) filtrée par famille, avec recherche. Bouton **« + Nouveau produit »** si absent (nom ; famille et unité reprises de la ligne). Familles sans catalogue (Divers à répartir, Divers, Assurance grêle) → libellé libre.
+- **Chaque ligne d'intrant : « Mis en stock » ou « Usage immédiat »**. Usage immédiat → répartition par culture sur la ligne (« Usage par culture ») = l'usage est créé directement. Travaux et frais généraux sont toujours répartis directement.
+- Répartition par culture proposée au prorata des surfaces (hors jachère pour intrants/travaux, jachère comprise pour frais généraux), en gris, modifiable ; dès qu'une culture est saisie à la main, les autres passent à 0. « Reste à répartir » affiché.
+- **02/12 — Lignes d'intrants : montant produit + taxes** (taxes facultatives) ; **montant total = produit + taxes** (calculé, affiché). C'est le montant total qui sert à la répartition par culture, au total de la facture et au prix moyen pondéré. Travaux et frais généraux : un seul montant.
+- **Lignes de coût à quantité nulle** autorisées (quantité facultative). Rattachées à leur achat parent ; elles n'entrent pas dans le prix moyen du produit.
+- **Valorisation du stock = prix moyen pondéré** : Σ montants (produit + presta) ÷ Σ quantités, pas de FIFO. **Pour l'instant : un prix moyen unique par campagne** (comme le FARM au 30/06), calculé sur la **campagne courante seulement**. Prise en compte du stock reporté : question ouverte (voir `questions-client.md`).
+
+### 27/11/2026 — Stock
+- Tableau de stock (page Achats), version actuelle de la maquette : Produit · **Date achat** (ex-« dernier achat ») · Acheté (€) · En stock au 30 juin.
+- **À faire plus tard** (retiré de la maquette pour l'instant) : deux colonnes Stock au 31/12 puis Stock au 30/06, et la saisie d'ajustement d'inventaire.
+- **31/12 = arrêté comptable** : l'inventaire physique du local de stockage arrive vers le 15 janvier → **saisie d'ajustement d'inventaire** (+/− quantité par produit) pour caler le stock théorique sur le physique. L'ajustement se répercutera sur le stock au 30/06.
+- **30/06 = fin de campagne** : le stock est **reporté ligne à ligne, produit par produit**, en stock d'ouverture de la campagne suivante. **Pas de report agrégé par famille** (une ligne unique « semences » est refusée).
+- **Écran « Report de stock »** dédié : à concevoir plus tard.
+
+### 27/11/2026 — Erreurs de saisie (tous les formulaires)
+- Au clic sur « Enregistrer », si un champ obligatoire est **vide ou à 0** : rien n'est enregistré, le champ passe **en rouge** (bordure épaisse) avec un message dessous, et un bandeau rouge en haut indique le nombre d'erreurs.
+- Champs obligatoires :
+  - Livraison : date, n° BL, poids brut ≠ 0, poids net ≠ 0 (le poids net proposé par le calcul compte comme rempli).
+  - Vente : date, montant brut ≠ 0 ; quantité nette ≠ 0 pour une vente de grain.
+  - Achat : date, fournisseur / libellé ; par ligne : produit (intrants avec catalogue) ou libellé, montant ≠ 0 (un avoir négatif est accepté) ; la répartition par culture doit tomber juste (reste à répartir = 0).
+- Champs facultatifs (jamais en rouge) : impuretés, qualité, variété, ergot, grêle, observations, taxes, cotisations, n° facture, quantité d'une ligne d'achat.
+
+### 27/11/2026 — Usages (ex-« Travaux » / « Utilisations »)
+- **Terminologie** : un **usage** = toute affectation d'un coût aux cultures. 3 sortes : **intrants** (sortis du stock ou usage immédiat à l'achat), **travaux agricoles**, **frais généraux** (= le bloc Frais généraux du compte d'exploitation). Menu « Usages », formulaire « Nouvel usage ». Dans Nouvel achat : destination « Mis en stock » / « Usage immédiat », bloc « Usage par culture ».
+- **Page Usages** : onglets Tous · Intrants · Travaux agricoles · Frais généraux ; colonnes Date · Libellé · Origine (sortie de stock / saisi avec l'achat) · € par culture · Total · menu « ⋯ ». Ligne « Total par culture » en bas. Un usage saisi avec un achat se modifie depuis l'achat.
+- **Nouvel usage = uniquement une sortie de stock** : on choisit un produit en stock (liste déroulante avec recherche, quantité disponible affichée), la quantité sortie (erreur si vide, 0 ou supérieure au stock), la valeur est calculée au prix moyen pondéré, puis l'usage par culture **comme dans la v1** : cultures à cocher, répartition **en %** ou **dans l'unité du produit** (l, kg…), % proposés au prorata des surfaces des cultures cochées, montant € affiché par culture, « Montant affecté » avec contrôle « tout est réparti ». Un achat utilisé tout de suite, un travail ou des frais passent par Nouvel achat.
+- Maquette : vraies répartitions de Factures 24-25 (« à répartir » et frais généraux au prorata des surfaces) ; sorties de stock = exemples [TEST] en rose.
+
+### 27/11/2026 — Admin
+- Onglets dans l'ordre : **Parcellaire → Champs → Assolement → Cultures**.
+- **Parcellaire** (informatif) : par lieu-dit ; colonnes Section · Commune · **Surface PAC** · **Surface cadastre** · Propriétaire · Fin de bail · Champ · menu « ⋯ ». **Suppression possible seulement si la parcelle n'est rattachée à aucun champ** (sinon « Supprimer » grisé, avec le champ concerné).
+- **Surfaces** : une parcelle a une **surface PAC** et une **surface cadastre** (informative). Champs et assolement n'utilisent **que la surface PAC**. Le champ porte la surface PAC, préremplie en gris avec la somme des surfaces PAC de ses parcelles, modifiable. Une parcelle sur plusieurs champs : sa surface PAC est divisée par le nombre de champs (pour le préremplissage seulement). Maquette : surface PAC = ancienne colonne « cadastre » de la v1, surface cadastre = ancienne colonne « MSA ». **Tous les calculs (rendement, /ha, prorata) utilisent la surface PAC des champs.**
+- **Champs** : liste **de la campagne affichée** ; un champ = une ou plusieurs parcelles, avec sa surface PAC pour cette campagne (02/12 : une ligne par campagne). Suppression impossible si le champ est utilisé dans l'assolement.
+- **Assolement** : un champ ne peut recevoir une culture que s'il est déclaré sur la campagne ; un champ peut avoir plusieurs cultures (ex. Les Courrières colza + maïs en 24/25). Contrôles : total assolement = total des surfaces PAC des champs de la campagne, et par champ somme des cultures = surface du champ.
+- **Cultures** : comme la v1 (Affichée / Masquée dans l'assolement, Nouvelle culture avec nom + couleur) **+ les champs de la livraison** : colonne qui liste les champs de livraison de chaque culture (Jachère : pas de livraison) ; pour une nouvelle culture, champs de base toujours demandés + cases à cocher pour les mesures en plus (**poids spécifique, protéines, germés, calibrage, poids calibré, orgettes, variété, ergot, grêle**).
+- **Menus déroulants** (menu « ⋯ », listes de produits, détail du contrôle) : un clic ailleurs les ferme.
+- **Règle d'interface (toutes pages)** : **pas de texte d'explication dans l'écran, ni de bouton d'aide « ? »** : l'interface doit être claire d'elle-même (libellés, valeurs proposées en gris, erreurs en rouge).
+
+### 27/11/2026 — Nouvelle campagne, formulaires Admin
+- **Nouvelle campagne** : dans le menu déroulant de choix de campagne (barre du haut), entrée « + Nouvelle campagne ». Campagne = 1er juillet → 30 juin. Assistant en 3 étapes :
+  1. **Champs** : reprend les champs de la campagne précédente (cochés par défaut, décochables) ; **parcelles de chaque champ modifiables** (retirer ✕ / « + Parcelle » avec recherche) ; surface PAC préremplie (celle de N-1, ou somme des parcelles si elles ont changé), modifiable ; « + Nouveau champ ». (02/12 : les champs cochés sont dupliqués en nouvelles lignes pour la campagne.)
+  2. **Cultures** : choix des cultures de la campagne (celles de N-1 cochées par défaut).
+  3. **Report de stock** : stock restant au 30/06 de chaque produit proposé en gris, quantité reportée modifiable, valeur au prix moyen pondéré.
+  Puis « Créer la campagne » → récapitulatif → « Faire l'assolement ».
+- **Nouvelle parcelle** : lieu-dit (liste + « nouveau lieu-dit »), section, commune, surface PAC, surface cadastre, propriétaire, fin de bail (facultatif). Erreurs en rouge si vide / 0.
+- **Nouveau champ** : nom, parcelles (liste avec recherche, mention « déjà dans : … » si la parcelle est sur un autre champ), surface PAC proposée en gris = somme des surfaces de parcelles (divisée si partagée), modifiable. Créé pour la campagne affichée.
+
+### 27/11/2026 — Corrections ergonomie (relecture)
+- **Campagne affichée** sous le titre de chaque formulaire de saisie (livraison, vente, achat, usage).
+- **Calculs expliqués en petit** sous les valeurs calculées (ex. « = poids brut × (1 − impuretés) », « = montant brut − taxes − cotisations », « = quantité × prix moyen pondéré », « % proposés au prorata des surfaces »). Pas d'autre texte d'explication.
+- **Bouton « Enregistrer »** sur le budget prévisionnel. Admin : **un champ ne se modifie que via « Modifier »** (surface en lecture seule dans la liste) ; pas de bouton Enregistrer sur l'assolement pour l'instant — **mode d'enregistrement de l'assolement à décider**.
+- **Toute suppression demande « Oui, supprimer / Non, garder »** (y compris retrait d'une ligne d'assolement et d'une ligne de facture).
+- **Nouvel achat en onglets** : un onglet par ligne de facture (libellé + montant, point rouge si erreur) + onglet « + Ajouter une ligne ». Champ **« Total de la facture »** (montant imprimé) obligatoire, contrôlé contre la somme des lignes (✓ égal / ✗ écart). **Usage par culture comme Nouvel usage** : cultures à cocher (par défaut toutes hors jachère pour intrants/travaux, toutes pour frais généraux), répartition en % ou en €.
+- **Nouvel usage** : aucune culture cochée par défaut.
+- **Dates** : calendrier (sélecteur de date) qui s'ouvre sur le mois en cours.
+- **Listes longues (Achats, Usages)** : recherche + tri (date récent/ancien, montant grand/petit, libellé A→Z, famille / sorte).
+- **Synthèse arrondie à l'euro** (plus de centimes).
+- Écrans **Modifier une parcelle** et **Modifier un champ** (formulaires préremplis).
+
+### 28/11/2026 — Retours Synthèse / Admin
+- **Synthèse** : sous la marge brute et sous le résultat, ligne **« en % du chiffre d'affaires »** (= marge ou résultat ÷ total CA de la culture).
+- **Prévisionnel** : la **surface PAC n'est pas saisissable** (elle vient de l'assolement) ; rendement et prix restent saisissables.
+- **Admin › Cultures** : bouton **« Modifier »** sur chaque culture (sauf jachère) pour **changer les champs de la livraison** d'une culture existante (cases à cocher + Enregistrer / Annuler). **10 couleurs** proposées pour une nouvelle culture.
+
 ## Variables / catégories nécessaires
 
-- `AIRTABLE_TOKEN`, `AIRTABLE_BASE_ID` (`.env.local`, non versionné).
-- Achats.Famille : 30 familles + « Hors culture ».
-- Bonus TSA : toujours hors culture (aucun usage), seulement dans la colonne Total ; retiré du résultat via `Campagnes.Bonus TSA non réparti` (décision du 04/12/2026).
+### Par culture × campagne
+| Variable | Unité | Origine |
+|---|---|---|
+| Surface PAC | ha | saisie (assolement) |
+| Tonnage livré | t | somme des livraisons |
+| Rendement | t/ha | calcul : tonnage ÷ surface |
+| Prix unitaire | €/t | calcul : ventes nettes grain ÷ tonnage |
+
+### Chiffre d'affaires — catégories de recettes
+1. Ventes nettes de grain (encaissements, plusieurs versements possibles par culture — FARM : RECETTES/1 à /6)
+2. Paille / foin
+3. Aides PAC (DPB + primes)
+4. Indemnité assurance grêle
+→ Total chiffre d'affaires
+
+### Intrants — familles (validé 27/11, ordre de l'app)
+Engrais · Composts / fientes · Semences · Désherbants · Fongicides · Insecticides · Antilimaces · Autres phytos · Adjuvants · Régulateurs · Glyphosate · Oligos · CaO-MgO / analyse terre · Divers à répartir · Divers · Assurance grêle
+(+ « Hors culture » depuis l'import 23/24 : achats d'intrants hors exploitation des cultures, jamais répartis, hors résultat.)
+→ Total intrants, Intrants/ha
+- Le FARM regroupait « autres phytos / adjuvants / régulateurs » en une ligne : désormais 3 lignes, aussi dans le compte d'exploitation.
+
+### Prestations (Travaux) — familles
+Travail du sol · Autres travaux · Travaux divers à répartir · Bonus TSA · Clause gasoil · Récolte
+→ Total prestations
+- Bonus TSA : **toujours hors culture** (décision du 04/12, « Réponses aux questions client ») : aucun usage, seulement dans la colonne Total ; retiré du résultat via `Campagnes.Bonus TSA non réparti`.
+
+### Frais généraux — familles (ex-« charges fixes »)
+MSA · Fermages / baux · Assurances · Téléphone / internet · Centre comptable · Taxes / AFR · Impôts · Divers
+→ Total frais généraux
+- Bail et Fermages fusionnés en « Fermages / baux » ; « Taxes remembrement » = « Taxes / AFR ».
+
+### Règles de calcul
+- Marge brute = Total CA − Total intrants
+- Résultat avant impôts = Marge brute − Total prestations − Total frais généraux
+- « Par ha » = valeur ÷ surface PAC de la culture
+- Prévisionnel : tonnage = surface × rendement ; ventes nettes de grain = tonnage × prix unitaire
+- Prorata (repris du FARM) : intrants « à répartir » / glyphosate au prorata surface hors jachère ; frais généraux au prorata surface toutes cultures (jachère comprise).
+
+### Livraison
+| Variable | Unité | Cultures |
+|---|---|---|
+| Date | jj/mm/aaaa | toutes |
+| N° BL | texte | toutes |
+| Poids brut | kg | toutes |
+| Impuretés | % | toutes |
+| Poids net | kg (proposé = brut × (1 − impuretés), modifiable) | toutes |
+| Humidité | % | toutes |
+| Poids spécifique | kg/hl | blé, orge H, colza |
+| Protéines | % | blé, orge H |
+| Germés | % | blé |
+| Calibrage | % | orge H |
+| Poids calibré | kg (proposé = net × calibrage, modifiable) | orge H |
+| Orgettes | kg (proposé = net − calibré, modifiable) | orge H |
+| Variété | texte (ex. Luxeo, Unik) | blé |
+| Ergot | % | blé |
+| Grêle | % de dégâts noté sur le bon | orge H, colza |
+| Champ | lien vers un champ de l'assolement (culture × campagne), facultatif | toutes |
+| Observations | texte libre (lieu-dit…) | toutes |
+
+### Vente
+| Variable | Détail |
+|---|---|
+| Type | Vente de grain · Paille / foin · Indemnité grêle (lignes CA du compte d'exploitation ; les aides PAC ont leur propre saisie) |
+| Date | jj/mm/aaaa |
+| Culture | culture de la campagne (jachère possible sauf grain) |
+| Campagne | campagne de rattachement (pas déduite de la date) |
+| Quantité nette | t — grain seulement |
+| Montant brut | € — saisi |
+| Taxes | € — facultatif |
+| Cotisations | € — facultatif |
+| Montant net | € — calculé : brut − taxes − cotisations |
+| Prix moyen | €/t — calculé : net ÷ quantité (affichage) |
+
+### Aide PAC
+| Variable | Détail |
+|---|---|
+| Date | jj/mm/aaaa, facultative |
+| Campagne | campagne de rattachement |
+| Montant | € |
+| Répartition | € par culture ; proposé = montant × surface PAC culture ÷ surface PAC totale de la campagne, modifiable ; Σ = montant |
+
+### Achat (facture)
+| Variable | Détail |
+|---|---|
+| Date | jj/mm/aaaa |
+| Fournisseur / libellé | texte |
+| N° facture | texte, facultatif |
+| Lignes | 1 à n |
+| Total de la facture | € — saisi (montant imprimé), contrôlé = Σ montants des lignes |
+
+### Ligne d'achat
+| Variable | Détail |
+|---|---|
+| Type | Intrants · Travaux · Frais généraux |
+| Famille | selon le type (listes ci-dessus) |
+| Produit | intrants : lien vers le catalogue produits ; sinon libellé libre |
+| Quantité | facultative (vide = ligne de coût) ; unité du produit |
+| Montant produit | € (intrants) ; « Montant » pour travaux / frais généraux |
+| Taxes | € — intrants seulement, facultatif |
+| Montant total | € — calculé : produit + taxes (= montant pour travaux / frais) |
+| Destination | intrants : Mis en stock / Usage immédiat |
+| Répartition | € par culture (utilisé tout de suite, travaux, frais généraux) |
+
+### Produit (catalogue)
+| Variable | Détail |
+|---|---|
+| Nom | texte, unique dans la famille |
+| Famille | famille d'intrants |
+| Unité | kg, t, l, dose… |
+| Prix moyen pondéré | calculé par campagne : Σ montants ÷ Σ quantités |
+
+### Stock (par produit × campagne)
+| Variable | Détail |
+|---|---|
+| Stock d'ouverture | qté + valeur, reportés du 30/06 de la campagne précédente, produit par produit |
+| Stock au 31/12 | qté théorique (ouverture + achats − utilisations au 31/12) + ajustements d'inventaire |
+| Ajustement d'inventaire | date (31/12), produit, ± quantité, motif facultatif |
+| Stock au 30/06 | qté (après ajustements), valorisée au prix moyen pondéré → devient le stock d'ouverture N+1 |
+
+### Usage
+| Variable | Détail |
+|---|---|
+| Date | jj/mm/aaaa |
+| Sorte | Intrants · Travaux agricoles · Frais généraux |
+| Origine | Sortie de stock (Nouvel usage) ou ligne d'achat (usage immédiat, travaux, frais) |
+| Produit | sortie de stock : produit du catalogue en stock |
+| Quantité | sortie de stock : ≤ stock disponible |
+| Valeur | € — sortie de stock : quantité × prix moyen pondéré ; sinon montant de la ligne d'achat |
+| Répartition | € par culture (somme = valeur) |
+
+### Parcelle
+| Variable | Détail |
+|---|---|
+| Section | ex. ZC 22 |
+| Lieu-dit, commune | texte |
+| Surface PAC | ha (sert aux champs et à l'assolement) |
+| Surface cadastre | ha (informative) |
+| Propriétaire, fin de bail | texte, date |
+
+### Champ (une ligne par campagne)
+| Variable | Détail |
+|---|---|
+| Nom | texte, identique d'une campagne à l'autre pour le même champ |
+| Campagne | 1 |
+| Parcelles | 1 à n (une parcelle peut être sur plusieurs champs) |
+| Surface PAC | ha — proposée = surface N-1, ou Σ surfaces PAC des parcelles (÷ nb de champs si partagée), modifiable ; référence des calculs |
+
+### Assolement (champ × campagne × culture)
+| Variable | Détail |
+|---|---|
+| Champ | ligne Champs de la campagne |
+| Culture | culture affichée |
+| Surface | ha ; Σ par champ = surface PAC du champ |
