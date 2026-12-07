@@ -9,6 +9,29 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 07/12/2026 — Chiffres des maquettes : indicatifs
+- **Décision** : les chiffres écrits dans les maquettes ne font pas référence ; l'app affiche **les valeurs d'Airtable**. Un écart entre une maquette et Airtable n'est pas un bug de l'app.
+- **Par** : Nardis
+- **Pourquoi** : les maquettes ont été faites avant les imports (ex. signe du Bonus TSA dans `Main.dc.html`).
+- **Impact** : tous les écrans ; les tests de calcul prennent leurs valeurs attendues dans Airtable / le FARM, pas dans les maquettes.
+
+### 07/12/2026 — Écran Synthèse : signe du Bonus TSA, colonnes, campagne par défaut
+- **Décision** :
+  - **Bonus TSA** : la valeur affichée est `Campagnes.Bonus TSA non réparti`, telle quelle (positive = charge). Elle est portée dans la colonne Total sur la ligne « Autres travaux Bonus TSA », **ajoutée** au Total prestations et **retirée** du Résultat. La maquette `Main.dc.html` avait le signe inverse (TSA = −1 518,45, résultat 9 795) : **on suit la base et le FARM** (résultat 24/25 = 6 758,50).
+  - **Colonnes** : une culture apparaît si elle a une surface ou au moins un montant (une culture sans surface mais avec des charges reste visible, pour que le Total reste juste). Ordre = champ `Cultures.Ordre`.
+  - **Campagne par défaut** : la plus récente qui a un chiffre d'affaires, sinon celle « En cours ». Menu Campagne : celles qui ont des lignes Synthèse, plus celle « En cours ». La campagne choisie passe dans l'URL (`?campagne=2024-2025`).
+  - **Données imparfaites** : une cellule dont la valeur Airtable ne colle pas au schéma affiche « à vérifier » en rouge ; le total de sa ligne aussi.
+  - Le bouton « Compte d'exploitation prévisionnel » viendra avec les budgets (étape 3 des écrans). Les onglets pas encore construits sont grisés dans la barre du haut.
+- **Par** : agent (à valider) ; point Bonus TSA validé par Nardis le 07/12 (voir « Chiffres des maquettes : indicatifs »)
+- **Pourquoi** : CLAUDE.md (non-régression : résultat 24/25 = 6 758,50) ; ne rien perdre du total ; la campagne « En cours » (26/27) est vide.
+- **Impact** : `src/lib/calculs/synthese.ts`, `src/lib/donnees/campagnes.ts`, `src/app/page.tsx`.
+
+### 07/12/2026 — Lecture Airtable : outillage
+- **Décision** : `src/lib/airtable/fields.ts` est généré par `npm run gen:fields` (clés camelCase sans accents ; champs « À SUPPRIMER – » ignorés). Lecture par ID (`returnFieldsByFieldId`), schémas Zod de lecture tolérants dans `src/lib/airtable/schemas/` (toutes les tables). Un test vérifie que chaque champ de `fields.ts` a son schéma. `npm run verifier:lecture` lit toute la base (lecture seule) et liste les données « à vérifier ». Tests : Vitest ; scripts : tsx ; `@types/node` passé en 22 (version de Node utilisée).
+- **Par** : agent (à valider)
+- **Pourquoi** : CLAUDE.md §5 ; détecter une base modifiée à la main.
+- **Impact** : `src/lib/airtable/`, `scripts/airtable/`, `package.json`.
+
 ### 07/12/2026 — Import 25/26 (campagne en cours)
 - **Lot** `lot_2526.json` (préparé avec `prep_commun.py` + `config_2526.py`, livraison `import_2526.zip`, version 18h), appliqué tel quel sur la base de travail le 07/12/2026 : 11 contrôles sur 11 OK. Rapport : `docs/import/2025-2026.md`. `prep_commun.py` reçoit 4 options rétrocompatibles : `CHAMPS_EXISTANTS`, `CHAMPS_UPD`, `SANS_AJUSTEMENT`, `VENTES_GRAIN_EXTRA`, fusionnées dans la version du repo (`IMPORT_DIR` gardé) ; `config_2526.py` ajouté (chemins `/home/claude/…` de la livraison remplacés par des chemins relatifs à `IMPORT_DIR`).
 - **Sources** : Factures 25-26 (modifié le 02/12/2026), BL 2026, Prix Moyens Réalisés (récolte 2026, état du 24/11/2026), Surfaces 2026, FARM 25-26 (daté du 12/11/2026). Import = photo au 07/12/2026.

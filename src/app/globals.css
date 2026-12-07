@@ -1,25 +1,62 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Couleurs et tailles reprises des maquettes (docs/maquettes/*.dc.html). */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-atkinson);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  margin: 0;
+  background: #f6f4ee;
+  color: #1c2b22;
+  font-family: var(--font-atkinson), Arial, sans-serif;
+  font-size: 20px;
+  line-height: 1.4;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-atkinson), Arial, Helvetica, sans-serif;
-}
+.page { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ---------- Barre du haut ---------- */
+.barre { position: relative; z-index: 35; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 20px; background: #1f5130; border-bottom: 5px solid #facc15; }
+.navlink { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 112px; min-height: 60px; padding: 4px 14px; border-radius: 12px; text-decoration: none; color: #fff; font-size: 18px; font-weight: 700; }
+a.navlink:hover { background: #2e6e45; color: #fff; }
+.navlink.on, .navlink.on:hover { background: #facc15; color: #1c2b22; }
+.navlink.inactif { opacity: 0.45; cursor: default; }
+.choix-campagne { margin-left: auto; position: relative; display: flex; align-items: center; gap: 12px; }
+.lab-camp { font-size: 18px; color: #fff; font-weight: 700; }
+.bouton-campagne { font: inherit; font-size: 21px; font-weight: 700; padding: 6px 14px; min-height: 54px; border: 3px solid #facc15; border-radius: 10px; background: #fff; color: #1c2b22; cursor: pointer; display: flex; align-items: center; gap: 10px; position: relative; z-index: 41; }
+.liste-campagnes { position: absolute; top: calc(100% + 6px); right: 0; z-index: 42; min-width: 260px; max-height: 70vh; overflow-y: auto; background: #fff; border: 3px solid #1c2b22; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,.25); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.liste-campagnes a { font-size: 20px; font-weight: 700; min-height: 50px; padding: 4px 14px; border-radius: 8px; color: #1c2b22; text-decoration: none; display: flex; align-items: center; }
+.liste-campagnes a:hover { background: #f1f4ef; }
+.liste-campagnes a.on { background: #e3efe5; }
+.voile { position: fixed; inset: 0; z-index: 40; background: transparent; border: 0; padding: 0; cursor: default; }
+
+/* ---------- Contenu ---------- */
+.contenu { width: 100%; max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 14px; }
+.entete h1 { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700; }
+.entete p { margin: 0; font-size: 18px; color: #4a5a50; }
+
+/* ---------- Tableau Synthèse ---------- */
+.cadre-tableau { background: #fff; border: 2px solid #d5d9d2; border-radius: 16px; overflow-x: auto; }
+table.synthese { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 19px; }
+.synthese th { position: sticky; top: 0; z-index: 2; background: #1c2b22; color: #fff; text-align: right; font-size: 19px; padding: 10px 14px; white-space: nowrap; }
+.synthese td { text-align: right; padding: 5px 14px; border-bottom: 1px solid #e2e5df; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.synthese th:first-child, .synthese td:first-child { text-align: left; white-space: normal; }
+.synthese tr.sub td { font-weight: 700; background: #f1f4ef; border-top: 2px solid #1c2b22; border-bottom: 2px solid #1c2b22; }
+.synthese tr.ha td { font-size: 17px; color: #3f4e45; font-style: italic; }
+.synthese tr.hl td, .synthese tr.hlha td { font-weight: 700; background: #14391f; color: #fff; border: 0; }
+.synthese tr.hl td.pos, .synthese tr.hlha td.pos { color: #facc15; }
+.synthese tr.hl td.neg, .synthese tr.hlha td.neg { color: #ffb4ab; }
+.synthese tr.hlha td { border-top: 1px solid #2e5a3d; }
+.synthese td.tcol { font-weight: 700; border-right: 3px solid #1c2b22; }
+.synthese th.tcol { border-right: 3px solid #facc15; }
+.synthese tr:not(.hl):not(.hlha):not(.sub) td.tcol { background: #f6f4ee; }
+.synthese .neg { color: #a3231b; font-weight: 700; }
+.synthese .pos { color: #1f5a30; font-weight: 700; }
+.synthese .mut { color: #8a948d; }
+.synthese .averif { color: #a3231b; font-style: italic; font-size: 16px; }
+.synthese .pastille { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; }
+.synthese td.titre-bloc { padding: 14px 14px 6px; border-bottom: 3px solid #facc15; background: #fff; }
+.titre-bloc button { font: inherit; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 0; border: 0; background: none; cursor: pointer; color: #1f5130; text-align: left; font-size: 22px; font-weight: 700; }
+.titre-bloc .fixe { display: block; padding: 8px 0; font-size: 22px; font-weight: 700; color: #14391f; }
+@media (max-width: 900px) { .synthese th, .synthese td { padding: 4px 8px; font-size: 16px; } }
