@@ -1,4 +1,4 @@
-# Version 04/12/2026 18h — options stock_txt_clean, skip_rows, BAD_DATES dict, FAMX_FG, CONTROLES_FIX (rétrocompatibles) ; chemins relatifs à IMPORT_DIR
+# Version 07/12/2026 — options stock_txt_clean, skip_rows, BAD_DATES dict, FAMX_FG, CONTROLES_FIX, colonne N.D., BL_BAD_DATES (rétrocompatibles) ; chemins relatifs à IMPORT_DIR
 """Préparation d'un lot d'import (une campagne) : logique commune à toutes les campagnes.
 
 Usage (depuis la racine du repo) : python3 scripts/import/prep_commun.py config_2223      (module de config, sans .py)
@@ -62,8 +62,9 @@ def parse_factures(cfg):
             if num(r[I['montant']]) > I['grand_total_min']: break
             continue
         parts = {c: num(r[k]) for k, c in I['cultures'].items()}
-        lines.append(dict(onglet='Intrants', section=section, date=dt(r[I['date']]), date_txt=txt(r[I['date']]), libelle=lib,
-                          montant=num(r[I['montant']]), parts=parts, a_repartir=num(r[I['a_rep']]), hc=num(r[I['hc']]),
+        nd = num(r[I['nd']]) if 'nd' in I else 0          # colonne « N.D. » (non déterminé) : traitée comme « à répartir »
+        lines.append(dict(onglet='Intrants', section=section, date=dt(r[I['date']]), date_txt=txt(r[I['date']]), libelle=lib, nd=nd,
+                          montant=num(r[I['montant']]), parts=parts, a_repartir=num(r[I['a_rep']]) + nd, hc=num(r[I['hc']]),
                           stock_eur=num(r[I['stock']]), stock_txt=I.get('stock_txt_clean', lambda t: t)(txt(r[I['stock_txt']])), ouv_eur=num(r[I['ouv']]),
                           note=' '.join(t for t in [txt(r[k]) for k in I['notes']] if t)))
     T = cfg.COL_TRAVAUX
@@ -131,6 +132,9 @@ def build(cfg):
         if r[0].strip() in cfg.BL_CULT: cur = cfg.BL_CULT[r[0].strip()]; continue
         if cur is None or cur in cfg.BL_SKIP or r[0].count('/') != 2 or not r[1].strip(): continue
         m, d, y = r[0].split('/'); date = f'{y}-{m}-{d}'
+        bl_note = ''
+        if date in getattr(cfg, 'BL_BAD_DATES', {}):      # date de bon fausse (dict date du fichier -> date corrigée)
+            bl_note = f' — date corrigée (fichier : {date})'; date = cfg.BL_BAD_DATES[date]
         txt = r[13].strip()
         if '/' in txt:
             a, _, b = txt.partition('/')
@@ -138,7 +142,7 @@ def build(cfg):
         elif cur in cfg.BL_LIEU_SEUL: var, lieu = '', txt
         else: var, lieu = txt, ''
         fl = {'N° BL': r[1].strip(), 'Synthèse': [ref('Synthèse', syn(cur))], 'Date': date, 'Poids brut (kg)': f(r[3]),
-              'Humidité (%)': f(r[4]), 'Poids net (kg)': f(r[8]), 'Observations': txt}
+              'Humidité (%)': f(r[4]), 'Poids net (kg)': f(r[8]), 'Observations': txt + bl_note}
         if f(r[5]) is not None: fl['Poids spécifique (kg/hl)'] = f(r[5])
         if f(r[7]) is not None: fl['Impuretés (%)'] = f(r[7])
         if cur in ("Orge d'hiver", 'Orge de printemps'):
@@ -231,7 +235,8 @@ def build(cfg):
             montant = l['montant']
             if l['hc'] and abs(l['hc'] - montant) > 0.005:          # part hors culture d'une ligne répartie : ligne séparée
                 montant = r2(montant - l['hc'])
-            add_achat(lib, typ, fam, montant, l['date'], ' '.join(x for x in [cfg.NOTES.get(i), l['note']] if x),
+            ndn = cfg.COL_INTRANTS.get('nd_note', '') if l.get('nd') else ''
+            add_achat(lib, typ, fam, montant, l['date'], ' '.join(x for x in [cfg.NOTES.get(i), ndn, l['note']] if x),
                       parts=l['parts'], a_rep=l['a_repartir'], stock_eur=l['stock_eur'], stock_txt=l['stock_txt'], prod=prod, q=q, sq=sq)
             if montant != l['montant']:
                 add_achat(f'{lib} (part hors culture)', typ, 'Hors culture', l['hc'], l['date'],

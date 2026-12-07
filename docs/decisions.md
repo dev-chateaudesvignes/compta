@@ -9,6 +9,20 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 07/12/2026 — Import 17/18
+- **Lot** `lot_1718.json` (préparé avec `prep_commun.py` + `config_1718.py`, livraison `import_1718.zip`), appliqué tel quel sur la base de travail après `lot_1819`. Rapport : `docs/import/2017-2018.md`. `prep_commun.py` reçoit 2 options rétrocompatibles : `COL_INTRANTS['nd']` (+ `nd_note`), colonne « N.D. » traitée comme « à répartir » ; `BL_BAD_DATES` (`{date du fichier: date corrigée}`) pour les bons de livraison. Fusionnées dans la version du repo (chemins relatifs à `IMPORT_DIR` gardés) ; `config_1718.py` ajouté avec des chemins relatifs.
+- **Colonne N.D.** : en 17/18, la plupart des intrants (34 lignes, 21 510,83 € : engrais, fongicides et désherbants céréales, oligos) ne sont répartis par culture **ni dans le fichier ni dans le FARM 17-18**. Traités comme « à répartir » : **prorata des surfaces hors jachère**. Le total est celui du FARM ; les résultats par culture sont une estimation (question n° 20).
+- **Assurance grêle** (1 529,67 €, colonne N.D. du fichier) : mise **sur le blé**, comme le FARM 17-18.
+- **Baux** : une seule ligne « Baux » (11 340,56 €, sans détail ni date) dans le fichier ; importée telle quelle en fermages.
+- **Ordinateur DELL** (814,68 €, colonne « Invests ») : hors culture, exclu des frais généraux comme le FARM 17-18 (question n° 18).
+- **Bonus contrat TSA** (897,51 €, facture 17/18) : hors culture, comme les autres campagnes.
+- **Parcellaire 17/18** : surfaces différentes des années suivantes. Parcelles déduites du Parcellaire : Courrières 13,40 ha avec ZC 46 (sortie 12/2018) ; Charme St Foin 3,00 ha en orge + 0,22 ha en jachère (champ « Charme St Foin (jachère) »), avec ZO 22 (sortie 12/2018) ; Cerisier 10,29 ha avec ZB 23 (Montsaulées) ; Vignes Blanches 0,42 ha = C 194 (sortie 10/2018). **À vérifier.**
+- **Bons de colza 2018** : ils citent Montants, Cerisier, Pommier, Puisot et 80, champs en blé d'après Surfaces 2018 (colza = Combe Martin). **Non rattachés** à un champ (question n° 21).
+- **Dates corrigées** : achats d'automne datés 08 à 11/2018 → 2017 ; Latitude et crédit agricole de 11/2019 → 2018 ; un bon de blé daté du 09/07/2019 → 2018. Crédit agricole et MSA du 26/12/2018, groupama du 27/11/2018 : gardés (date ambiguë).
+- **Résultat 17/18 = 9 618,49 €** (= FARM 17-18) ; CA 90 945,79 ; intrants 39 843,17 ; prestations 19 935,22 + Bonus TSA 897,51 ; frais généraux 20 651,40 ; tonnage 376,497 t. Stock d'ouverture 2 731,56 € (pris tel quel) ; stock au 30/06/18 = 1 445,91 € = ouverture 18/19 produit par produit (Pack Aviator 325 : 2,7 l contre 3 l, même valeur).
+- **Par** : projet « compta_airtable_2 » (préparation), application demandée par Nardis le 07/12.
+- **Impact** : toutes les tables de la campagne 2017 / 2018 ; `scripts/import/prep_commun.py`, `config_1718.py`.
+
 ### 07/12/2026 — Ristournes 18/19 : date corrigée une seule fois, lot corrigé dans le repo
 - **Décision** : les ristournes engrais et phytos 18/19 (`1819-160`, `1819-161`) sont datées du **31/12/2019** (fichier : 31/12/2020, fausse d'un an). La 1re version du lot les datait du 31/12/2018 : la date avait été corrigée à la main dans `config_1819.py`, puis la règle `BAD_DATES` l'a recorrigée. Corrigé dans `config_1819.py` (on y met la date du fichier, `BAD_DATES` la corrige une fois) et **directement dans `lot_1819.json`** (date et note de ces 2 lignes ; original gardé dans `lot_1819.orig.json`), sans attendre `import_1819_v2.zip`.
 - **Par** : Nardis (correction et application demandées le 07/12)

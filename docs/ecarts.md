@@ -1,7 +1,7 @@
 <!-- Version : 04/12/2026 12:40 (préparé dans le projet compta_airtable_2 ; remplacer le fichier entier, ne pas fusionner) -->
 # Écarts entre la base et les fichiers de synthèse (FARM) — et anomalies des données
 
-_Liste tenue à chaque import de campagne (MAJ 07/12/2026 : 18/19). « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
+_Liste tenue à chaque import de campagne (MAJ 07/12/2026 : 18/19, 17/18). « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
 
 **Question en cours (client)** : faut-il combler les écarts par des lignes fictives marquées **[ECARTS]** pour que la base retombe exactement sur chaque FARM, culture par culture ? Aujourd'hui, seules les ventes de grain sont recalées (lignes « AJUSTEMENT IMPORT »). Si oui : les lignes AJUSTEMENT IMPORT deviennent des lignes [ECARTS], et on en ajoute pour les autres écarts ci-dessous ; si non : les écarts restent documentés ici.
 
@@ -88,6 +88,22 @@ Résultat par culture 19/20 (base) : blé 9 407,13 ; orge H 4 369,95 ; colza 2 9
 Hors écart : le FARM met 5 400 € de « Récolte » dans la colonne DIVERS, hors total : ignoré.
 
 Résultat par culture 20/21 (base) : blé 8 820,99 ; orge H 14 985,30 ; colza 4 452,82 ; jachère −123,41 ; Bonus TSA hors culture −2 902,35.
+
+### 17/18 (résultat base 9 618,49 / FARM 9 618,49, 0)
+
+Aucun écart de total (CA, intrants, prestations + Bonus TSA, frais généraux, résultat, tonnage). Seules les répartitions par culture diffèrent du FARM, qui laisse 22 647,19 € d'intrants en colonne ND.
+
+| Poste | Import | FARM 17-18 |
+|---|---|---|
+| Intrants N.D. (21 510,83 €) | prorata des surfaces hors jachère | non répartis (colonne ND) ; question n° 20 |
+| Glyphosate | prorata hors jachère | prorata jachère comprise (jachère 51,82) |
+| Bonus TSA (897,51) | hors culture | réparti sur les cultures |
+| Frais généraux par culture | blé 7 955,16 ; orge 5 002,17 ; colza 6 032,41 ; jachère 1 661,66 | 7 955,15 ; 5 002,15 ; 6 032,33 ; 1 661,77 (arrondis) |
+| Ajustements ventes | blé −67,50 ; orge −232,79 ; colza −239,81 | encaissé FARM − contrats (Prix Moyens Réalisés récolte 2018) |
+
+Résultat par culture 17/18 (base, estimation) : blé 4 111,90 ; orge H 3 799,73 ; colza 2 907,90 ; jachère −303,53 ; Bonus TSA hors culture −897,51.
+
+**Anomalie de stock** : Pack Aviator 325 au 30/06/18 : 2,7 l d'après Factures 17-18, 3 l d'après le report de Factures 18-19 (même valeur, 181,87 €). Chaque fichier suivi ; écart de 0,3 l entre la clôture 17/18 et l'ouverture 18/19.
 
 ### 18/19 (résultat base 13 455,59 / FARM 13 396,53, +59,06)
 
