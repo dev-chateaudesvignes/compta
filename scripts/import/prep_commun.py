@@ -1,4 +1,4 @@
-# Version 07/12/2026 — options stock_txt_clean, skip_rows, BAD_DATES dict, FAMX_FG, CONTROLES_FIX, colonne N.D., BL_BAD_DATES, TFAM_LINES (rétrocompatibles) ; chemins relatifs à IMPORT_DIR
+# Version 07/12/2026 18h — options stock_txt_clean, skip_rows, BAD_DATES dict, FAMX_FG, CONTROLES_FIX, colonne N.D., BL_BAD_DATES, TFAM_LINES, report_end_lib, stop_lib ; 07/12/2026 : DATES_HORS_CAMPAGNE, CHAMPS_EXISTANTS, CHAMPS_UPD, SANS_AJUSTEMENT, VENTES_GRAIN_EXTRA (rétrocompatibles) ; chemins relatifs à IMPORT_DIR
 """Préparation d'un lot d'import (une campagne) : logique commune à toutes les campagnes.
 
 Usage (depuis la racine du repo) : python3 scripts/import/prep_commun.py config_2223      (module de config, sans .py)
@@ -57,6 +57,9 @@ def parse_factures(cfg):
         lib = txt(r[I['lib']])
         if lib == '' and dt(r[I['date']]) is None and txt(r[I['date']]) not in ('', 'NaT') and num(r[I['montant']]):
             lib = txt(r[I['date']])                                   # libellé écrit dans la colonne date
+        if I.get('stop_lib') and lib == I['stop_lib']: break                       # ligne de total général nommée
+        if I.get('report_end_lib') and section == 'Report stock' and lib == I['report_end_lib']:
+            section = 'Intrants'; continue                                         # fin des reports marquée par un libellé
         if lib == '':
             if section == 'Report stock' and num(r[I['montant']]) > I['report_total_min']: section = 'Intrants'
             if num(r[I['montant']]) > I['grand_total_min']: break
@@ -120,6 +123,9 @@ def build(cfg):
     assol = [dict(key=f'{ch}-{YEAR}-{c}', fields={'Champ': [ref('Champs', f'{ch}-{YEAR}')], 'Campagne': [ref('Campagnes', CAMP)],
                   'Culture': [ref('Cultures', c)], 'Surface (ha)': cfg.CHAMPS[ch][0], 'Synthèse': [ref('Synthèse', syn(c))]})
              for c, chs in cfg.ASSOL.items() for ch in chs]
+    if getattr(cfg, 'CHAMPS_EXISTANTS', False):   # champs / assolement déjà en base (sans Clé import) : seulement le lien Synthèse
+        champs = []
+        for a in assol: a['fields'] = {'Synthèse': a['fields']['Synthèse']}
 
     # Livraisons
     def f(s):
@@ -172,9 +178,12 @@ def build(cfg):
             note = f'Prix Moyens Réalisés récolte {YEAR} : {q} t × {p} €/t.' + ('' if d else ' Date absente du fichier.')
             if extra: d0, d = d, extra[0]; note += f' Date corrigée d’un an (fichier : {d0}), décision 04/12/2026.'
             vente(f'V{YEAR}-{c}-{i:02d}', c, 'Vente de grain', q * p, d, q, note)
+        if getattr(cfg, 'SANS_AJUSTEMENT', False): continue   # campagne en cours : contrats seuls, pas d'ajustement à l'encaissé
         adj = r2(cfg.FARM_GRAIN[c] - sum(x[1] * x[2] for x in cs))
         vente(f'V{YEAR}-{c}-AJ', c, 'Vente de grain', adj, None, None,
               f'AJUSTEMENT IMPORT : encaissé FARM {cfg.FARM_NOM} ({cfg.FARM_GRAIN[c]:.2f} €) − contrats ({adj:+.2f} €).')
+    for x in getattr(cfg, 'VENTES_GRAIN_EXTRA', []):   # vente de grain sans contrat (dict key, c, montant, q, date, note)
+        vente(f'V{YEAR}-{x["c"]}-{x["key"]}', x['c'], 'Vente de grain', x['montant'], x.get('date'), x.get('q'), x.get('note'))
     for key, c, v, note in getattr(cfg, 'VENTES_EXTRA', []):
         vente(f'V{YEAR}-{c}-{key}', c, 'Vente de grain', v, CLOT, None, note)
     for c, v in cfg.PAILLE.items():
@@ -195,6 +204,8 @@ def build(cfg):
         elif date in cfg.BAD_DATES:   # set : année − 1 ; dict : date du fichier -> date corrigée
             d2 = cfg.BAD_DATES[date] if isinstance(cfg.BAD_DATES, dict) else f'{int(date[:4]) - 1}{date[4:]}'
             notes.append(f'Date corrigée d’un an (fichier : {date}), décision 04/12/2026.'); date = d2
+        elif date in getattr(cfg, 'DATES_HORS_CAMPAGNE', ()):   # date hors campagne sans correction sûre -> sans date
+            notes.append(f'Date du fichier ({date}) hors des dates de la campagne : gardé dans la campagne, sans date (décision 07/12/2026).'); date = None
         elif date in getattr(cfg, 'DATES_A_VERIFIER', ()):
             notes.append(f'Date du fichier ({date}) hors des dates de la campagne : à vérifier.')
         fl = {'Libellé': lib, 'Clé facture': key, 'Campagne': [ref('Campagnes', CAMP)], 'Type': typ, 'Famille': fam,
@@ -301,7 +312,7 @@ def build(cfg):
     C += cfg.CONTROLES_AUTRES
 
     fixes = getattr(cfg, 'FIXES', {})
-    steps = [('Cultures', 'upsert', getattr(cfg, 'CULTURES_UPD', [])), ('Produits', 'upsert', produits), ('Champs', 'upsert', champs),
+    steps = [('Cultures', 'upsert', getattr(cfg, 'CULTURES_UPD', [])), ('Produits', 'upsert', produits), ('Champs', 'upsert', champs), ('Champs', 'update', getattr(cfg, 'CHAMPS_UPD', [])),
              ('Synthèse', 'upsert', synth), ('Assolement', 'upsert', assol), ('Livraisons', 'upsert', livs),
              ('Ventes', 'upsert', ventes + fixes.get('Ventes', [])), ('Ventes', 'update', fixes.get('Ventes_id', [])),
              ('Stock produit', 'upsert', stock), ('Achats', 'upsert', achats + fixes.get('Achats', [])),

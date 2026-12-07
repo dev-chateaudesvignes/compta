@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Admin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F4EE;color:#1C2B22;font-family:'Atkinson Hyperlegible',Arial,sans-serif;font-size:20px;line-height:1.4}
+a{color:#2E6B3F}a:hover{color:#1F4D2C}
+.navlink{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:112px;min-height:60px;padding:4px 14px;border-radius:12px;text-decoration:none;color:#FFFFFF;font-size:18px;font-weight:700}
+.navlink:hover{background:#2E6E45;color:#FFFFFF}
+.navlink.on,.navlink.on:hover{background:#FACC15;color:#1C2B22}
+th{position:sticky;top:0;z-index:1;background:#FFFFFF;text-align:right;font-size:16px;color:#3F4E45;font-weight:700;padding:6px 10px;border-bottom:2px solid #1C2B22;vertical-align:bottom;line-height:1.2}
+td{text-align:right;padding:6px 10px;border-bottom:1px solid #E2E5DF;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+td.b{font-weight:700}
+.mut{color:#6A766E}
+td.obs,th.obs{text-align:left;white-space:normal;min-width:160px}
+.pill2{display:inline-block;font-size:15px;font-weight:700;padding:1px 9px;border-radius:999px}
+.atab{font:inherit;font-size:21px;font-weight:700;min-height:56px;padding:6px 26px;border:2px solid #C9CEC6;border-bottom:0;border-radius:12px 12px 0 0;background:#E8EBE5;color:#1C2B22;cursor:pointer}
+.atab.on{background:#FFFFFF;border:3px solid #1C2B22;border-bottom:0;position:relative;top:3px}
+.ld{font:inherit;font-size:17px;font-weight:700;color:#1C2B22;min-height:44px;padding:4px 12px;border:2px solid #C9CEC6;border-radius:10px;background:#FFFFFF;cursor:pointer;text-align:left}
+.ld.on{border:3px solid #15803D;background:#DCFCE7;padding:3px 11px}
+.sel{font:inherit;font-size:18px;font-weight:700;min-height:44px;padding:2px 10px;border:2px solid #6A766E;border-radius:10px;background:#FFFFFF;color:#1C2B22}
+.tg{font:inherit;font-size:17px;font-weight:700;min-height:42px;padding:2px 14px;border:2px solid #1C2B22;border-radius:10px;background:#FFFFFF;color:#1C2B22;cursor:pointer}
+.tg.on{background:#1C2B22;color:#FFFFFF}
+.sw2{width:48px;height:48px;border-radius:10px;border:3px solid #C9CEC6;background:#FFFFFF;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sw2.on{border-color:#1C2B22}
+.ck{font:inherit;font-size:18px;font-weight:700;color:#1C2B22;min-height:48px;padding:4px 10px;border:2px solid #C9CEC6;border-radius:10px;background:#FFFFFF;cursor:pointer;display:flex;align-items:center;gap:10px;text-align:left}
+.ck.on{border-color:#1C2B22;background:#F1F4EF}
+.bx{flex:none;width:24px;height:24px;border:3px solid #1C2B22;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;background:#FFFFFF}
+.ck.on .bx{background:#1C2B22;color:#FFFFFF}
+.btn2{font:inherit;font-size:18px;font-weight:700;min-height:48px;padding:4px 16px;border:2px solid #1C2B22;border-radius:12px;background:#FFFFFF;color:#1C2B22;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.ty{display:inline-block;font-size:16px;font-weight:700;padding:2px 10px;border-radius:999px;border:2px solid #1C2B22}
+.dots{font:inherit;width:48px;height:44px;border:2px solid transparent;border-radius:10px;background:none;color:#1C2B22;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.dots:hover,.dots[aria-expanded="true"]{background:#F1F4EF;border-color:#1C2B22}
+.mi{font:inherit;font-size:19px;font-weight:700;color:#1C2B22;text-decoration:none;display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 12px;border:0;border-radius:8px;background:none;cursor:pointer;text-align:left}
+.mi:hover{background:#F1F4EF}
+.ctab{font:inherit;color:#1C2B22;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:190px;min-height:64px;padding:8px 18px;border:3px solid #C9CEC6;border-radius:14px;background:#FFFFFF;text-align:left}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; color: #1C2B22; background: #F6F4EE">
+<nav aria-label="Menu principal" style="position: relative; z-index: 35; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 20px; background: #1F5130; border-bottom: 5px solid #FACC15">
+<a class="navlink" href="Main.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 14 4l10 7.5"></path><path d="M6.5 10v13h15V10"></path><path d="M11.5 23v-6.5h5V23"></path></svg><span>Synthèse</span></a>
+<a class="navlink" href="Livraisons.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5h18v8h-18z"></path><path d="M4.5 8.5c2-3.8 12-3.8 14 0"></path><circle cx="7.5" cy="20" r="2.4"></circle><circle cx="14.5" cy="20" r="2.4"></circle><path d="M20.5 14h5"></path></svg><span>Livraisons</span></a>
+<a class="navlink" href="Ventes.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="15" r="7.5"></circle><path d="M14 12a3.5 3.5 0 1 0 0 6M7.5 14h5M7.5 16.5h5"></path><path d="M20 7.5 24.5 3M20.5 3h4v4"></path></svg><span>Ventes</span></a>
+<a class="navlink" href="Achats.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h3l2.6 12.5h12.4l2.4-9H7.5"></path><circle cx="10.5" cy="21.5" r="1.8"></circle><circle cx="19" cy="21.5" r="1.8"></circle></svg><span>Achats</span></a>
+<a class="navlink" href="Usages.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.8h8"></path><path d="M14 2.8v10"></path><path d="M8.5 12.8h11v5.4a5.5 5.5 0 0 1-11 0z"></path></svg><span>Usages</span></a>
+<a class="navlink on" href="Admin.dc.html" aria-current="page"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="3.6"></circle><path d="M14 2.8l1.9 2.6 3.1-.9.6 3.2 3.1 1-1 3.1 2.5 2.1-2.5 2.1 1 3.1-3.1 1-.6 3.2-3.1-.9L14 25.2l-1.9-2.6-3.1.9-.6-3.2-3.1-1 1-3.1L3.8 14l2.5-2.1-1-3.1 3.1-1 .6-3.2 3.1.9z"></path></svg><span>Admin</span></a>
+<div style="margin-left: auto; position: relative; display: flex; align-items: center; gap: 12px"><span id="lab-camp" style="font-size: 18px; color: #FFFFFF; font-weight: 700">Campagne</span><button type="button" aria-labelledby="lab-camp" aria-haspopup="listbox" aria-expanded="{{campOpen}}" onClick="{{toggleCamp}}" style="font: inherit; font-size: 21px; font-weight: 700; padding: 6px 14px; min-height: 54px; border: 3px solid #FACC15; border-radius: 10px; background: #FFFFFF; color: #1C2B22; cursor: pointer; display: flex; align-items: center; gap: 10px">{{campCur}}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button><sc-if value="{{campOpen}}" hint-placeholder-val="{{false}}"><div role="listbox" aria-label="Campagnes" style="position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 260px; background: #FFFFFF; border: 3px solid #1C2B22; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,0.25); padding: 6px; display: flex; flex-direction: column; gap: 2px"><sc-for list="{{campList}}" as="k" hint-placeholder-count="2"><button type="button" role="option" aria-selected="{{k.on}}" onClick="{{k.pick}}" style="font: inherit; font-size: 20px; font-weight: 700; text-align: left; min-height: 50px; padding: 4px 14px; border: 0; border-radius: 8px; background: {{k.bg}}; color: #1C2B22; cursor: pointer">{{k.name}}</button></sc-for><a href="NouvelleCampagne.dc.html" style="font-size: 20px; font-weight: 700; min-height: 50px; padding: 4px 14px; margin-top: 4px; border-top: 2px solid #E2E5DF; color: #14532D; text-decoration: none; display: flex; align-items: center">+ Nouvelle campagne</a></div></sc-if></div>
+</nav>
+<main style="width: 100%; max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 0">
+<sc-if value="{{anyOpen}}" hint-placeholder-val="{{false}}"><button type="button" tabindex="-1" aria-label="Fermer le menu" onClick="{{closeAll}}" style="position: fixed; inset: 0; z-index: 4; background: transparent; border: 0; padding: 0; cursor: default"></button></sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; border-bottom: 3px solid #1C2B22; padding-bottom: 0">
+<h1 style="margin: 0 0 10px; font-size: 32px; line-height: 1.15">Admin</h1>
+<div role="tablist" aria-label="Rubriques" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button role="tab" aria-selected="{{t.on}}" class="atab {{t.cls}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for></div>
+</div>
+<div style="background: #FFFFFF; border: 3px solid #1C2B22; border-top: 0; border-radius: 0 0 16px 16px; position: relative; padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 12px">
+
+
+
+<sc-if value="{{isP}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px"><div><h2 style="margin: 0; font-size: 24px">Parcellaire</h2><p style="margin: 0; font-size: 17px; color: #3F4E45">{{np}} parcelles · {{pacTot}} ha</p></div><a href="NouvelleParcelle.dc.html" class="btn2">+ Nouvelle parcelle</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+<div role="group" aria-label="Choisir le lieu-dit" style="flex: 1 1 260px; max-width: 320px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px"><sc-for list="{{lds}}" as="l" hint-placeholder-count="17"><button class="ld {{l.cls}}" aria-pressed="{{l.on}}" onClick="{{l.pick}}">{{l.name}}</button></sc-for></div>
+<div style="flex: 999 1 600px; min-width: 0">
+<h3 style="margin: 0 0 6px; font-size: 21px">{{ldCur}}</h3>
+<table style="border-collapse: collapse; width: 100%; font-size: 18px">
+<thead><tr><th scope="col">Section</th><th scope="col" class="obs">Commune</th><th scope="col">Surface PAC (ha)</th><th scope="col">Surface cadastre (ha)</th><th scope="col" class="obs">Propriétaire</th><th scope="col">Fin de bail</th><th scope="col" class="obs">Champ</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Actions</span></th></tr></thead>
+<tbody><sc-for list="{{parcs}}" as="p" hint-placeholder-count="3">
+<sc-if value="{{p.normal}}" hint-placeholder-val="{{true}}"><tr><td style="font-weight: 700">{{p.sec}}</td><td class="obs">{{p.com}}</td><td style="font-weight: 700">{{p.pac}}</td><td>{{p.cad}}</td><td class="obs">{{p.prop}}</td><td>{{p.bail}}</td><td class="obs">{{p.champs}}</td><td style="position: relative; width: 56px"><button class="dots" aria-label="Actions pour {{p.nm}}" aria-haspopup="menu" aria-expanded="{{p.open}}" onClick="{{p.toggle}}"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"></circle><circle cx="12" cy="12" r="2.2"></circle><circle cx="19" cy="12" r="2.2"></circle></svg></button><sc-if value="{{p.open}}" hint-placeholder-val="{{false}}"><span role="menu" style="position: absolute; right: 10px; top: calc(100% - 4px); z-index: 5; display: flex; flex-direction: column; min-width: 240px; padding: 6px; background: #FFFFFF; border: 2px solid #1C2B22; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.18)"><a role="menuitem" class="mi" href="ModifierParcelle.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Modifier</a><sc-if value="{{p.canDel}}" hint-placeholder-val="{{true}}"><button role="menuitem" class="mi" onClick="{{p.ask}}" style="color: #A3231B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Supprimer</button></sc-if><sc-if value="{{p.noDel}}" hint-placeholder-val="{{false}}"><span role="menuitem" aria-disabled="true" class="mi" style="color: #6A766E; cursor: not-allowed; flex-direction: column; align-items: flex-start; gap: 0"><span>Supprimer</span><span style="font-size: 15px; font-weight: 400">{{p.why}}</span></span></sc-if></span></sc-if></td></tr></sc-if>
+<sc-if value="{{p.confirm}}" hint-placeholder-val="{{false}}"><tr><td colspan="{{sp7}}" style="background: #FDE2E2; text-align: left; white-space: normal; padding: 10px 14px"><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="font-size: 19px; font-weight: 700; color: #7F1D1D">{{p.askMsg}}</span><button onClick="{{p.del}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 18px; border: 0; border-radius: 12px; background: #A3231B; color: #FFFFFF; cursor: pointer">Oui, supprimer</button><button onClick="{{p.cancel}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 18px; border: 2px solid #1C2B22; border-radius: 12px; background: #FFFFFF; color: #1C2B22; cursor: pointer">Non, garder</button></span></td></tr></sc-if>
+</sc-for></tbody>
+</table>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isC}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 24px">Champs</h2><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><a href="NouveauChamp.dc.html" class="btn2">+ Nouveau champ</a></span></div>
+<table style="border-collapse: collapse; width: 100%; font-size: 18px">
+<thead><tr><th scope="col">Champ</th><th scope="col" class="obs">Parcelles</th><th scope="col">Surface PAC (ha)</th><th scope="col" class="obs">Campagnes</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Actions</span></th></tr></thead>
+<tbody><sc-for list="{{champs}}" as="c" hint-placeholder-count="13">
+<sc-if value="{{c.normal}}" hint-placeholder-val="{{true}}"><tr><td style="font-weight: 700">{{c.name}}</td><td class="obs"><sc-for list="{{c.parcs}}" as="x" hint-placeholder-count="2"><span class="pill2" style="background: #F1F4EF; color: #1C2B22; margin: 1px 4px 1px 0">{{x}}</span></sc-for></td><td style="font-weight: 700">{{c.pac}}</td><td class="obs"><sc-for list="{{c.camps}}" as="k" hint-placeholder-count="1"><span class="pill2" style="background: #DCFCE7; color: #14532D; margin: 1px 4px 1px 0">{{k}}</span></sc-for></td><td style="position: relative; width: 56px"><button class="dots" aria-label="Actions pour {{c.nm}}" aria-haspopup="menu" aria-expanded="{{c.open}}" onClick="{{c.toggle}}"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"></circle><circle cx="12" cy="12" r="2.2"></circle><circle cx="19" cy="12" r="2.2"></circle></svg></button><sc-if value="{{c.open}}" hint-placeholder-val="{{false}}"><span role="menu" style="position: absolute; right: 10px; top: calc(100% - 4px); z-index: 5; display: flex; flex-direction: column; min-width: 240px; padding: 6px; background: #FFFFFF; border: 2px solid #1C2B22; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.18)"><a role="menuitem" class="mi" href="ModifierChamp.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Modifier</a><sc-if value="{{c.canDel}}" hint-placeholder-val="{{true}}"><button role="menuitem" class="mi" onClick="{{c.ask}}" style="color: #A3231B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Supprimer</button></sc-if><sc-if value="{{c.noDel}}" hint-placeholder-val="{{false}}"><span role="menuitem" aria-disabled="true" class="mi" style="color: #6A766E; cursor: not-allowed; flex-direction: column; align-items: flex-start; gap: 0"><span>Supprimer</span><span style="font-size: 15px; font-weight: 400">{{c.why}}</span></span></sc-if></span></sc-if></td></tr></sc-if>
+<sc-if value="{{c.confirm}}" hint-placeholder-val="{{false}}"><tr><td colspan="{{sp6}}" style="background: #FDE2E2; text-align: left; white-space: normal; padding: 10px 14px"><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="font-size: 19px; font-weight: 700; color: #7F1D1D">{{c.askMsg}}</span><button onClick="{{c.del}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 18px; border: 0; border-radius: 12px; background: #A3231B; color: #FFFFFF; cursor: pointer">Oui, supprimer</button><button onClick="{{c.cancel}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 18px; border: 2px solid #1C2B22; border-radius: 12px; background: #FFFFFF; color: #1C2B22; cursor: pointer">Non, garder</button></span></td></tr></sc-if>
+</sc-for>
+<tr style="background: #1F5130; color: #FFFFFF; font-weight: 700"><td colspan="2" style="text-align: left">Total des champs de la campagne</td><td>{{chTot}}</td><td colspan="2"></td></tr>
+</tbody>
+</table>
+</sc-if>
+
+<sc-if value="{{isA}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px"><div><h2 style="margin: 0; font-size: 24px">Assolement — campagne 2024 / 2025 (récolte 2025)</h2></div><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><div style="position: relative; display: flex; flex-direction: column; align-items: flex-end"><button onClick="{{toggleChk}}" aria-expanded="{{chkOpen}}" style="font: inherit; font-size: 21px; font-weight: 700; min-height: 60px; padding: 6px 20px; border: 0; border-radius: 14px; background: {{chkBtn}}; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px">{{chkLabel}}</button><sc-if value="{{chkOpen}}" hint-placeholder-val="{{false}}"><div style="position: absolute; top: calc(100% + 8px); right: 0; z-index: 6; width: 400px; box-shadow: 0 10px 24px rgba(0,0,0,0.18); background: {{chkBg}}; border: 3px solid {{chkBc}}; border-radius: 14px; padding: 12px 60px 12px 16px; display: flex; flex-direction: column; gap: 4px; font-size: 19px"><button onClick="{{toggleChk}}" aria-label="Fermer le détail du contrôle" style="position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 2px solid #1C2B22; border-radius: 10px; background: #FFFFFF; color: #1C2B22; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button><span>Total de l'assolement : <b>{{asTot}} ha</b></span><span>Total des champs déclarés : <b>{{chTot}} ha</b></span><b style="color: {{chkFg}}">{{chkMsg}}</b><sc-if value="{{hasChampErr}}" hint-placeholder-val="{{false}}"><b style="margin-top: 6px; color: #7F1D1D">Champs à vérifier :</b><sc-for list="{{champErr}}" as="e" hint-placeholder-count="1"><span>{{e}}</span></sc-for></sc-if></div></sc-if></div></span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+<div style="flex: 999 1 600px; min-width: 0">
+<table style="border-collapse: collapse; width: 100%; font-size: 18px">
+<thead><tr><th scope="col">Champ</th><th scope="col" class="obs">Culture</th><th scope="col">Surface (ha)</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Retirer</span></th></tr></thead>
+<tbody><sc-for list="{{asso}}" as="a" hint-placeholder-count="14"><tr style="background: {{a.bg}}"><td><label style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)" for="{{a.cid}}">Champ</label><select id="{{a.cid}}" class="sel" value="{{a.champ}}" onChange="{{a.setChamp}}"><sc-for list="{{chOpts}}" as="o" hint-placeholder-count="13"><option value="{{o}}">{{o}}</option></sc-for></select></td><td class="obs"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="display: inline-block; width: 16px; height: 16px; border-radius: 4px; background: {{a.col}}"></span><label style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)" for="{{a.kid}}">Culture</label><select id="{{a.kid}}" class="sel" value="{{a.cult}}" onChange="{{a.setCult}}"><sc-for list="{{cuOpts}}" as="o" hint-placeholder-count="5"><option value="{{o.k}}">{{o.n}}</option></sc-for></select></span></td><td><input aria-label="Surface" type="text" inputmode="decimal" value="{{a.ha}}" onInput="{{a.setHa}}" style="font: inherit; font-size: 19px; font-weight: 700; width: 100px; box-sizing: border-box; text-align: right; padding: 4px 8px; border: 2px solid #6A766E; border-radius: 8px"></td><td style="width: 120px"><button onClick="{{a.ask}}" style="font: inherit; font-size: 16px; font-weight: 700; min-height: 40px; padding: 2px 12px; border: 2px solid #A3231B; border-radius: 10px; background: #FFFFFF; color: #A3231B; cursor: pointer">Retirer</button></td></tr><sc-if value="{{a.asking}}" hint-placeholder-val="{{false}}"><tr><td colspan="4" style="background: #FDE2E2; text-align: left; white-space: normal; padding: 10px 14px"><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="font-size: 19px; font-weight: 700; color: #7F1D1D">Retirer cette ligne de l'assolement ?</span><button onClick="{{a.rm}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 18px; border: 0; border-radius: 12px; background: #A3231B; color: #FFFFFF; cursor: pointer">Oui, supprimer</button><button onClick="{{a.cancel}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 18px; border: 2px solid #1C2B22; border-radius: 12px; background: #FFFFFF; color: #1C2B22; cursor: pointer">Non, garder</button></span></td></tr></sc-if></sc-for>
+<tr style="background: #1F5130; color: #FFFFFF; font-weight: 700"><td colspan="2" style="text-align: left">Total de l'assolement</td><td>{{asTot}}</td><td></td></tr>
+</tbody>
+</table>
+<button onClick="{{addAs}}" class="btn2" style="margin-top: 10px; border-style: dashed">+ Ajouter une ligne</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isK}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+<div style="flex: 3 1 560px; min-width: 0"><h2 style="margin: 0 0 6px; font-size: 24px">Cultures <span style="font-size: 17px; font-weight: 400; color: #3F4E45">{{nvis}} affichées dans l'assolement</span></h2>
+<table style="border-collapse: collapse; width: 100%; font-size: 18px"><thead><tr><th scope="col">Culture</th><th scope="col" class="obs">Dans l'assolement</th><th scope="col" class="obs">Champs de la livraison</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Modifier</span></th></tr></thead>
+<tbody><sc-for list="{{crows}}" as="r" hint-placeholder-count="8"><tr><td style="font-weight: 700; white-space: nowrap"><span style="display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 8px; vertical-align: -2px; background: {{r.col}}"></span>{{r.name}}</td><td class="obs"><span style="display: inline-flex; gap: 8px"><button class="tg {{r.yc}}" aria-pressed="{{r.yon}}" onClick="{{r.show}}">Affichée</button><button class="tg {{r.nc}}" aria-pressed="{{r.non}}" onClick="{{r.hide}}">Masquée</button></span></td><td class="obs" style="font-size: 16px">{{r.liv}}</td><td style="width: 130px"><sc-if value="{{r.canEdit}}" hint-placeholder-val="{{true}}"><button class="tg" onClick="{{r.edit}}">Modifier</button></sc-if></td></tr>
+<sc-if value="{{r.editing}}" hint-placeholder-val="{{false}}"><tr><td colspan="4" style="background: #F6F4EE; text-align: left; white-space: normal; padding: 12px 14px; border: 3px solid #1C2B22"><div style="display: flex; flex-direction: column; gap: 10px"><b style="font-size: 19px">Champs de la livraison — {{r.name}}</b><span style="font-size: 15px; color: #3F4E45">Toujours demandés : Date · N° BL · Poids brut · Impuretés · Poids net · Humidité · Observations</span>
+<div role="group" aria-label="Mesures en plus" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{r.opts}}" as="o" hint-placeholder-count="6"><button class="ck {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}"><span class="bx">{{o.mark}}</span>{{o.name}}</button></sc-for></div>
+<div style="display: flex; gap: 10px; justify-content: flex-end"><button onClick="{{r.cancel}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px 18px; border: 2px solid #1C2B22; border-radius: 12px; background: #FFFFFF; color: #1C2B22; cursor: pointer">Annuler</button><button onClick="{{r.saveLiv}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px 20px; border: 0; border-radius: 12px; background: #15803D; color: #FFFFFF; cursor: pointer">Enregistrer</button></div></div></td></tr></sc-if></sc-for></tbody></table>
+</div>
+<div style="flex: 2 1 380px; background: #F6F4EE; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px"><h2 style="margin: 0; font-size: 22px">Nouvelle culture</h2>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="nc" style="font-size: 19px; font-weight: 700">Nom</label><input id="nc" type="text" placeholder="ex. Pois" value="{{ncName}}" onInput="{{setNc}}" style="font: inherit; font-size: 21px; font-weight: 700; min-height: 54px; padding: 6px 14px; border: 2px solid #6A766E; border-radius: 10px; box-sizing: border-box"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span id="lab-co" style="font-size: 19px; font-weight: 700">Couleur</span><div role="group" aria-labelledby="lab-co" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{cols}}" as="k" hint-placeholder-count="6"><button class="sw2 {{k.cls}}" aria-label="{{k.lab}}" aria-pressed="{{k.on}}" onClick="{{k.pick}}"><span style="display: block; width: 28px; height: 28px; border-radius: 6px; background: {{k.c}}"></span></button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span id="lab-lv" style="font-size: 19px; font-weight: 700">Champs de la livraison</span>
+<div role="group" aria-labelledby="lab-lv" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{opts}}" as="o" hint-placeholder-count="6"><button class="ck {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}"><span class="bx">{{o.mark}}</span>{{o.name}}</button></sc-for></div></div>
+<button style="font: inherit; align-self: flex-start; font-size: 21px; font-weight: 700; min-height: 56px; padding: 6px 26px; border: 0; border-radius: 14px; background: #15803D; color: #FFFFFF; box-shadow: 0 4px 0 #0B4F25; cursor: pointer" onClick="{{addCult}}">Ajouter la culture</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { tab: 'P', ld: 'En Combe Martin', menu: null, ask: null, gone: {}, pac: {}, as: [["En Combe Martin", "ble", 21.58], ["Au pommier", "orge", 6.58], ["Le Faulot", "orge", 4.36], ["Les 80", "orge", 3.64], ["Le Puisot", "orge", 1.09], ["Le Cerisier", "colza", 7.4], ["En Montant", "colza", 3.96], ["Les Courrières", "colza", 2.09], ["En Voissière", "colza", 1.42], ["Les Courrières", "mais", 5.74], ["Charme St Foin", "mais", 0.94], ["En Verfontaine", "jach", 3.29], ["Le Village", "jach", 1.33], ["La Perrode", "jach", 0.56]], hid: { 'orgep': true, 'tsol': true, 'luz': true }, col: 0 }; }
+renderVals() {
+const n2 = (x) => Number(x).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const n3 = (x) => Number(x).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const P = (x) => { const v = parseFloat(String(x || '').replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
+// [section, lieu-dit, commune, surface PAC, propriétaire, fin de bail, surface cadastre]
+const PAR = [["ZC 21", "En Combe Martin", "Bouhans et Feurg", 0.478, "Propriétaire F", "—", 0.478], ["ZC 22", "En Combe Martin", "Bouhans et Feurg", 18.552, "Propriétaire E", "—", 18.372], ["ZC 24", "En Combe Martin", "Bouhans et Feurg", 2.392, "Propriétaire E", "—", 2.392], ["ZC 44", "Les Courrières", "Bouhans et Feurg", 1.18, "Propriétaire E", "—", 1.18], ["ZC 45", "Les Courrières", "Bouhans et Feurg", 4.52, "Propriétaire C", "—", 4.52], ["ZC 46", "Les Courrières", "Bouhans et Feurg", 5.73, "Propriétaire D", "—", 5.73], ["ZC 56", "Les Courrières", "Bouhans et Feurg", 0.393, "Propriétaire E", "—", 0.393], ["ZC 57", "Les Courrières", "Bouhans et Feurg", 0.27, "Propriétaire E", "—", 0.27], ["ZC 60", "Les Courrières", "Bouhans et Feurg", 1.231, "Propriétaire F", "—", 1.231], ["ZC 65", "Les Courrières", "Bouhans et Feurg", 0.082, "Propriétaire E", "—", 0.082], ["ZR 15", "Au pommier", "Auvet", 3.247, "Propriétaire E", "—", 3.247], ["ZR 16", "Au pommier", "Auvet", 3.366, "Propriétaire A", "—", 3.366], ["ZB 102", "Champs Talin", "Autrey les Gray", 5.38, "Propriétaire F", "—", 5.38], ["ZH 10", "Le Faulot", "Fahy les autrey", 3.047, "Propriétaire E", "—", 3.046], ["ZH 12", "Le Faulot", "Fahy les autrey", 1.368, "Propriétaire E", "—", 1.368], ["ZC 35", "Les 80", "Fahy les autrey", 1.536, "Propriétaire E", "—", 1.536], ["ZC 36", "Les 80", "Fahy les autrey", 2.167, "Propriétaire E", "—", 2.167], ["ZK 29", "En Verfontaine", "Bouhans et Feurg", 0.864, "Propriétaire E", "—", 0.864], ["ZK 42", "En Verfontaine", "Bouhans et Feurg", 2.506, "Propriétaire F", "—", 2.506], ["ZO 19", "Charme St Foin", "Autrey les Gray", 0.965, "Propriétaire E", "—", 0.965], ["ZO 22", "Charme St Foin", "Autrey les Gray", 2.22, "Propriétaire D", "31/12/2018", 2.22], ["ZB 35", "Le Cerisier", "Autrey les Gray", 0.225, "Propriétaire C", "—", 0.225], ["ZB 36", "Le Cerisier", "Autrey les Gray", 2.712, "Propriétaire C", "—", 2.712], ["ZA 03", "En Montant", "Bouhans et Feurg", 0.98, "Propriétaire E", "—", 0.98], ["ZA 04", "En Montant", "Bouhans et Feurg", 1.362, "Propriétaire D", "—", 1.362], ["A 01", "Champ l'hermite", "Pouilly s/vingeanne", 1.931, "Propriétaire B", "30/09/2014", 1.931], ["ZB 23", "Montsaulées", "Bouhans et Feurg", 1.914, "Propriétaire E", "—", 1.914], ["C 199", "Le Village", "Bouhans et Feurg", 0.316, "Propriétaire F", "31/10/2015", 0.316], ["C 380", "Le Village", "Bouhans et Feurg", 1.541, "Propriétaire E", "—", 1.541], ["ZH 84", "En Voissière", "Bouhans et Feurg", 1.44, "Propriétaire E", "—", 1.44], ["ZC 07", "Le Puisot", "Fahy les autrey", 0.98, "Propriétaire E", "—", 0.98], ["ZC 40", "Le Puisot", "Fahy les autrey", 0.108, "Propriétaire E", "—", 0.108], ["ZA 46", "La Perrode", "Bouhans et Feurg", 0.64, "Propriétaire F", "—", 0.64], ["C 194", "Vignes Blanches", "Bouhans et Feurg", 0.416, "Propriétaire F", "31/10/2018", 0.416]];
+// [champ, sections des parcelles, surface PAC 24/25]
+const CH = [["En Combe Martin", ["ZC 21", "ZC 22", "ZC 24"], 21.58], ["Au pommier", ["ZR 15", "ZR 16"], 6.58], ["Le Faulot", ["ZH 10", "ZH 12"], 4.36], ["Les 80", ["ZC 35", "ZC 36"], 3.64], ["Le Puisot", ["ZC 07", "ZC 40"], 1.09], ["Le Cerisier", ["ZB 35", "ZB 36"], 7.4], ["En Montant", ["ZA 03", "ZA 04"], 3.96], ["Les Courrières", ["ZC 44", "ZC 45", "ZC 46", "ZC 56", "ZC 57", "ZC 60", "ZC 65"], 7.83], ["En Voissière", ["ZH 84"], 1.42], ["Charme St Foin", ["ZO 19", "ZO 22"], 0.94], ["En Verfontaine", ["ZK 29", "ZK 42"], 3.29], ["Le Village", ["C 199", "C 380"], 1.33], ["La Perrode", ["ZA 46"], 0.56]];
+const CU = [['ble', 'Blé', '#C2410C'], ['orge', "Orge d'hiver", '#2563EB'], ['colza', 'Colza', '#CA8A04'], ['mais', 'Maïs', '#A21CAF'], ['jach', 'Jachère', '#6B7280'], ['orgep', 'Orge de printemps', '#0891B2'], ['tsol', 'Tournesol', '#EA580C'], ['luz', 'Luzerne', '#65A30D']];
+const st = this.state;
+const tabs = [['P', 'Parcellaire'], ['C', 'Champs'], ['A', 'Assolement'], ['K', 'Cultures']].map(t => ({ name: t[1], on: st.tab === t[0], cls: st.tab === t[0] ? 'on' : '', pick: () => this.setState({ tab: t[0], menu: null, ask: null }) }));
+const liveCH = CH.filter(c => !st.gone['c' + c[0]]);
+const champsOf = (sec) => liveCH.filter(c => c[1].indexOf(sec) >= 0).map(c => c[0]);
+const lds = [...new Set(PAR.map(p => p[1]))];
+const mkMenu = (id, nm, canDel, why, askMsg) => ({ nm, open: st.menu === id, toggle: () => this.setState({ menu: st.menu === id ? null : id }), canDel, noDel: !canDel, why,
+normal: st.ask !== id, confirm: st.ask === id, askMsg, ask: () => this.setState({ ask: id, menu: null }), cancel: () => this.setState({ ask: null }), del: () => this.setState({ ask: null, gone: Object.assign({}, st.gone, { [id]: true }) }) });
+const parcs = PAR.filter(p => p[1] === st.ld && !st.gone['p' + p[0]]).map(p => { const ch = champsOf(p[0]);
+return Object.assign({ sec: p[0], com: p[2], pac: n3(p[3]), cad: n3(p[6]), prop: p[4], bail: p[5], champs: ch.length ? ch.join(', ') : '— (aucun)' },
+mkMenu('p' + p[0], 'la parcelle ' + p[0], !ch.length, 'Rattachée au champ ' + ch.join(', '), 'Supprimer la parcelle ' + p[0] + ' ? Elle n’est rattachée à aucun champ.')); });
+const pacParc = (sec) => { const p = PAR.find(x => x[0] === sec); const k = champsOf(sec).length || 1; return p ? p[3] / k : 0; };
+const pacOf = (c) => { const v = P(st.pac[c[0]]); return v !== null ? v : c[2]; };
+const champs = liveCH.map(c => { const m = c[1].reduce((a, s) => a + pacParc(s), 0); const used = st.as.some(a => a[0] === c[0]);
+return Object.assign({ name: c[0], parcs: c[1], pac: n2(c[2]), camps: ['2024 / 2025'] },
+mkMenu('c' + c[0], 'le champ ' + c[0], !used, 'Utilisé dans l’assolement', 'Supprimer le champ ' + c[0] + ' ? Ses parcelles restent dans le parcellaire.')); });
+const chTot = liveCH.reduce((a, c) => a + pacOf(c), 0);
+const chNames = liveCH.map(c => c[0]);
+const asso = st.as.map((a, i) => { const cu = CU.find(c => c[0] === a[1]) || CU[0]; const ok = chNames.indexOf(a[0]) >= 0;
+const upd = (j, v) => this.setState({ as: st.as.map((x, k) => k === i ? x.map((y, m) => m === j ? v : y) : x) });
+return { cid: 'ac' + i, kid: 'ak' + i, champ: a[0], cult: a[1], col: cu[2], ha: typeof a[2] === 'number' ? n2(a[2]) : a[2], bg: ok ? 'transparent' : '#FDE2E2',
+setChamp: (e) => upd(0, e.target.value), setCult: (e) => upd(1, e.target.value), setHa: (e) => upd(2, e.target.value),
+asking: st.askAs === i, ask: () => this.setState({ askAs: i }), cancel: () => this.setState({ askAs: null }), rm: () => this.setState({ askAs: null, as: st.as.filter((x, k) => k !== i) }) }; });
+const haOf = (a) => typeof a[2] === 'number' ? a[2] : (P(a[2]) || 0);
+const asTot = st.as.reduce((a, x) => a + haOf(x), 0);
+const okTot = Math.abs(asTot - chTot) < 0.005;
+const champErr = liveCH.map(c => { const s = st.as.filter(a => a[0] === c[0]).reduce((x, a) => x + haOf(a), 0); return Math.abs(s - pacOf(c)) >= 0.005 ? c[0] + ' : ' + n2(s) + ' ha en culture pour ' + n2(pacOf(c)) + ' ha de champ' : null; }).filter(Boolean);
+const BASE = 'Date · N° BL · Poids brut · Impuretés · Poids net · Humidité';
+const EXTRA = [['ps', 'Poids spécifique'], ['prot', 'Protéines'], ['germ', 'Germés'], ['cal', 'Calibrage'], ['pcal', 'Poids calibré'], ['org', 'Orgettes']];
+const LIV = { ble: ['ps', 'prot', 'germ'], orge: ['ps', 'prot', 'cal', 'pcal', 'org'], colza: ['ps'], mais: [], orgep: [], tsol: [], luz: [] };
+const allC = CU.concat(st.newC || []);
+const vis = allC.filter(c => !st.hid[c[0]]);
+const livOv = st.livOv || {};
+const crows = allC.map(c => { const h = !!st.hid[c[0]], ex = c[0] === 'jach' ? null : (livOv[c[0]] || LIV[c[0]] || c[3] || []);
+const ed = st.editC === c[0], ex2 = st.editX || {};
+return { name: c[1], col: c[2], yon: !h, non: h, yc: h ? '' : 'on', nc: h ? 'on' : '',
+canEdit: ex !== null && !ed, editing: ed,
+edit: () => this.setState({ editC: c[0], editX: (ex || []).reduce((o, k) => { o[k] = true; return o; }, {}) }), cancel: () => this.setState({ editC: null }),
+saveLiv: () => this.setState({ editC: null, livOv: Object.assign({}, livOv, { [c[0]]: EXTRA.filter(e => ex2[e[0]]).map(e => e[0]) }) }),
+opts: EXTRA.map(e => ({ name: e[1], on: !!ex2[e[0]], cls: ex2[e[0]] ? 'on' : '', mark: ex2[e[0]] ? '✓' : '', pick: () => this.setState({ editX: Object.assign({}, ex2, { [e[0]]: !ex2[e[0]] }) }) })),
+liv: ex === null ? 'Pas de livraison' : BASE + (ex.length ? ' · ' + ex.map(k => EXTRA.find(e => e[0] === k)[1]).join(' · ') : '') + ' · Observations',
+show: () => this.setState({ hid: Object.assign({}, st.hid, { [c[0]]: false }) }), hide: () => this.setState({ hid: Object.assign({}, st.hid, { [c[0]]: true }) }) }; });
+const PAL = ['#0891B2', '#EA580C', '#65A30D', '#DB2777', '#7C3AED', '#0F766E', '#B45309', '#4338CA', '#BE123C', '#047857'];
+const ncx = st.ncx || {};
+return { campOpen: !!this.state.campOpen, toggleCamp: () => this.setState({ campOpen: !this.state.campOpen }), campCur: this.state.camp || '2024 / 2025', campList: ['2024 / 2025', '2025 / 2026'].map(k => ({ name: k, on: (this.state.camp || '2024 / 2025') === k, bg: (this.state.camp || '2024 / 2025') === k ? '#E3EFE5' : '#FFFFFF', pick: () => this.setState({ camp: k, campOpen: false }) })), anyOpen: (st.menu !== null || !!st.chk) || !!this.state.campOpen, closeAll: () => this.setState({ campOpen: false, menu: null, chk: false }), tabs, isP: st.tab === 'P', isC: st.tab === 'C', isA: st.tab === 'A', isK: st.tab === 'K',
+np: PAR.length, pacTot: n2(PAR.reduce((a, p) => a + p[3], 0)), sp7: 8, sp6: 5,
+lds: lds.map(l => ({ name: l, on: l === st.ld, cls: l === st.ld ? 'on' : '', pick: () => this.setState({ ld: l, menu: null, ask: null }) })), ldCur: st.ld, parcs,
+champs, chTot: n2(chTot), chOpts: chNames, cuOpts: vis.map(c => ({ k: c[0], n: c[1] })), asso, asTot: n2(asTot),
+addAs: () => this.setState({ as: st.as.concat([[chNames[0], 'ble', '0']]) }),
+
+chkMsg: okTot ? 'Écart : 0,00 ha' : 'Écart : ' + n2(asTot - chTot) + ' ha', chkBg: okTot ? '#DCFCE7' : '#FDE2E2', chkBc: okTot ? '#15803D' : '#B91C1C', chkFg: okTot ? '#15803D' : '#B91C1C',
+hasChampErr: champErr.length > 0, champErr,
+chkOpen: !!st.chk, toggleChk: () => this.setState({ chk: !st.chk }), chkBtn: okTot && !champErr.length ? '#15803D' : '#B91C1C', chkLabel: okTot && !champErr.length ? '✓ Contrôle des surfaces OK' : '✗ Contrôle des surfaces pas OK',
+crows, nvis: vis.length + ' / ' + allC.length, cols: PAL.map((c, i) => ({ c, lab: 'Couleur ' + (i + 1), cls: i === st.col ? 'on' : '', on: i === st.col, pick: () => this.setState({ col: i }) })),
+ncName: st.ncName || '', setNc: (e) => this.setState({ ncName: e.target.value }),
+opts: EXTRA.map(e => ({ name: e[1], on: !!ncx[e[0]], cls: ncx[e[0]] ? 'on' : '', mark: ncx[e[0]] ? '✓' : '', pick: () => this.setState({ ncx: Object.assign({}, ncx, { [e[0]]: !ncx[e[0]] }) }) })),
+addCult: () => { const nm = (st.ncName || '').trim(); if (!nm) return; this.setState({ newC: (st.newC || []).concat([['n' + Date.now(), nm, PAL[st.col], EXTRA.filter(e => ncx[e[0]]).map(e => e[0])]]), ncName: '', ncx: {} }); } };
+}
+}
+</script>
+</body>
+</html>

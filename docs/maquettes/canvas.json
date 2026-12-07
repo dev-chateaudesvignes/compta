@@ -1,0 +1,236 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-27T12:50:00Z"
+  },
+  "title": "Gestion ferme — maquettes v2",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "1 · Synthèse — compte d'exploitation",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Livraisons.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "2 · Livraisons",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NouvelleLivraison.dc.html": {
+      "x": 1520,
+      "y": 1400,
+      "w": 1440,
+      "h": 900,
+      "title": "2a · Nouvelle livraison",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ModifierLivraison.dc.html": {
+      "x": 3040,
+      "y": 1400,
+      "w": 1440,
+      "h": 900,
+      "title": "2b · Modifier une livraison",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Ventes.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "3 · Ventes",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NouvelleVente.dc.html": {
+      "x": 4560,
+      "y": 1400,
+      "w": 1440,
+      "h": 900,
+      "title": "3a · Nouvelle vente",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ModifierVente.dc.html": {
+      "x": 6080,
+      "y": 1400,
+      "w": 1440,
+      "h": 900,
+      "title": "3b · Modifier une vente",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Achats.dc.html": {
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 1150,
+      "title": "4 · Achats",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NouvelAchat.dc.html": {
+      "x": 7600,
+      "y": 1520,
+      "w": 1440,
+      "h": 1300,
+      "title": "4a · Nouvel achat",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ModifierAchat.dc.html": {
+      "x": 9120,
+      "y": 1520,
+      "w": 1440,
+      "h": 1300,
+      "title": "4b · Modifier un achat",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Usages.dc.html": {
+      "x": 7600,
+      "y": 0,
+      "w": 1440,
+      "h": 1400,
+      "title": "5 · Usages",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NouvelUsage.dc.html": {
+      "x": 10640,
+      "y": 1520,
+      "w": 1440,
+      "h": 1000,
+      "title": "5a · Nouvel usage (sortie de stock)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ModifierUsage.dc.html": {
+      "x": 12160,
+      "y": 1520,
+      "w": 1440,
+      "h": 1000,
+      "title": "5b · Modifier un usage",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Admin.dc.html": {
+      "x": 9120,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "6 · Admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NouvelleParcelle.dc.html": {
+      "x": 13680,
+      "y": 1520,
+      "w": 1440,
+      "h": 1000,
+      "title": "6a · Nouvelle parcelle",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NouveauChamp.dc.html": {
+      "x": 15200,
+      "y": 1520,
+      "w": 1440,
+      "h": 1000,
+      "title": "6b · Nouveau champ",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NouvelleCampagne.dc.html": {
+      "x": 10640,
+      "y": 0,
+      "w": 1440,
+      "h": 1250,
+      "title": "7 · Nouvelle campagne",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ModifierParcelle.dc.html": {
+      "x": 13680,
+      "y": 2640,
+      "w": 1440,
+      "h": 1000,
+      "title": "6c · Modifier une parcelle",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ModifierChamp.dc.html": {
+      "x": 15200,
+      "y": 2640,
+      "w": 1440,
+      "h": 1000,
+      "title": "6d · Modifier un champ",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NouvelleAidePAC.dc.html": {
+      "x": 4560,
+      "y": 2400,
+      "w": 1440,
+      "h": 900,
+      "title": "3c · Nouvelle aide PAC",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ModifierAidePAC.dc.html": {
+      "x": 6080,
+      "y": 2400,
+      "w": 1440,
+      "h": 900,
+      "title": "3d · Modifier une aide PAC",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Livraisons.dc.html",
+    "NouvelleLivraison.dc.html",
+    "ModifierLivraison.dc.html",
+    "Ventes.dc.html",
+    "NouvelleVente.dc.html",
+    "ModifierVente.dc.html",
+    "NouvelleAidePAC.dc.html",
+    "ModifierAidePAC.dc.html",
+    "Achats.dc.html",
+    "NouvelAchat.dc.html",
+    "ModifierAchat.dc.html",
+    "Usages.dc.html",
+    "NouvelUsage.dc.html",
+    "ModifierUsage.dc.html",
+    "Admin.dc.html",
+    "NouvelleParcelle.dc.html",
+    "NouveauChamp.dc.html",
+    "NouvelleCampagne.dc.html",
+    "ModifierParcelle.dc.html",
+    "ModifierChamp.dc.html"
+  ],
+  "notes": {
+    "titre": {
+      "kind": "title1",
+      "x": 0,
+      "y": -300,
+      "text": "Gestion ferme v2 — campagne 2024/2025 (chiffres du FARM 24-25)",
+      "maxW": 16640
+    }
+  },
+  "designSystems": []
+}

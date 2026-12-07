@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouvelle campagne</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F4EE;color:#1C2B22;font-family:'Atkinson Hyperlegible',Arial,sans-serif;font-size:20px;line-height:1.4}
+a{color:#2E6B3F}a:hover{color:#1F4D2C}
+.navlink{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:112px;min-height:60px;padding:4px 14px;border-radius:12px;text-decoration:none;color:#FFFFFF;font-size:18px;font-weight:700}
+.navlink:hover{background:#2E6E45;color:#FFFFFF}
+.navlink.on,.navlink.on:hover{background:#FACC15;color:#1C2B22}
+.inp{font:inherit;font-size:22px;font-weight:700;color:#1C2B22;min-height:54px;padding:6px 14px;border:2px solid #6A766E;border-radius:10px;background:#FFFFFF;box-sizing:border-box;width:100%;min-width:0}
+.inp::placeholder{color:#6A766E;font-weight:400}
+.inp:focus{outline:3px solid #FACC15;outline-offset:1px;border-color:#1C2B22}
+.cbtn{font:inherit;font-size:20px;font-weight:700;color:#1C2B22;min-height:60px;padding:6px 10px;border:3px solid #C9CEC6;border-radius:14px;background:#FFFFFF;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.save{font:inherit;font-size:23px;font-weight:700;min-height:62px;padding:8px 34px;border:0;border-radius:14px;background:#15803D;color:#FFFFFF;cursor:pointer;box-shadow:0 4px 0 #0B4F25;display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+.seg{font:inherit;font-size:19px;font-weight:700;min-height:48px;padding:4px 18px;border:3px solid #C9CEC6;border-radius:12px;background:#FFFFFF;color:#1C2B22;cursor:pointer}
+.seg.on{border-color:#1C2B22;background:#1C2B22;color:#FFFFFF}
+.lab{font-size:19px;font-weight:700}
+.ck{font:inherit;font-size:19px;font-weight:700;color:#1C2B22;min-height:52px;padding:4px 12px;border:2px solid #C9CEC6;border-radius:12px;background:#FFFFFF;cursor:pointer;display:flex;align-items:center;gap:12px;text-align:left;width:100%;box-sizing:border-box}
+.ck.on{border:3px solid #1C2B22;background:#F1F4EF;padding:3px 11px}
+.bx{flex:none;width:28px;height:28px;border:3px solid #1C2B22;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:18px;background:#FFFFFF}
+.ck.on .bx{background:#1C2B22;color:#FFFFFF}
+.step{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;color:#6A766E}
+.step .num{width:38px;height:38px;border-radius:50%;border:3px solid #C9CEC6;display:flex;align-items:center;justify-content:center;background:#FFFFFF}
+.step.on{color:#1C2B22}.step.on .num{border-color:#15803D;background:#15803D;color:#FFFFFF}
+.step.done{color:#14532D}.step.done .num{border-color:#15803D;color:#15803D}
+.th{text-align:left;padding:6px 10px;border-bottom:2px solid #1C2B22;font-size:16px;color:#3F4E45}
+.td{padding:6px 10px;border-bottom:1px solid #E2E5DF;vertical-align:middle}
+.cancel{font-size:20px;font-weight:700;color:#1C2B22;text-decoration:underline;text-underline-offset:4px;min-height:54px;display:inline-flex;align-items:center;gap:8px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; color: #1C2B22; background: #F6F4EE">
+<nav aria-label="Menu principal" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 20px; background: #1F5130; border-bottom: 5px solid #FACC15">
+<a class="navlink" href="Main.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 14 4l10 7.5"></path><path d="M6.5 10v13h15V10"></path><path d="M11.5 23v-6.5h5V23"></path></svg><span>Synthèse</span></a>
+<a class="navlink" href="Livraisons.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5h18v8h-18z"></path><path d="M4.5 8.5c2-3.8 12-3.8 14 0"></path><circle cx="7.5" cy="20" r="2.4"></circle><circle cx="14.5" cy="20" r="2.4"></circle><path d="M20.5 14h5"></path></svg><span>Livraisons</span></a>
+<a class="navlink" href="Ventes.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="15" r="7.5"></circle><path d="M14 12a3.5 3.5 0 1 0 0 6M7.5 14h5M7.5 16.5h5"></path><path d="M20 7.5 24.5 3M20.5 3h4v4"></path></svg><span>Ventes</span></a>
+<a class="navlink" href="Achats.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h3l2.6 12.5h12.4l2.4-9H7.5"></path><circle cx="10.5" cy="21.5" r="1.8"></circle><circle cx="19" cy="21.5" r="1.8"></circle></svg><span>Achats</span></a>
+<a class="navlink" href="Usages.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.8h8"></path><path d="M14 2.8v10"></path><path d="M8.5 12.8h11v5.4a5.5 5.5 0 0 1-11 0z"></path></svg><span>Usages</span></a>
+<a class="navlink" href="Admin.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="3.6"></circle><path d="M14 2.8l1.9 2.6 3.1-.9.6 3.2 3.1 1-1 3.1 2.5 2.1-2.5 2.1 1 3.1-3.1 1-.6 3.2-3.1-.9L14 25.2l-1.9-2.6-3.1.9-.6-3.2-3.1-1 1-3.1L3.8 14l2.5-2.1-1-3.1 3.1-1 .6-3.2 3.1.9z"></path></svg><span>Admin</span></a>
+</nav>
+<main style="width: 100%; max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{anyOpen}}" hint-placeholder-val="{{false}}"><button type="button" tabindex="-1" aria-label="Fermer le menu" onClick="{{closeAll}}" style="position: fixed; inset: 0; z-index: 9; background: transparent; border: 0; padding: 0; cursor: default"></button></sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px"><div><h1 style="margin: 0; font-size: 32px; line-height: 1.15">Nouvelle campagne 2026 / 2027</h1><p style="margin: 0; font-size: 19px; color: #3F4E45">Du 1er juillet 2026 au 30 juin 2027</p></div><a href="Main.dc.html" class="cancel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg> Retour</a></div>
+<sc-if value="{{editing}}" hint-placeholder-val="{{true}}">
+<ol aria-label="Étapes" style="list-style: none; margin: 0; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px 28px; background: #FFFFFF; border: 2px solid #D5D9D2; border-radius: 14px"><sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><li class="step {{s.cls}}" aria-current="{{s.cur}}"><span class="num">{{s.mark}}</span>{{s.name}}</li></sc-for></ol>
+<sc-if value="{{showErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="padding: 12px 16px; background: #FDE2E2; border: 3px solid #B91C1C; border-radius: 12px; font-size: 20px; font-weight: 700; color: #7F1D1D">{{errMsg}}</div></sc-if>
+
+<sc-if value="{{s1}}" hint-placeholder-val="{{true}}">
+<section aria-labelledby="t1" style="background: #FFFFFF; border: 3px solid #15803D; border-radius: 16px; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px"><h2 id="t1" style="margin: 0; font-size: 24px">Champs repris de la campagne 2025 / 2026</h2><a href="NouveauChamp.dc.html" style="font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px 16px; border: 2px solid #1C2B22; border-radius: 12px; background: #FFFFFF; color: #1C2B22; text-decoration: none; display: inline-flex; align-items: center">+ Nouveau champ</a></div>
+<table style="border-collapse: collapse; width: 100%; font-size: 19px">
+<thead><tr><th scope="col" class="th" style="text-align: left">Reprendre</th><th scope="col" class="th" style="text-align: left">Champ</th><th scope="col" class="th" style="text-align: left">Parcelles</th><th scope="col" class="th" style="text-align: right">Surface PAC (ha)</th></tr></thead>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="13"><tr style="background: {{r.bg}}"><td class="td" style="width: 130px"><button type="button" class="ck {{r.cls}}" aria-pressed="{{r.on}}" aria-label="Reprendre {{r.nom}}" onClick="{{r.pick}}" style="width: auto; min-height: 44px"><span class="bx">{{r.mark}}</span>{{r.txt}}</button></td><td class="td" style="font-weight: 700; color: {{r.fg}}">{{r.nom}}</td>
+<td class="td" style="position: relative"><span style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><sc-for list="{{r.parcs}}" as="p" hint-placeholder-count="2"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; padding: 2px 4px 2px 10px; border: 2px solid #C9CEC6; border-radius: 999px; background: #F6F4EE">{{p.sec}}<button type="button" onClick="{{p.rm}}" aria-label="Retirer {{p.sec}} de {{r.nom}}" style="width: 28px; height: 28px; border-radius: 50%; border: 0; background: #1C2B22; color: #FFFFFF; cursor: pointer; font: inherit; font-size: 14px">✕</button></span></sc-for><button type="button" onClick="{{r.togglePick}}" aria-haspopup="listbox" aria-expanded="{{r.pickOpen}}" disabled="{{r.off}}" style="font: inherit; font-size: 16px; font-weight: 700; min-height: 36px; padding: 2px 12px; border: 2px dashed #1C2B22; border-radius: 999px; background: #FFFFFF; color: #1C2B22; cursor: pointer">+ Parcelle</button></span>
+<sc-if value="{{r.pickOpen}}" hint-placeholder-val="{{false}}"><div style="position: absolute; top: 100%; left: 0; z-index: 10; width: 460px; background: #FFFFFF; border: 3px solid #1C2B22; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,0.2); padding: 10px; display: flex; flex-direction: column; gap: 8px"><input class="inp" type="search" aria-label="Rechercher une parcelle" placeholder="Rechercher (section ou lieu-dit)…" value="{{search}}" onInput="{{setSearch}}" style="font-weight: 400"><div role="listbox" aria-label="Parcelles" style="max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px"><sc-for list="{{r.opts}}" as="o" hint-placeholder-count="8"><button type="button" role="option" aria-selected="false" onClick="{{o.pick}}" style="font: inherit; font-size: 17px; text-align: left; min-height: 44px; padding: 4px 10px; border: 0; border-radius: 8px; background: #FFFFFF; color: #1C2B22; cursor: pointer; display: grid; grid-template-columns: 80px minmax(0, 1fr) auto; gap: 10px; align-items: center"><b>{{o.sec}}</b><span>{{o.ld}} <span style="font-size: 14px; color: #3F4E45">{{o.deja}}</span></span><span>{{o.pac}} ha</span></button></sc-for></div></div></sc-if></td>
+<td class="td" style="text-align: right"><input aria-label="Surface PAC {{r.nom}}" type="text" inputmode="decimal" placeholder="{{r.ph}}" value="{{r.pac}}" onInput="{{r.setPac}}" disabled="{{r.off}}" style="font: inherit; font-size: 19px; font-weight: 700; width: 110px; box-sizing: border-box; text-align: right; padding: 4px 8px; border: 2px solid #6A766E; border-radius: 8px"></td></tr></sc-for>
+<tr style="background: #1F5130; color: #FFFFFF; font-weight: 700"><td colspan="3" class="td">{{nbCh}} champs repris</td><td class="td" style="text-align: right">{{totCh}}</td></tr>
+</tbody></table>
+</section>
+</sc-if>
+
+<sc-if value="{{s2}}" hint-placeholder-val="{{false}}">
+<section aria-labelledby="t2" style="background: #FFFFFF; border: 3px solid #15803D; border-radius: 16px; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="t2" style="margin: 0; font-size: 24px">Cultures de la campagne 2026 / 2027</h2>
+<div role="group" aria-labelledby="t2" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px"><sc-for list="{{cults}}" as="c" hint-placeholder-count="8"><button type="button" class="ck {{c.cls}}" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="min-height: 60px; border-color: {{c.bc}}"><span class="bx">{{c.mark}}</span><span style="display: inline-block; width: 18px; height: 18px; border-radius: 5px; background: {{c.col}}"></span>{{c.name}}</button></sc-for></div>
+</section>
+</sc-if>
+
+<sc-if value="{{s3}}" hint-placeholder-val="{{false}}">
+<section aria-labelledby="t3" style="background: #FFFFFF; border: 3px solid #15803D; border-radius: 16px; padding: 18px 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="t3" style="margin: 0; font-size: 24px">Report de stock au 1er juillet 2026</h2>
+<table style="border-collapse: collapse; width: 100%; font-size: 19px">
+<thead><tr><th scope="col" class="th" style="text-align: left">Produit</th><th scope="col" class="th" style="text-align: left">Famille</th><th scope="col" class="th" style="text-align: right">Stock au 30/06/2026</th><th scope="col" class="th" style="text-align: right">Quantité reportée</th><th scope="col" class="th" style="text-align: right">Valeur (€)</th></tr></thead>
+<tbody><sc-for list="{{stock}}" as="p" hint-placeholder-count="11"><tr><td class="td" style="font-weight: 700">{{p.name}}</td><td class="td">{{p.fam}}</td><td class="td" style="text-align: right">{{p.dispo}}</td><td class="td" style="text-align: right"><span style="display: inline-flex; align-items: center; gap: 6px"><input aria-label="Quantité reportée {{p.name}}" type="text" inputmode="decimal" placeholder="{{p.ph}}" value="{{p.val}}" onInput="{{p.set}}" style="font: inherit; font-size: 19px; font-weight: 700; width: 110px; box-sizing: border-box; text-align: right; padding: 4px 8px; border: 2px solid #6A766E; border-radius: 8px"><span style="font-weight: 700; min-width: 24px">{{p.u}}</span></span></td><td class="td" style="text-align: right; font-weight: 700">{{p.valeur}}</td></tr></sc-for>
+<tr style="background: #1F5130; color: #FFFFFF; font-weight: 700"><td colspan="4" class="td">{{nbSt}} produits reportés</td><td class="td" style="text-align: right">{{totSt}}</td></tr>
+</tbody></table>
+</section>
+</sc-if>
+
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap"><sc-if value="{{s1}}" hint-placeholder-val="{{true}}"><a class="cancel" href="Main.dc.html">Annuler</a></sc-if><sc-if value="{{notS1}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{prev}}" style="font: inherit; font-size: 21px; font-weight: 700; min-height: 58px; padding: 6px 24px; border: 3px solid #1C2B22; border-radius: 14px; background: #FFFFFF; color: #1C2B22; cursor: pointer">← Étape précédente</button></sc-if><button type="button" class="save" onClick="{{next}}">{{nextLabel}}</button></div>
+</sc-if>
+
+<sc-if value="{{saved}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 0; text-align: center">
+<div style="width: 96px; height: 96px; border-radius: 50%; background: #DCFCE7; color: #15803D; display: flex; align-items: center; justify-content: center"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg></div>
+<h2 style="margin: 0; font-size: 40px">Campagne 2026 / 2027 créée</h2>
+<div style="background: #FFFFFF; border: 2px solid #D5D9D2; border-radius: 16px; padding: 14px 26px; font-size: 21px; display: flex; flex-direction: column; gap: 6px; text-align: left; min-width: 560px"><sc-for list="{{recap}}" as="r" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; gap: 30px"><span style="color: #4A5A50">{{r.k}}</span><b style="text-align: right">{{r.v}}</b></div></sc-for></div>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; justify-content: center"><a class="save" href="Admin.dc.html" style="text-decoration: none">Faire l'assolement</a><a class="save" href="Main.dc.html" style="background: #FFFFFF; color: #1C2B22; border: 3px solid #1C2B22; box-shadow: none; text-decoration: none">Retour à la synthèse</a></div>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { step: 1, off: {}, pac: {}, parcs: {}, pick: null, search: '', cul: { ble: true, orge: true, colza: true, mais: true, jach: true }, rep: {}, saved: false, tried: false }; }
+renderVals() {
+const st = this.state;
+const P = (x) => { const v = parseFloat(String(x || '').replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
+const n2 = (x) => Number(x).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const q2 = (x) => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+const PAR = [["ZC 21", "En Combe Martin", "Bouhans et Feurg", 0.478, "Propriétaire F", "—", 0.478], ["ZC 22", "En Combe Martin", "Bouhans et Feurg", 18.552, "Propriétaire E", "—", 18.372], ["ZC 24", "En Combe Martin", "Bouhans et Feurg", 2.392, "Propriétaire E", "—", 2.392], ["ZC 44", "Les Courrières", "Bouhans et Feurg", 1.18, "Propriétaire E", "—", 1.18], ["ZC 45", "Les Courrières", "Bouhans et Feurg", 4.52, "Propriétaire C", "—", 4.52], ["ZC 46", "Les Courrières", "Bouhans et Feurg", 5.73, "Propriétaire D", "—", 5.73], ["ZC 56", "Les Courrières", "Bouhans et Feurg", 0.393, "Propriétaire E", "—", 0.393], ["ZC 57", "Les Courrières", "Bouhans et Feurg", 0.27, "Propriétaire E", "—", 0.27], ["ZC 60", "Les Courrières", "Bouhans et Feurg", 1.231, "Propriétaire F", "—", 1.231], ["ZC 65", "Les Courrières", "Bouhans et Feurg", 0.082, "Propriétaire E", "—", 0.082], ["ZR 15", "Au pommier", "Auvet", 3.247, "Propriétaire E", "—", 3.247], ["ZR 16", "Au pommier", "Auvet", 3.366, "Propriétaire A", "—", 3.366], ["ZB 102", "Champs Talin", "Autrey les Gray", 5.38, "Propriétaire F", "—", 5.38], ["ZH 10", "Le Faulot", "Fahy les autrey", 3.047, "Propriétaire E", "—", 3.046], ["ZH 12", "Le Faulot", "Fahy les autrey", 1.368, "Propriétaire E", "—", 1.368], ["ZC 35", "Les 80", "Fahy les autrey", 1.536, "Propriétaire E", "—", 1.536], ["ZC 36", "Les 80", "Fahy les autrey", 2.167, "Propriétaire E", "—", 2.167], ["ZK 29", "En Verfontaine", "Bouhans et Feurg", 0.864, "Propriétaire E", "—", 0.864], ["ZK 42", "En Verfontaine", "Bouhans et Feurg", 2.506, "Propriétaire F", "—", 2.506], ["ZO 19", "Charme St Foin", "Autrey les Gray", 0.965, "Propriétaire E", "—", 0.965], ["ZO 22", "Charme St Foin", "Autrey les Gray", 2.22, "Propriétaire D", "31/12/2018", 2.22], ["ZB 35", "Le Cerisier", "Autrey les Gray", 0.225, "Propriétaire C", "—", 0.225], ["ZB 36", "Le Cerisier", "Autrey les Gray", 2.712, "Propriétaire C", "—", 2.712], ["ZA 03", "En Montant", "Bouhans et Feurg", 0.98, "Propriétaire E", "—", 0.98], ["ZA 04", "En Montant", "Bouhans et Feurg", 1.362, "Propriétaire D", "—", 1.362], ["A 01", "Champ l'hermite", "Pouilly s/vingeanne", 1.931, "Propriétaire B", "30/09/2014", 1.931], ["ZB 23", "Montsaulées", "Bouhans et Feurg", 1.914, "Propriétaire E", "—", 1.914], ["C 199", "Le Village", "Bouhans et Feurg", 0.316, "Propriétaire F", "31/10/2015", 0.316], ["C 380", "Le Village", "Bouhans et Feurg", 1.541, "Propriétaire E", "—", 1.541], ["ZH 84", "En Voissière", "Bouhans et Feurg", 1.44, "Propriétaire E", "—", 1.44], ["ZC 07", "Le Puisot", "Fahy les autrey", 0.98, "Propriétaire E", "—", 0.98], ["ZC 40", "Le Puisot", "Fahy les autrey", 0.108, "Propriétaire E", "—", 0.108], ["ZA 46", "La Perrode", "Bouhans et Feurg", 0.64, "Propriétaire F", "—", 0.64], ["C 194", "Vignes Blanches", "Bouhans et Feurg", 0.416, "Propriétaire F", "31/10/2018", 0.416]];
+// champs de la campagne précédente : [nom, parcelles, surface PAC]
+const CH = [["En Combe Martin", ["ZC 21", "ZC 22", "ZC 24"], 21.58], ["Au pommier", ["ZR 15", "ZR 16"], 6.58], ["Le Faulot", ["ZH 10", "ZH 12"], 4.36], ["Les 80", ["ZC 35", "ZC 36"], 3.64], ["Le Puisot", ["ZC 07", "ZC 40"], 1.09], ["Le Cerisier", ["ZB 35", "ZB 36"], 7.4], ["En Montant", ["ZA 03", "ZA 04"], 3.96], ["Les Courrières", ["ZC 44", "ZC 45", "ZC 46", "ZC 56", "ZC 57", "ZC 60", "ZC 65"], 7.83], ["En Voissière", ["ZH 84"], 1.42], ["Charme St Foin", ["ZO 19", "ZO 22"], 0.94], ["En Verfontaine", ["ZK 29", "ZK 42"], 3.29], ["Le Village", ["C 199", "C 380"], 1.33], ["La Perrode", ["ZA 46"], 0.56]];
+const CU = [['ble', 'Blé', '#C2410C'], ['orge', "Orge d'hiver", '#2563EB'], ['colza', 'Colza', '#CA8A04'], ['mais', 'Maïs', '#A21CAF'], ['jach', 'Jachère', '#6B7280'], ['orgep', 'Orge de printemps', '#0891B2'], ['tsol', 'Tournesol', '#EA580C'], ['luz', 'Luzerne', '#65A30D']];
+// stock au 30/06 : [produit, famille, quantité, unité, prix moyen €/unité]
+const STK = [['Abak', 'Désherbants', 1.4, 'kg', 166.01], ['Agave', 'Glyphosate', 37, 'l', 5.33], ['Avadex 480', 'Désherbants', 7, 'l', 21.82], ['Boravi WG', 'Oligos', 24.6, 'kg', 22.10], ['Fixa Cuivre', 'Fongicides', 30, 'l', 7.60], ['Ironmax Pro', 'Antilimaces', 120, 'kg', 4.69], ['Minarix', 'Désherbants', 13, 'l', 11.27], ['Select', 'Désherbants', 1.6, 'l', 47.33], ['Stockholm', 'Fongicides', 13, 'l', 25.50], ['Techno Intens', 'Antilimaces', 25, 'kg', 4.78], ['Urée 46', 'Engrais', 3000, 'kg', 0.454]];
+const parcsOf = (c) => st.parcs[c[0]] || c[1];
+const owners = (sec) => CH.filter(c => !st.off[c[0]] && parcsOf(c).indexOf(sec) >= 0).length;
+const pacParc = (sec) => { const p = PAR.find(x => x[0] === sec); return p ? p[3] : 0; };
+const changed = (c) => !!st.parcs[c[0]];
+const pacOf = (c) => { const v = P(st.pac[c[0]]); if (v !== null) return v; return changed(c) ? parcsOf(c).reduce((a, s) => a + pacParc(s) / Math.max(1, owners(s)), 0) : c[2]; };
+const on = CH.filter(c => !st.off[c[0]]);
+const totCh = on.reduce((a, c) => a + pacOf(c), 0);
+const q = st.search.trim().toLowerCase();
+const rows = CH.map(c => { const o = !st.off[c[0]], ps = parcsOf(c);
+return { nom: c[0], on: o, off: !o, cls: o ? 'on' : '', mark: o ? '✓' : '', txt: o ? 'Oui' : 'Non', bg: o ? 'transparent' : '#F6F4EE', fg: o ? '#1C2B22' : '#6A766E',
+parcs: ps.map(sec => ({ sec, rm: () => this.setState({ parcs: Object.assign({}, st.parcs, { [c[0]]: ps.filter(x => x !== sec) }) }) })),
+pickOpen: st.pick === c[0], togglePick: () => this.setState({ pick: st.pick === c[0] ? null : c[0], search: '' }),
+opts: PAR.filter(p => ps.indexOf(p[0]) < 0 && (!q || p[0].toLowerCase().indexOf(q) >= 0 || p[1].toLowerCase().indexOf(q) >= 0)).map(p => { const u = CH.filter(x => x[0] !== c[0] && parcsOf(x).indexOf(p[0]) >= 0).map(x => x[0]);
+return { sec: p[0], ld: p[1], pac: q2(p[3]), deja: u.length ? '(déjà dans : ' + u.join(', ') + ')' : '', pick: () => this.setState({ parcs: Object.assign({}, st.parcs, { [c[0]]: ps.concat([p[0]]) }), pick: null, search: '' }) }; }),
+ph: n2(pacOf(Object.assign([], c, { 0: c[0] }))), pac: st.pac[c[0]] || '', setPac: (e) => this.setState({ pac: Object.assign({}, st.pac, { [c[0]]: e.target.value }) }),
+pick: () => this.setState({ off: Object.assign({}, st.off, { [c[0]]: o }) }) }; });
+const cults = CU.map(c => { const o = !!st.cul[c[0]]; return { name: c[1], col: c[2], on: o, cls: o ? 'on' : '', mark: o ? '✓' : '', bc: o ? c[2] : '#C9CEC6', pick: () => this.setState({ cul: Object.assign({}, st.cul, { [c[0]]: !o }) }) }; });
+const qty = (p) => { const v = P(st.rep[p[0]]); return v !== null ? v : p[2]; };
+const stock = STK.map(p => ({ name: p[0], fam: p[1], dispo: q2(p[2]) + ' ' + p[3], u: p[3], ph: q2(p[2]), val: st.rep[p[0]] || '', valeur: n2(qty(p) * p[4]), set: (e) => this.setState({ rep: Object.assign({}, st.rep, { [p[0]]: e.target.value }) }) }));
+const totSt = STK.reduce((a, p) => a + qty(p) * p[4], 0), nbSt = STK.filter(p => qty(p) > 0).length;
+const nbCul = CU.filter(c => st.cul[c[0]]).length;
+const err = st.step === 1 ? (!on.length ? 'Reprenez au moins un champ.' : '') : (st.step === 2 ? (!nbCul ? 'Choisissez au moins une culture.' : '') : '');
+const NAMES = ['Champs', 'Cultures', 'Report de stock'];
+const go = (n) => this.setState({ step: n, tried: false, pick: null });
+return { anyOpen: st.pick !== null, closeAll: () => this.setState({ pick: null }), search: st.search, setSearch: (e) => this.setState({ search: e.target.value }),
+editing: !st.saved, saved: st.saved, s1: st.step === 1, notS1: st.step !== 1, s2: st.step === 2, s3: st.step === 3,
+steps: NAMES.map((nm, i) => ({ name: nm, cls: i + 1 === st.step ? 'on' : (i + 1 < st.step ? 'done' : ''), cur: i + 1 === st.step ? 'step' : 'false', mark: i + 1 < st.step ? '✓' : String(i + 1) })),
+showErr: !!st.tried && !!err, errMsg: err,
+rows, nbCh: on.length, totCh: n2(totCh), cults, stock, nbSt, totSt: n2(totSt),
+prev: () => go(st.step - 1), nextLabel: st.step < 3 ? 'Étape suivante →' : 'Créer la campagne 2026 / 2027',
+next: () => { if (err) return this.setState({ tried: true }); if (st.step < 3) go(st.step + 1); else this.setState({ saved: true }); },
+recap: [{ k: 'Champs repris', v: on.length + ' · ' + n2(totCh) + ' ha' }, { k: 'Cultures', v: CU.filter(c => st.cul[c[0]]).map(c => c[1]).join(', ') }, { k: 'Stock reporté', v: nbSt + ' produits · ' + n2(totSt) + ' €' }] };
+}
+}
+</script>
+</body>
+</html>

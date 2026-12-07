@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compte d'exploitation de la campagne</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F4EE;color:#1C2B22;font-family:'Atkinson Hyperlegible',Arial,sans-serif;font-size:20px;line-height:1.4}
+a{color:#2E6B3F}a:hover{color:#1F4D2C}
+.navlink{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:112px;min-height:60px;padding:4px 14px;border-radius:12px;text-decoration:none;color:#FFFFFF;font-size:18px;font-weight:700}
+.navlink:hover{background:#2E6E45;color:#FFFFFF}
+.navlink.on,.navlink.on:hover{background:#FACC15;color:#1C2B22}
+th{position:sticky;top:0;z-index:2;background:#1C2B22;color:#FFFFFF;text-align:right;font-size:19px;padding:10px 14px;white-space:nowrap}
+td{text-align:right;padding:5px 14px;border-bottom:1px solid #E2E5DF;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+tr.sub td{font-weight:700;background:#F1F4EF;border-top:2px solid #1C2B22;border-bottom:2px solid #1C2B22}
+tr.ha td{font-size:17px;color:#3F4E45;font-style:italic}
+tr.big td{font-weight:700;font-size:22px;background:#1F5130;color:#FFFFFF;border:0}
+tr.big td.neg{color:#FFD5D0}tr.big td.pos{color:#FACC15}
+tr.hl td,tr.hlha td{font-weight:700;background:#14391F;color:#FFFFFF;border:0}
+tr.hl td.pos,tr.hlha td.pos{color:#FACC15}tr.hl td.neg,tr.hlha td.neg{color:#FFB4AB}
+tr.hlha td{border-top:1px solid #2E5A3D}
+td.tcol{font-weight:700;border-right:3px solid #1C2B22}th.tcol{border-right:3px solid #FACC15}
+tr:not(.hl):not(.hlha):not(.sub) td.tcol{background:#F6F4EE}
+.neg{color:#A3231B;font-weight:700}.pos{color:#1F5A30;font-weight:700}.mut{color:#8A948D}
+.mode{font:inherit;font-size:19px;font-weight:700;min-height:52px;padding:4px 22px;border-radius:14px;border:3px solid #1C2B22;background:#FFFFFF;color:#1C2B22;cursor:pointer}
+.mode.on{background:#1C2B22;color:#FFFFFF}
+.tab{font:inherit;font-size:19px;font-weight:700;min-height:52px;padding:6px 20px;border:2px solid #C9CEC6;border-bottom:0;border-radius:12px 12px 0 0;background:#E8EBE5;color:#1C2B22;cursor:pointer}
+.tab.on{background:#FFFFFF;border-color:#1C2B22;border-width:3px;position:relative;top:3px}
+.cell{font:inherit;font-size:19px;width:118px;box-sizing:border-box;text-align:right;padding:4px 8px;border:2px solid #C9CEC6;border-radius:8px;background:#FFFFFF;color:#1C2B22;font-variant-numeric:tabular-nums}
+.cell::placeholder{color:#6A766E}.cell:focus{outline:3px solid #FACC15;border-color:#1C2B22}
+@media (max-width: 900px){th,td{padding:4px 8px;font-size:16px}}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; color: #1C2B22; background: #F6F4EE">
+<nav aria-label="Menu principal" style="position: relative; z-index: 35; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 20px; background: #1F5130; border-bottom: 5px solid #FACC15">
+<a class="navlink on" href="Main.dc.html" aria-current="page"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 14 4l10 7.5"></path><path d="M6.5 10v13h15V10"></path><path d="M11.5 23v-6.5h5V23"></path></svg><span>Synthèse</span></a>
+<a class="navlink" href="Livraisons.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5h18v8h-18z"></path><path d="M4.5 8.5c2-3.8 12-3.8 14 0"></path><circle cx="7.5" cy="20" r="2.4"></circle><circle cx="14.5" cy="20" r="2.4"></circle><path d="M20.5 14h5"></path></svg><span>Livraisons</span></a>
+<a class="navlink" href="Ventes.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="15" r="7.5"></circle><path d="M14 12a3.5 3.5 0 1 0 0 6M7.5 14h5M7.5 16.5h5"></path><path d="M20 7.5 24.5 3M20.5 3h4v4"></path></svg><span>Ventes</span></a>
+<a class="navlink" href="Achats.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h3l2.6 12.5h12.4l2.4-9H7.5"></path><circle cx="10.5" cy="21.5" r="1.8"></circle><circle cx="19" cy="21.5" r="1.8"></circle></svg><span>Achats</span></a>
+<a class="navlink" href="Usages.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.8h8"></path><path d="M14 2.8v10"></path><path d="M8.5 12.8h11v5.4a5.5 5.5 0 0 1-11 0z"></path></svg><span>Usages</span></a>
+<a class="navlink" href="Admin.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="3.6"></circle><path d="M14 2.8l1.9 2.6 3.1-.9.6 3.2 3.1 1-1 3.1 2.5 2.1-2.5 2.1 1 3.1-3.1 1-.6 3.2-3.1-.9L14 25.2l-1.9-2.6-3.1.9-.6-3.2-3.1-1 1-3.1L3.8 14l2.5-2.1-1-3.1 3.1-1 .6-3.2 3.1.9z"></path></svg><span>Admin</span></a>
+<div style="margin-left: auto; position: relative; display: flex; align-items: center; gap: 12px"><span id="lab-camp" style="font-size: 18px; color: #FFFFFF; font-weight: 700">Campagne</span><button type="button" aria-labelledby="lab-camp" aria-haspopup="listbox" aria-expanded="{{campOpen}}" onClick="{{toggleCamp}}" style="font: inherit; font-size: 21px; font-weight: 700; padding: 6px 14px; min-height: 54px; border: 3px solid #FACC15; border-radius: 10px; background: #FFFFFF; color: #1C2B22; cursor: pointer; display: flex; align-items: center; gap: 10px">{{campCur}}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button><sc-if value="{{campOpen}}" hint-placeholder-val="{{false}}"><div role="listbox" aria-label="Campagnes" style="position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 260px; background: #FFFFFF; border: 3px solid #1C2B22; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,0.25); padding: 6px; display: flex; flex-direction: column; gap: 2px"><sc-for list="{{campList}}" as="k" hint-placeholder-count="2"><button type="button" role="option" aria-selected="{{k.on}}" onClick="{{k.pick}}" style="font: inherit; font-size: 20px; font-weight: 700; text-align: left; min-height: 50px; padding: 4px 14px; border: 0; border-radius: 8px; background: {{k.bg}}; color: #1C2B22; cursor: pointer">{{k.name}}</button></sc-for><a href="NouvelleCampagne.dc.html" style="font-size: 20px; font-weight: 700; min-height: 50px; padding: 4px 14px; margin-top: 4px; border-top: 2px solid #E2E5DF; color: #14532D; text-decoration: none; display: flex; align-items: center">+ Nouvelle campagne</a></div></sc-if></div>
+</nav>
+<main style="width: 100%; max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{anyOpen}}" hint-placeholder-val="{{false}}"><button type="button" tabindex="-1" aria-label="Fermer le menu" onClick="{{closeAll}}" style="position: fixed; inset: 0; z-index: 4; background: transparent; border: 0; padding: 0; cursor: default"></button></sc-if>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-size: 32px; line-height: 1.15">{{titre}}</h1>
+<p style="margin: 0; font-size: 18px; color: #4A5A50">Exercice du 1er juillet 2024 au 30 juin 2025 · montants en euros</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px" role="group" aria-label="Type de compte">
+<button class="mode {{reelCls}}" onClick="{{voirReel}}">Compte réel</button>
+<button class="mode {{prevCls}}" onClick="{{voirPrev}}">Compte d'exploitation prévisionnel</button>
+</div>
+</div>
+<sc-if value="{{isPrev}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 0">
+<div role="tablist" aria-label="Budgets prévisionnels" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding-left: 12px; border-bottom: 3px solid #1C2B22">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{t.on}}" class="tab {{t.cls}}" onClick="{{t.pick}}">{{t.nom}}</button></sc-for>
+<button class="tab" onClick="{{ajouter}}" style="background: #15803D; color: #FFFFFF; border-color: #15803D">+ Nouveau budget</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 18px; background: #FFFFFF; border: 3px solid #1C2B22; border-top: 0; border-radius: 0 0 14px 14px">
+<label for="nom-budget" style="font-size: 19px; font-weight: 700">Nom du budget</label>
+<input id="nom-budget" value="{{nomActif}}" onInput="{{renommer}}" style="font: inherit; font-size: 20px; min-width: 320px; min-height: 48px; box-sizing: border-box; padding: 6px 12px; border: 2px solid #1C2B22; border-radius: 10px">
+
+<span style="margin-left: auto; display: flex; align-items: center; gap: 12px"><sc-if value="{{dirty}}" hint-placeholder-val="{{false}}"><span style="font-size: 17px; font-weight: 700; color: #A3231B">Modifications non enregistrées</span></sc-if><sc-if value="{{justSaved}}" hint-placeholder-val="{{false}}"><span role="status" style="font-size: 17px; font-weight: 700; color: #15803D">✓ Budget enregistré</span></sc-if><button onClick="{{saveBudget}}" style="font: inherit; font-size: 19px; font-weight: 700; min-height: 50px; padding: 4px 20px; border: 0; border-radius: 12px; background: #15803D; color: #FFFFFF; box-shadow: 0 3px 0 #0B4F25; cursor: pointer">Enregistrer le budget</button></span><sc-if value="{{peutSuppr}}" hint-placeholder-val="{{true}}"><button onClick="{{demanderSuppr}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px 18px; border: 2px solid #A3231B; border-radius: 12px; background: #FFFFFF; color: #A3231B; cursor: pointer">Supprimer ce budget</button></sc-if>
+<sc-if value="{{confirmSuppr}}" hint-placeholder-val="{{false}}"><div role="alertdialog" aria-label="Confirmer la suppression" style="flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; background: #FDE2E2; border-radius: 12px"><span style="font-size: 19px; font-weight: 700; color: #7F1D1D">Supprimer « {{nomActif}} » ? Cette action est définitive.</span><button onClick="{{supprimer}}" style="font: inherit; font-size: 19px; font-weight: 700; min-height: 48px; padding: 4px 20px; border: 0; border-radius: 12px; background: #A3231B; color: #FFFFFF; cursor: pointer">Oui, supprimer</button><button onClick="{{annulerSuppr}}" style="font: inherit; font-size: 19px; font-weight: 700; min-height: 48px; padding: 4px 20px; border: 2px solid #1C2B22; border-radius: 12px; background: #FFFFFF; color: #1C2B22; cursor: pointer">Non, garder</button></div></sc-if>
+</div>
+</div>
+</sc-if>
+<div style="background: #FFFFFF; border: 2px solid #D5D9D2; border-radius: 16px; overflow-x: auto">
+<table style="border-collapse: separate; border-spacing: 0; width: 100%; font-size: 19px">
+<thead><tr><th scope="col" style="min-width: 300px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Ligne</span></th><th scope="col" class="tcol">Total</th><sc-for list="{{cult}}" as="c" hint-placeholder-count="5"><th scope="col"><span style="display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; background: {{c.col}}"></span>{{c.name}}</th></sc-for></tr></thead>
+<sc-for list="{{blocs}}" as="b" hint-placeholder-count="7">
+<tbody>
+<tr><td colspan="7" style="padding: {{b.pad}}; border-bottom: 3px solid #FACC15; background: #FFFFFF">
+<sc-if value="{{b.pl}}" hint-placeholder-val="{{true}}"><button onClick="{{b.toggle}}" aria-expanded="{{b.open}}" style="font: inherit; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 0; border: 0; background: none; cursor: pointer; color: #1F5130; text-align: left"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{b.rot}}"><path d="M9 5l8 8-8 8"></path></svg><span style="font-size: 22px; font-weight: 700">{{b.titre}}</span></button></sc-if>
+<sc-if value="{{b.fixe}}" hint-placeholder-val="{{false}}"><span style="display: block; padding: 8px 0; font-size: {{b.fs}}; font-weight: 700; color: #14391F; text-transform: {{b.tt}}; letter-spacing: {{b.ls}}">{{b.titre}}</span></sc-if>
+</td></tr>
+<sc-for list="{{b.rows}}" as="r" hint-placeholder-count="4">
+<tr class="{{r.cls}}"><td>{{r.label}}</td><td class="tcol {{r.tot.cls}}">{{r.tot.txt}}</td><sc-for list="{{r.cells}}" as="v" hint-placeholder-count="5"><td class="{{v.cls}}"><sc-if value="{{v.input}}" hint-placeholder-val="{{false}}"><input class="cell" inputmode="decimal" aria-label="{{v.aria}}" placeholder="{{v.ph}}" value="{{v.val}}" onInput="{{v.set}}"></sc-if><sc-if value="{{v.out}}" hint-placeholder-val="{{true}}">{{v.txt}}</sc-if></td></sc-for></tr>
+</sc-for>
+</tbody>
+</sc-for>
+</table>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"centimes":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { prev: false, open: {}, actif: 1, confirm: false, nextId: 3, budgets: [
+{ id: 1, nom: 'Budget du 03/10/2026', v: {} },
+{ id: 2, nom: 'Budget du 14/11/2026', v: { 'prix:0': '185', 'prix:1': '170', 'rdt:0': '7,5', 'engrais:0': '6200', 'engrais:2': '4100' } }
+] };
+}
+renderVals() {
+const cents = this.props.centimes ?? false;
+const st = this.state, isPrev = st.prev;
+const C = ['Blé', "Orge d'hiver", 'Colza', 'Maïs', 'Jachère'];
+const S0 = [21.58, 15.67, 14.87, 6.68, 5.18];
+const T0 = [153.351, 85.755, 55.889, 45.763, 0];
+const G0 = [24548.65, 13401.56, 26968.36, 6549.57, 0];
+const n = (x, d) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const I5 = [0, 1, 2, 3, 4];
+const sum = (rs) => I5.map(i => rs.reduce((a, r) => a + (r[i] || 0), 0));
+const bud = st.budgets.find(b => b.id === st.actif) || st.budgets[0];
+const parse = (t) => { const x = parseFloat(String(t).replace(/\s/g, '').replace(',', '.')); return isNaN(x) ? null : x; };
+const setV = (key, txt) => this.setState({ dirty: true, justSaved: false, budgets: st.budgets.map(b => b.id !== bud.id ? b : Object.assign({}, b, { v: Object.assign({}, b.v, { [key]: txt }) })) });
+const eff = (key, base) => I5.map(i => { const t = isPrev && bud ? bud.v[key + ':' + i] : undefined; const x = t !== undefined ? parse(t) : null; return x === null ? base[i] : x; });
+const dec = (kind) => kind === 't' ? 3 : (kind === 'ha' ? 2 : (cents ? 2 : 0));
+const outCells = (v, kind, sign) => v.map(x => (!x && kind !== 'sign') ? { out: true, txt: '—', cls: 'mut' } : { out: true, txt: kind === 'pct' ? n(x, 1) + ' %' : n(x, dec(kind)), cls: sign ? (x < 0 ? 'neg' : 'pos') : '' });
+const inCells = (key, label, base, kind) => I5.map(i => ({ input: true, out: false, cls: '', aria: label + ' – ' + C[i], ph: base[i] ? n(base[i], dec(kind)) : '0', val: (bud && bud.v[key + ':' + i]) || '', set: (e) => setV(key + ':' + i, e.target.value) }));
+const add = (v) => v.reduce((a, x) => a + (x || 0), 0);
+const totOf = (v, kind) => v.tot !== undefined ? v.tot : ((kind === 'e' || kind === 't' || kind === undefined) ? add(v) : null);
+const totCell = (x, kind, sign) => x === null || x === 0 ? { txt: '—', cls: 'mut' } : outCells([x], kind || 'e', sign)[0];
+const line = (key, label, base, kind) => { const v = eff(key, base); return { v, row: { label, cls: '', tot: totCell(totOf(v, kind), kind), cells: isPrev ? inCells(key, label, base, kind) : outCells(v, kind) } }; };
+const calc = (label, v, cls, kind, sign) => ({ label, cls: cls || '', tot: totCell(totOf(v, kind || 'e'), kind || 'e', sign), cells: outCells(v, kind || 'e', sign) });
+const wTot = (v, t) => Object.assign(v.slice(), { tot: t });
+const surf = line('surf', 'Surface PAC (ha)', S0, 'ha');
+surf.v = S0; surf.row = calc('Surface PAC (ha)', wTot(S0, add(S0)), '', 'ha');
+const rdt = line('rdt', 'Rendement (t/ha)', T0.map((x, i) => x ? x / S0[i] : 0), 'ha');
+const prix = line('prix', 'Prix unitaire (€/t)', G0.map((x, i) => T0[i] ? x / T0[i] : 0), 'ha');
+const S = surf.v, T = isPrev ? I5.map(i => S[i] * rdt.v[i]) : T0;
+const G = isPrev ? I5.map(i => T[i] * prix.v[i]) : G0;
+const info = [surf.row, calc('Tonnage livré (t)', T, '', 't'), isPrev ? rdt.row : calc('Rendement (t/ha)', I5.map(i => T[i] ? T[i] / S[i] : 0), '', 'ha'), isPrev ? prix.row : calc('Prix unitaire (€/t)', I5.map(i => T[i] ? G[i] / T[i] : 0), '', 'ha')];
+const mk = (defs) => defs.map(d => line(d[0], d[1], d[2]));
+const ca = mk([['paille', 'Paille / foin', [394.91, 286.76, 0, 0, 163.80]], ['pac', 'Aides PAC (DPB + primes)', [4901.49, 3559.14, 3377.44, 1517.23, 1176.54]], ['grele', 'Indemnité assurance grêle', [0, 12227.25, 3515.00, 0, 0]]]);
+const it = mk([['engrais', 'Engrais', [5893.75, 3440.33, 3824.80, 1713.64, 161.29]], ['composts', 'Composts / fientes', [2306.13, 1674.56, 3661.20, 713.86, 0]], ['semences', 'Semences', [1560.00, 1601.74, 794.00, 1725.63, 0]], ['desh', 'Désherbants', [2388.02, 2433.90, 1395.85, 523.32, 0]], ['fongi', 'Fongicides', [826.39, 375.00, 1376.41, 178.50, 0]], ['insect', 'Insecticides', [64.80, 0, 198.75, 667.60, 0]], ['antilim', 'Antilimaces', [1217.99, 997.83, 291.30, 93.86, 0]], ['phytos', 'Autres phytos', [192.30, 327.09, 843.18, 0, 0]], ['adjuv', 'Adjuvants', [0, 0, 0, 0, 0]], ['regul', 'Régulateurs', [0, 0, 0, 0, 0]], ['glypho', 'Glyphosate', [219.73, 159.55, 151.41, 68.02, 0]], ['oligos', 'Oligos', [0, 0, 230.00, 0, 0]], ['cao', 'CaO-MgO / analyse terre', [1750.25, 0, 1600.00, 0, 0]], ['divrep', 'Divers à répartir', [102.06, 74.11, 70.33, 31.59, 0]], ['divi', 'Divers', [256.68, 153.65, 205.09, 240.07, 0]], ['assgrele', 'Assurance grêle', [305.27, 331.57, 1002.48, 213.60, 0]]]);
+const pr = mk([['sol', 'Travail du sol', [4316.00, 3134.00, 3665.20, 1630.80, 0]], ['autres', 'Autres travaux', [405.57, 266.15, 81.79, 562.80, 137.50]], ['travrep', 'Travaux divers à répartir', [986.51, 716.34, 679.77, 305.37, 0]], ['tsa', 'Autres travaux Bonus TSA', [0, 0, 0, 0, 0]], ['gasoil', 'Clause gasoil', [173.70, 126.13, 119.69, 53.77, 0]], ['recolte', 'Récolte', [2503.28, 1817.72, 1699.40, 739.40, 0]]]);
+const cf = mk([['msa', 'MSA', [1046.28, 759.74, 720.96, 323.87, 251.15]], ['bail', 'Fermages / baux', [4039.09, 2932.93, 2783.19, 1250.28, 969.53]], ['assur', 'Assurances', [349.83, 254.03, 241.06, 108.29, 83.97]], ['tel', 'Téléphone / internet', [219.30, 159.24, 151.11, 67.88, 52.64]], ['centre', 'Centre comptable', [403.05, 292.67, 277.73, 124.76, 96.75]], ['taxes', 'Taxes / AFR', [194.10, 140.94, 133.75, 60.08, 46.59]], ['impots', 'Impôts', [86.01, 62.45, 59.27, 26.62, 20.65]], ['divc', 'Divers', [260.26, 188.98, 179.33, 80.56, 62.47]]]);
+// Bonus TSA : porté seulement sur le total de l'exploitation (comme le FARM), sur aucune culture
+const TSA = -1518.45;
+const tsaL = pr.find(l => l.row.label === 'Autres travaux Bonus TSA'); tsaL.row.tot = totCell(TSA, 'e');
+const CA = sum([G].concat(ca.map(l => l.v))), IT = sum(it.map(l => l.v)), PR0 = sum(pr.map(l => l.v)), CF = sum(cf.map(l => l.v));
+const PR = wTot(PR0, add(PR0) + TSA);
+const MB = CA.map((x, i) => x - IT[i]);
+const RES = wTot(MB.map((x, i) => x - PR[i] - CF[i]), add(MB) - add(PR0) - TSA - add(CF));
+const tv = (v) => v.tot !== undefined ? v.tot : add(v), sTot = add(S), caTot = add(CA);
+const pctCA = (v) => wTot(v.map((x, i) => CA[i] ? 100 * x / CA[i] : 0), caTot ? 100 * tv(v) / caTot : 0);
+const perHa = (v) => wTot(v.map((x, i) => S[i] ? x / S[i] : 0), sTot ? tv(v) / sTot : 0);
+const blocs = [
+{ titre: 'Informations', rows: info },
+{ titre: "Chiffre d'affaires", rows: [calc('Ventes nettes de grain', G)].concat(ca.map(l => l.row), [calc("Total chiffre d'affaires", CA, 'sub')]) },
+{ titre: 'Intrants', rows: it.map(l => l.row).concat([calc('Total intrants', IT, 'sub'), calc('Intrants par ha', perHa(IT), 'ha')]) },
+{ titre: 'Marge brute', hl: true, rows: [calc('Marge brute', MB, 'hl', 'e', true), calc('Marge brute par ha', perHa(MB), 'hlha', 'e', true), calc('% du chiffre d\'affaires', pctCA(MB), '', 'pct', true)] },
+{ titre: 'Prestations', rows: pr.map(l => l.row).concat([calc('Total prestations', PR, 'sub')]) },
+{ titre: 'Frais généraux', rows: cf.map(l => l.row).concat([calc('Total frais généraux', CF, 'sub')]) },
+{ titre: 'Résultat avant impôts', hl: true, rows: [calc('Résultat avant impôts', RES, 'hl', 'e', true), calc('Résultat par ha', perHa(RES), 'hlha', 'e', true), calc('% du chiffre d\'affaires', pctCA(RES), '', 'pct', true)] }];
+const PL = ["Chiffre d'affaires", 'Intrants', 'Prestations', 'Frais généraux'];
+const op = st.open;
+const blocsV = blocs.map(b => {
+const pl = PL.indexOf(b.titre) >= 0, open = !pl || !!op[b.titre];
+return { titre: b.titre, pl, fixe: !pl, open, pad: '14px 14px 6px', fs: '22px', tt: 'none', ls: '0', rot: open ? 'rotate(90deg)' : 'none',
+rows: open ? b.rows : b.rows.filter(r => r.cls),
+toggle: () => this.setState({ open: Object.assign({}, op, { [b.titre]: !op[b.titre] }) }) };
+});
+const d = new Date(), z = (x) => String(x).padStart(2, '0');
+return { anyOpen: !!this.state.campOpen, closeAll: () => this.setState({ campOpen: false }), campOpen: !!this.state.campOpen, toggleCamp: () => this.setState({ campOpen: !this.state.campOpen }), campCur: this.state.camp || '2024 / 2025', campList: ['2024 / 2025', '2025 / 2026'].map(k => ({ name: k, on: (this.state.camp || '2024 / 2025') === k, bg: (this.state.camp || '2024 / 2025') === k ? '#E3EFE5' : '#FFFFFF', pick: () => this.setState({ camp: k, campOpen: false }) })), cult: C.map((name, i) => ({ name, col: ['#C2410C', '#2563EB', '#CA8A04', '#A21CAF', '#6B7280'][i] })),
+blocs: blocsV, isPrev,
+titre: isPrev ? "Compte d'exploitation prévisionnel" : "Compte d'exploitation 2024 / 2025",
+
+reelCls: isPrev ? '' : 'on', prevCls: isPrev ? 'on' : '',
+voirReel: () => this.setState({ prev: false }),
+voirPrev: () => this.setState({ prev: true, open: {} }),
+dirty: !!st.dirty, justSaved: !!st.justSaved, saveBudget: () => this.setState({ dirty: false, justSaved: true }),
+tabs: st.budgets.map(b => ({ nom: b.nom || 'Sans nom', on: b.id === bud.id, cls: b.id === bud.id ? 'on' : '', pick: () => this.setState({ actif: b.id, confirm: false }) })),
+ajouter: () => this.setState({ budgets: st.budgets.concat([{ id: st.nextId, nom: 'Budget du ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear(), v: {} }]), actif: st.nextId, nextId: st.nextId + 1, confirm: false }),
+nomActif: bud ? bud.nom : '',
+renommer: (e) => this.setState({ dirty: true, justSaved: false, budgets: st.budgets.map(b => b.id === bud.id ? Object.assign({}, b, { nom: e.target.value }) : b) }),
+peutSuppr: !st.confirm && st.budgets.length > 1,
+confirmSuppr: st.confirm,
+demanderSuppr: () => this.setState({ confirm: true }),
+annulerSuppr: () => this.setState({ confirm: false }),
+supprimer: () => { const rest = st.budgets.filter(b => b.id !== bud.id); this.setState({ budgets: rest, actif: rest[0].id, confirm: false }); }
+};
+}
+}
+</script>
+</body>
+</html>

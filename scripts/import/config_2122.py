@@ -110,7 +110,8 @@ NOTES = {3: 'Stock texte « 3,5 l » mais valeur 0 € au 30/06/22 : stock non r
          99: 'Remboursement du prélèvement N testeur ; libellé écrit dans la colonne date du fichier.',
          100: 'En stock au 30/06/22 (sans produit au catalogue), reporté en 22/23.'}
 BAD_DATES = {'2023-12-22', '2023-12-23', '2023-12-26', '2023-12-31'}
-DATES_A_VERIFIER = {'2023-10-08', '2023-05-23', '2024-12-22'}
+DATES_A_VERIFIER = set()
+DATES_HORS_CAMPAGNE = {'2023-10-08', '2023-05-23', '2024-12-22'}   # décision 07/12/2026 : sans date
 TFAM = [('SARL TSA travaux d’automne', 'Travail du sol'), ('SARL TSA Travaux de Printemps', 'Travail du sol'),
         ('SARL TSA Décompacteur', 'Travail du sol'), ('SARL TSA Epandage antilimaces', 'Autres travaux'),
         ('SARL TSA travaux jachères', 'Autres travaux'), ('SARL TSA Clause Gas-Oil', 'Clause gasoil'),

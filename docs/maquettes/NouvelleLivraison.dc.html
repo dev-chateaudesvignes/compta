@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouvelle livraison</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F4EE;color:#1C2B22;font-family:'Atkinson Hyperlegible',Arial,sans-serif;font-size:20px;line-height:1.4}
+a{color:#2E6B3F}a:hover{color:#1F4D2C}
+.navlink{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:112px;min-height:60px;padding:4px 14px;border-radius:12px;text-decoration:none;color:#FFFFFF;font-size:18px;font-weight:700}
+.navlink:hover{background:#2E6E45;color:#FFFFFF}
+.navlink.on,.navlink.on:hover{background:#FACC15;color:#1C2B22}
+.inp{font:inherit;font-size:22px;font-weight:700;color:#1C2B22;min-height:54px;padding:6px 14px;border:2px solid #6A766E;border-radius:10px;background:#FFFFFF;box-sizing:border-box;width:100%;min-width:0}
+.inp::placeholder{color:#6A766E;font-weight:400}
+.inp:focus{outline:3px solid #FACC15;outline-offset:1px;border-color:#1C2B22}
+.cbtn{font:inherit;font-size:20px;font-weight:700;color:#1C2B22;min-height:60px;padding:6px 10px;border:3px solid #C9CEC6;border-radius:14px;background:#FFFFFF;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.save{font:inherit;font-size:23px;font-weight:700;min-height:62px;padding:8px 34px;border:0;border-radius:14px;background:#15803D;color:#FFFFFF;cursor:pointer;box-shadow:0 4px 0 #0B4F25;display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+.cancel{font-size:20px;font-weight:700;color:#1C2B22;text-decoration:underline;text-underline-offset:4px;min-height:54px;display:inline-flex;align-items:center;gap:8px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; color: #1C2B22; background: #F6F4EE">
+<nav aria-label="Menu principal" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 20px; background: #1F5130; border-bottom: 5px solid #FACC15">
+<a class="navlink" href="Main.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 14 4l10 7.5"></path><path d="M6.5 10v13h15V10"></path><path d="M11.5 23v-6.5h5V23"></path></svg><span>Synthèse</span></a>
+<a class="navlink on" href="Livraisons.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5h18v8h-18z"></path><path d="M4.5 8.5c2-3.8 12-3.8 14 0"></path><circle cx="7.5" cy="20" r="2.4"></circle><circle cx="14.5" cy="20" r="2.4"></circle><path d="M20.5 14h5"></path></svg><span>Livraisons</span></a>
+<a class="navlink" href="Ventes.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="15" r="7.5"></circle><path d="M14 12a3.5 3.5 0 1 0 0 6M7.5 14h5M7.5 16.5h5"></path><path d="M20 7.5 24.5 3M20.5 3h4v4"></path></svg><span>Ventes</span></a>
+<a class="navlink" href="Achats.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h3l2.6 12.5h12.4l2.4-9H7.5"></path><circle cx="10.5" cy="21.5" r="1.8"></circle><circle cx="19" cy="21.5" r="1.8"></circle></svg><span>Achats</span></a>
+<a class="navlink" href="Usages.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.8h8"></path><path d="M14 2.8v10"></path><path d="M8.5 12.8h11v5.4a5.5 5.5 0 0 1-11 0z"></path></svg><span>Usages</span></a>
+<a class="navlink" href="Admin.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="3.6"></circle><path d="M14 2.8l1.9 2.6 3.1-.9.6 3.2 3.1 1-1 3.1 2.5 2.1-2.5 2.1 1 3.1-3.1 1-.6 3.2-3.1-.9L14 25.2l-1.9-2.6-3.1.9-.6-3.2-3.1-1 1-3.1L3.8 14l2.5-2.1-1-3.1 3.1-1 .6-3.2 3.1.9z"></path></svg><span>Admin</span></a>
+</nav>
+<main style="width: 100%; max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 14px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px"><div><h1 style="margin: 0; font-size: 32px; line-height: 1.15">{{titre}}</h1><p style="margin: 4px 0 0; font-size: 19px; font-weight: 700; color: #14532D">Campagne 2024 / 2025</p></div><a href="Livraisons.dc.html" class="cancel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg> Retour aux livraisons</a></div>
+<sc-if value="{{editing}}" hint-placeholder-val="{{true}}">
+<sc-if value="{{showErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #FDE2E2; border: 3px solid #B91C1C; border-radius: 12px; font-size: 20px; font-weight: 700; color: #7F1D1D"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>{{errMsg}}</div></sc-if>
+
+<section aria-label="La livraison" style="background: #FFFFFF; border: 4px solid {{col}}; border-radius: 16px; padding: 18px 22px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span id="lab-cult" style="font-size: 19px; font-weight: 700">Culture</span>
+<div role="group" aria-labelledby="lab-cult" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{cults}}" as="c" hint-placeholder-count="4"><button type="button" class="cbtn" style="border-color: {{c.bc}}; background: {{c.bg}}" aria-pressed="{{c.on}}" onClick="{{c.pick}}"><span style="display: inline-block; width: 18px; height: 18px; border-radius: 5px; background: {{c.col}}"></span>{{c.name}}</button></sc-for>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px; max-width: 520px"><label for="f-champ" style="font-size: 19px; font-weight: 700">Champ <span style="font-weight: 400; color: #3F4E45">(facultatif)</span></label><select id="f-champ" class="inp" value="{{champ}}" onChange="{{setChamp}}" style="font-weight: 700"><sc-for list="{{chOpts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.n}}</option></sc-for></select></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px 18px">
+<sc-for list="{{fields}}" as="f" hint-placeholder-count="9">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<label for="{{f.id}}" style="font-size: 19px; font-weight: 700">{{f.lab}}</label>
+<div style="display: flex; align-items: center; gap: 8px"><input id="{{f.id}}" class="inp" type="{{f.type}}" inputmode="{{f.mode}}" value="{{f.val}}" placeholder="{{f.ph}}" onInput="{{f.set}}" aria-invalid="{{f.hasErr}}" style="border-color: {{f.bc}}; border-width: {{f.bw}}; background: {{f.bg}}"><span style="font-size: 19px; font-weight: 700; color: #3F4E45; min-width: 34px">{{f.u}}</span></div>
+<sc-if value="{{f.hasHelp}}" hint-placeholder-val="{{false}}"><span style="font-size: 15px; color: #3F4E45">{{f.help}}</span></sc-if><sc-if value="{{f.hasErr}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 17px; font-weight: 700; color: #B91C1C">{{f.err}}</span></sc-if>
+
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="obs" style="font-size: 19px; font-weight: 700">Observations</label><textarea id="obs" class="inp" rows="2" onInput="{{setObs}}" style="font-weight: 400; resize: vertical" value="{{obs}}"></textarea></div>
+</section>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap"><a class="cancel" href="Livraisons.dc.html">Annuler</a><button type="button" class="save" onClick="{{save}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg> {{saveLabel}}</button></div>
+</sc-if>
+<sc-if value="{{saved}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 0; text-align: center">
+<div style="width: 96px; height: 96px; border-radius: 50%; background: #DCFCE7; color: #15803D; display: flex; align-items: center; justify-content: center"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg></div>
+<h2 style="margin: 0; font-size: 40px">{{doneTitle}}</h2>
+<div style="background: #FFFFFF; border: 2px solid #D5D9D2; border-radius: 16px; padding: 14px 26px; font-size: 21px; display: flex; flex-direction: column; gap: 6px; text-align: left; min-width: 520px"><sc-for list="{{recap}}" as="r" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; gap: 30px"><span style="color: #4A5A50">{{r.k}}</span><b>{{r.v}}</b></div></sc-for></div>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; justify-content: center"><sc-if value="{{isNew}}" hint-placeholder-val="{{true}}"><button type="button" class="save" onClick="{{again}}">+ Saisir une autre livraison</button></sc-if><a class="save" href="Livraisons.dc.html" style="background: #FFFFFF; color: #1C2B22; border: 3px solid #1C2B22; box-shadow: none">Voir les livraisons</a></div>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["nouvelle","modifier"],"default":"nouvelle"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const edit = (props.mode ?? 'nouvelle') === 'modifier';
+this.state = { c: 'ble', saved: false, f: edit ? { date: '2025-07-03', bon: '1041434640', brut: '24840', imp: '1', net: '24592', h2o: '12,5', ps: '82,8', prot: '11,5' } : { date: '2026-11-27' }, obs: edit ? 'Combe Martin / Luxeo' : '', champ: edit ? 'En Combe Martin' : '' };
+}
+renderVals() {
+const edit = (this.props.mode ?? 'nouvelle') === 'modifier';
+const st = this.state, f = st.f;
+const P = (t) => { const x = parseFloat(String(t || '').replace(/\s/g, '').replace(',', '.')); return isNaN(x) ? null : x; };
+const n = (x, d) => x.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const C = { ble: ['Blé', '#C2410C', '#FDE6DA', ['date', 'bon', 'brut', 'imp', 'net', 'h2o', 'ps', 'prot', 'germ']], orge: ["Orge d'hiver", '#2563EB', '#DCE7FD', ['date', 'bon', 'brut', 'imp', 'net', 'h2o', 'ps', 'prot', 'cal', 'pcal', 'org']], colza: ['Colza', '#CA8A04', '#FCF0C8', ['date', 'bon', 'brut', 'imp', 'net', 'h2o', 'ps']], mais: ['Maïs', '#A21CAF', '#F7DDF8', ['date', 'bon', 'brut', 'imp', 'net', 'h2o']] };
+const F = { date: ['Date', '', 'numeric'], bon: ['N° BL', '', 'numeric'], brut: ['Poids brut', 'kg', 'decimal'], imp: ['Impuretés', '%', 'decimal'], net: ['Poids net', 'kg', 'decimal'], h2o: ['Humidité', '%', 'decimal'], ps: ['Poids spécifique', 'kg/hl', 'decimal'], prot: ['Protéines', '%', 'decimal'], germ: ['Germés', '%', 'decimal'], cal: ['Calibrage', '%', 'decimal'], pcal: ['Poids calibré', 'kg', 'decimal'], org: ['Orgettes', 'kg', 'decimal'] };
+const brut = P(f.brut), imp = P(f.imp);
+const netCalc = brut !== null ? Math.round(brut * (1 - (imp || 0) / 100)) : null;
+const net = P(f.net) !== null ? P(f.net) : netCalc;
+const cal = P(f.cal);
+const pcalCalc = net !== null && cal !== null ? Math.round(net * cal / 100) : null;
+const pcal = P(f.pcal) !== null ? P(f.pcal) : pcalCalc;
+const orgCalc = net !== null && pcal !== null ? net - pcal : null;
+const calc = { net: [netCalc, '= poids brut × (1 − impuretés)'], pcal: [pcalCalc, '= poids net × calibrage'], org: [orgCalc, '= poids net − poids calibré'] };
+const c = C[st.c];
+const ASS = [["En Combe Martin", "ble", 21.58], ["Au pommier", "orge", 6.58], ["Le Faulot", "orge", 4.36], ["Les 80", "orge", 3.64], ["Le Puisot", "orge", 1.09], ["Le Cerisier", "colza", 7.4], ["En Montant", "colza", 3.96], ["Les Courrières", "colza", 2.09], ["En Voissière", "colza", 1.42], ["Les Courrières", "mais", 5.74], ["Charme St Foin", "mais", 0.94], ["En Verfontaine", "jach", 3.29], ["Le Village", "jach", 1.33], ["La Perrode", "jach", 0.56]];
+const chOpts = [{ v: '', n: 'Aucun champ' }].concat(ASS.filter(x => x[1] === st.c).map(x => ({ v: x[0], n: x[0] + ' — ' + n(x[2], 2) + ' ha' })));
+const set = (k) => (e) => this.setState({ f: Object.assign({}, st.f, { [k]: e.target.value }) });
+const RED = '#B91C1C', OK = '#6A766E';
+const nz = (x) => { const v = P(x); return v !== null && v !== 0; };
+const REQ = { date: 'Indiquez la date.', bon: 'Indiquez le n° du bon.', brut: 'Le poids brut ne peut pas être vide ou à 0.', net: 'Le poids net ne peut pas être vide ou à 0.' };
+const bad = (k) => k === 'net' ? !(net !== null && net !== 0) : (k === 'date' || k === 'bon' ? !String(f[k] || '').trim() : !nz(f[k]));
+const errs = Object.keys(REQ).filter(k => c[3].indexOf(k) >= 0 && bad(k));
+const frD = (iso) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || '—'); };
+const fields = c[3].map(k => { const cc = calc[k]; const e = st.tried && errs.indexOf(k) >= 0; return { id: 'f-' + k, type: k === 'date' ? 'date' : 'text', lab: F[k][0], u: F[k][1], mode: F[k][2], val: f[k] || '', set: set(k), ph: cc && cc[0] !== null ? n(cc[0], 0) : '', hasHelp: !!cc, help: cc ? cc[1] : '', hasErr: e, err: e ? REQ[k] : '', bc: e ? RED : OK, bw: e ? '3px' : '2px', bg: e ? '#FEF2F2' : '#FFFFFF' }; });
+const cults = Object.keys(C).map(k => ({ name: C[k][0], col: C[k][1], bc: k === st.c ? C[k][1] : '#C9CEC6', bg: k === st.c ? C[k][2] : '#FFFFFF', on: k === st.c, pick: () => this.setState({ c: k, champ: '' }) }));
+return { titre: edit ? 'Modifier la livraison' : 'Nouvelle livraison', isNew: !edit,
+saveLabel: edit ? 'Enregistrer les modifications' : 'Enregistrer la livraison',
+doneTitle: edit ? 'Livraison modifiée' : 'Livraison enregistrée',
+col: c[1], cults, fields, chOpts, champ: st.champ || '', setChamp: (e) => this.setState({ champ: e.target.value }), obs: st.obs, setObs: (e) => this.setState({ obs: e.target.value }),
+editing: !st.saved, saved: st.saved, save: () => errs.length ? this.setState({ tried: true }) : this.setState({ saved: true, tried: false }),
+showErr: st.tried && errs.length > 0, errMsg: errs.length + (errs.length > 1 ? ' champs obligatoires sont vides ou à 0' : ' champ obligatoire est vide ou à 0') + ' : corrigez les cases en rouge.',
+again: () => this.setState({ saved: false, tried: false, f: { date: '2026-11-27' }, obs: '', champ: '' }),
+recap: [{ k: 'Date', v: frD(f.date) }, { k: 'Culture', v: c[0] }, { k: 'N° BL', v: f.bon || '—' }, { k: 'Champ', v: st.champ || 'Aucun' }, { k: 'Poids net', v: net !== null ? n(net, 0) + ' kg' : '—' }]
+};
+}
+}
+</script>
+</body>
+</html>

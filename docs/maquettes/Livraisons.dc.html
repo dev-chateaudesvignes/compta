@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Livraisons</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F4EE;color:#1C2B22;font-family:'Atkinson Hyperlegible',Arial,sans-serif;font-size:20px;line-height:1.4}
+a{color:#2E6B3F}a:hover{color:#1F4D2C}
+.navlink{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:112px;min-height:60px;padding:4px 14px;border-radius:12px;text-decoration:none;color:#FFFFFF;font-size:18px;font-weight:700}
+.navlink:hover{background:#2E6E45;color:#FFFFFF}
+.navlink.on,.navlink.on:hover{background:#FACC15;color:#1C2B22}
+th{position:sticky;top:0;z-index:1;background:#FFFFFF;text-align:right;font-size:16px;color:#3F4E45;font-weight:700;padding:6px 10px;border-bottom:2px solid #1C2B22;vertical-align:bottom;line-height:1.2}
+td{text-align:right;padding:6px 10px;border-bottom:1px solid #E2E5DF;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+td.b{font-weight:700}
+td.obs,th.obs{text-align:left;white-space:normal;min-width:160px}
+.dots{font:inherit;width:48px;height:44px;border:2px solid transparent;border-radius:10px;background:none;color:#1C2B22;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.dots:hover,.dots[aria-expanded="true"]{background:#F1F4EF;border-color:#1C2B22}
+.mi{font:inherit;font-size:19px;font-weight:700;color:#1C2B22;text-decoration:none;display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 12px;border:0;border-radius:8px;background:none;cursor:pointer;text-align:left}
+.mi:hover{background:#F1F4EF}
+.ctab{font:inherit;color:#1C2B22;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:190px;min-height:64px;padding:8px 18px;border:3px solid #C9CEC6;border-radius:14px;background:#FFFFFF;text-align:left}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; color: #1C2B22; background: #F6F4EE">
+<nav aria-label="Menu principal" style="position: relative; z-index: 35; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 20px; background: #1F5130; border-bottom: 5px solid #FACC15">
+<a class="navlink" href="Main.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 14 4l10 7.5"></path><path d="M6.5 10v13h15V10"></path><path d="M11.5 23v-6.5h5V23"></path></svg><span>Synthèse</span></a>
+<a class="navlink on" href="Livraisons.dc.html" aria-current="page"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5h18v8h-18z"></path><path d="M4.5 8.5c2-3.8 12-3.8 14 0"></path><circle cx="7.5" cy="20" r="2.4"></circle><circle cx="14.5" cy="20" r="2.4"></circle><path d="M20.5 14h5"></path></svg><span>Livraisons</span></a>
+<a class="navlink" href="Ventes.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="15" r="7.5"></circle><path d="M14 12a3.5 3.5 0 1 0 0 6M7.5 14h5M7.5 16.5h5"></path><path d="M20 7.5 24.5 3M20.5 3h4v4"></path></svg><span>Ventes</span></a>
+<a class="navlink" href="Achats.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h3l2.6 12.5h12.4l2.4-9H7.5"></path><circle cx="10.5" cy="21.5" r="1.8"></circle><circle cx="19" cy="21.5" r="1.8"></circle></svg><span>Achats</span></a>
+<a class="navlink" href="Usages.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.8h8"></path><path d="M14 2.8v10"></path><path d="M8.5 12.8h11v5.4a5.5 5.5 0 0 1-11 0z"></path></svg><span>Usages</span></a>
+<a class="navlink" href="Admin.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="3.6"></circle><path d="M14 2.8l1.9 2.6 3.1-.9.6 3.2 3.1 1-1 3.1 2.5 2.1-2.5 2.1 1 3.1-3.1 1-.6 3.2-3.1-.9L14 25.2l-1.9-2.6-3.1.9-.6-3.2-3.1-1 1-3.1L3.8 14l2.5-2.1-1-3.1 3.1-1 .6-3.2 3.1.9z"></path></svg><span>Admin</span></a>
+<div style="margin-left: auto; position: relative; display: flex; align-items: center; gap: 12px"><span id="lab-camp" style="font-size: 18px; color: #FFFFFF; font-weight: 700">Campagne</span><button type="button" aria-labelledby="lab-camp" aria-haspopup="listbox" aria-expanded="{{campOpen}}" onClick="{{toggleCamp}}" style="font: inherit; font-size: 21px; font-weight: 700; padding: 6px 14px; min-height: 54px; border: 3px solid #FACC15; border-radius: 10px; background: #FFFFFF; color: #1C2B22; cursor: pointer; display: flex; align-items: center; gap: 10px">{{campCur}}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button><sc-if value="{{campOpen}}" hint-placeholder-val="{{false}}"><div role="listbox" aria-label="Campagnes" style="position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 260px; background: #FFFFFF; border: 3px solid #1C2B22; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,0.25); padding: 6px; display: flex; flex-direction: column; gap: 2px"><sc-for list="{{campList}}" as="k" hint-placeholder-count="2"><button type="button" role="option" aria-selected="{{k.on}}" onClick="{{k.pick}}" style="font: inherit; font-size: 20px; font-weight: 700; text-align: left; min-height: 50px; padding: 4px 14px; border: 0; border-radius: 8px; background: {{k.bg}}; color: #1C2B22; cursor: pointer">{{k.name}}</button></sc-for><a href="NouvelleCampagne.dc.html" style="font-size: 20px; font-weight: 700; min-height: 50px; padding: 4px 14px; margin-top: 4px; border-top: 2px solid #E2E5DF; color: #14532D; text-decoration: none; display: flex; align-items: center">+ Nouvelle campagne</a></div></sc-if></div>
+</nav>
+<main style="width: 100%; max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{anyOpen}}" hint-placeholder-val="{{false}}"><button type="button" tabindex="-1" aria-label="Fermer le menu" onClick="{{closeAll}}" style="position: fixed; inset: 0; z-index: 4; background: transparent; border: 0; padding: 0; cursor: default"></button></sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<h1 style="margin: 0; font-size: 32px; line-height: 1.15">Livraisons 2025</h1>
+<a href="NouvelleLivraison.dc.html" style="text-decoration: none; font-size: 21px; font-weight: 700; display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 4px 26px; border-radius: 14px; background: #15803D; color: #FFFFFF; box-shadow: 0 4px 0 #0B4F25"><span aria-hidden="true" style="font-size: 30px; line-height: 1">+</span> Nouvelle livraison</a>
+</div>
+<div role="group" aria-label="Choisir la culture" style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button class="ctab" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="border-color: {{t.bc}}; background: {{t.bg}}"><span style="font-size: 21px; font-weight: 700"><span style="display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; background: {{t.col}}"></span>{{t.name}}</span><span style="font-size: 17px; color: #3F4E45">{{t.sub}}</span></button></sc-for>
+</div>
+<section aria-labelledby="t-l" style="background: #FFFFFF; border: 4px solid {{cur.col}}; border-radius: 16px; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px"><h2 id="t-l" style="margin: 0; font-size: 24px">Livraisons de {{cur.title}}</h2><span style="font-size: 19px; font-weight: 700">{{cur.total}}</span></div>
+<sc-if value="{{cur.empty}}" hint-placeholder-val="{{false}}"><p style="margin: 0; padding: 24px; text-align: center; background: #F6F4EE; border-radius: 12px">Aucune livraison enregistrée pour cette culture.</p></sc-if>
+<sc-if value="{{cur.full}}" hint-placeholder-val="{{true}}">
+<div>
+<table style="border-collapse: collapse; width: 100%; font-size: 18px">
+<thead><tr><sc-for list="{{cur.cols}}" as="c" hint-placeholder-count="10"><th scope="col" class="{{c.cls}}">{{c.lab}}</th></sc-for><th scope="col" style="text-align: right"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Actions</span></th></tr></thead>
+<tbody>
+<sc-for list="{{cur.rows}}" as="r" hint-placeholder-count="7">
+<sc-if value="{{r.normal}}" hint-placeholder-val="{{true}}"><tr><sc-for list="{{r.cells}}" as="v" hint-placeholder-count="10"><td class="{{v.cls}}">{{v.txt}}</td></sc-for><td style="position: relative; width: 64px"><button class="dots" aria-label="Actions pour le bon {{r.bon}}" aria-haspopup="menu" aria-expanded="{{r.open}}" onClick="{{r.toggle}}"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"></circle><circle cx="12" cy="12" r="2.2"></circle><circle cx="19" cy="12" r="2.2"></circle></svg></button><sc-if value="{{r.open}}" hint-placeholder-val="{{false}}"><span role="menu" style="position: absolute; right: 10px; top: calc(100% - 4px); z-index: 5; display: flex; flex-direction: column; min-width: 200px; padding: 6px; background: #FFFFFF; border: 2px solid #1C2B22; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.18)"><button role="menuitem" class="mi" onClick="{{r.view}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Voir le détail</button><a role="menuitem" class="mi" href="ModifierLivraison.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Modifier</a><button role="menuitem" class="mi" onClick="{{r.ask}}" style="color: #A3231B"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Supprimer</button></span></sc-if></td></tr></sc-if>
+<sc-if value="{{r.confirm}}" hint-placeholder-val="{{false}}"><tr><td colspan="{{cur.span}}" style="background: #FDE2E2; text-align: left; white-space: normal; padding: 10px 14px"><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="font-size: 19px; font-weight: 700; color: #7F1D1D">Supprimer la livraison du {{r.date}} (bon {{r.bon}}, {{r.net}}) ? Cette action est définitive.</span><button onClick="{{r.del}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 18px; border: 0; border-radius: 12px; background: #A3231B; color: #FFFFFF; cursor: pointer">Oui, supprimer</button><button onClick="{{r.cancel}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 18px; border: 2px solid #1C2B22; border-radius: 12px; background: #FFFFFF; color: #1C2B22; cursor: pointer">Non, garder</button></span></td></tr></sc-if>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+<h3 style="margin: 10px 0 0; font-size: 22px">Rendement par champ</h3>
+<table style="border-collapse: collapse; width: 100%; font-size: 18px">
+<thead><tr><th scope="col">Champ</th><th scope="col">Surface PAC (ha)</th><th scope="col">Livré net (t)</th><th scope="col">Rendement (t/ha)</th></tr></thead>
+<tbody><sc-for list="{{cur.rd.rows}}" as="d" hint-placeholder-count="4"><tr><td style="font-weight: 700">{{d.name}}</td><td>{{d.ha}}</td><td>{{d.t}}</td><td style="font-weight: 700">{{d.rdt}}</td></tr></sc-for>
+<sc-if value="{{cur.rd.hasNone}}" hint-placeholder-val="{{true}}"><tr><td style="font-style: italic">Sans champ</td><td>—</td><td>{{cur.rd.noneT}}</td><td>—</td></tr></sc-if>
+<tr style="background: #1F5130; color: #FFFFFF; font-weight: 700"><td style="text-align: left">Total de la culture</td><td>{{cur.rd.ha}}</td><td>{{cur.rd.t}}</td><td>{{cur.rd.rdt}}</td></tr></tbody>
+</table>
+<span style="font-size: 15px; color: #3F4E45">Rendement = livré net ÷ surface PAC</span>
+</section>
+<sc-if value="{{det.open}}" hint-placeholder-val="{{false}}"><div style="position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box"><button type="button" tabindex="-1" aria-label="Fermer le détail" onClick="{{det.close}}" style="position: absolute; inset: 0; background: rgba(28,43,34,0.45); border: 0; padding: 0; cursor: default"></button>
+<div role="dialog" aria-modal="true" aria-labelledby="det-t" style="position: relative; width: 640px; max-width: 100%; max-height: 90vh; overflow-y: auto; box-sizing: border-box; background: #FFFFFF; border: 4px solid {{det.col}}; border-radius: 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); padding: 20px 24px; display: flex; flex-direction: column; gap: 12px">
+<button type="button" onClick="{{det.close}}" aria-label="Fermer" style="position: absolute; top: 10px; right: 10px; width: 48px; height: 48px; border: 2px solid #1C2B22; border-radius: 12px; background: #FFFFFF; color: #1C2B22; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<h2 id="det-t" style="margin: 0; padding-right: 60px; font-size: 26px">Livraison du {{det.date}}</h2>
+<span style="font-size: 19px; color: #3F4E45"><span style="display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 8px; vertical-align: -2px; background: {{det.col}}"></span>{{det.cult}} · bon n° {{det.bon}}</span>
+<dl style="margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; font-size: 20px"><sc-for list="{{det.items}}" as="i" hint-placeholder-count="10"><dt style="padding: 8px 0; border-bottom: 1px solid #E2E5DF; color: #3F4E45">{{i.k}}</dt><dd style="margin: 0; padding: 8px 0; border-bottom: 1px solid #E2E5DF; font-weight: 700; text-align: right">{{i.v}}</dd></sc-for></dl>
+<div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px"><button type="button" onClick="{{det.close}}" style="font: inherit; font-size: 20px; font-weight: 700; min-height: 54px; padding: 4px 24px; border: 3px solid #1C2B22; border-radius: 14px; background: #FFFFFF; color: #1C2B22; cursor: pointer">Fermer</button><a href="ModifierLivraison.dc.html" style="text-decoration: none; font-size: 20px; font-weight: 700; min-height: 54px; padding: 4px 24px; border-radius: 14px; background: #15803D; color: #FFFFFF; display: inline-flex; align-items: center">Modifier</a></div>
+</div></div></sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { k: 'ble', ask: null, menu: null, gone: {} }; }
+renderVals() {
+const n = (x, d) => (x === null || x === undefined || x === '') ? '—' : Number(x).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const COL = {
+date: ['Date', 'd'], bon: ['N° BL', 's'], brut: ['Poids brut (kg)', 0], imp: ['Impuretés (%)', 1], net: ['Poids net (kg)', 0], h2o: ['Humidité (%)', 1], ps: ['Poids spécifique (kg/hl)', 1], prot: ['Protéines (%)', 1], germ: ['Germés (%)', 1], cal: ['Calibrage (%)', 0], pcal: ['Poids calibré (kg)', 0], org: ['Orgettes (kg)', 0], obs: ['Observations', 'o'], champ: ['Champ', 's'] };
+const C = {
+ble: { name: 'Blé', col: '#C2410C', bg: '#FDE6DA', keys: ['date', 'bon', 'brut', 'imp', 'net', 'h2o', 'ps', 'prot', 'germ', 'obs'], rows: [
+['03/07/2025', '1041434640', 24840, 1, 24592, 12.5, 82.8, 11.5, null, 'Combe Martin / Luxeo'], ['03/07/2025', '1041434660', 17920, 1, 17741, 11.6, 82.7, 11.4, null, 'Combe Martin / Luxeo'], ['03/07/2025', '1041436710', 27420, 1, 27146, 11.7, 83.1, 11.7, null, 'Combe Martin / Luxeo'], ['03/07/2025', '1041436740', 18360, 1, 18176, 11.4, 82.9, 12.7, null, 'Combe Martin / Unik'], ['03/07/2025', '1041436780', 25820, 1, 25562, 11.5, 83.5, 12.9, null, 'Combe Martin / Unik'], ['03/07/2025', '1041436840', 17580, 1, 17404, 11.5, 82.8, 13.0, null, 'Combe Martin / Unik'], ['03/07/2025', '1041436890', 22960, 1, 22730, 12.3, 82.0, 13.3, null, 'Combe Martin / Unik']] },
+orge: { name: "Orge d'hiver", col: '#2563EB', bg: '#DCE7FD', keys: ['date', 'bon', 'brut', 'imp', 'net', 'h2o', 'ps', 'prot', 'cal', 'pcal', 'org', 'obs'], rows: [
+['25/06/2025', '1041432800', 21500, 1.5, 21178, 13.1, 69.1, 10.6, 88, 18637, 2541, 'Puisot / Quatre Vingt · grêle 57/52 %'], ['25/06/2025', '1041432820', 13460, 1.5, 13258, 12.3, 70.0, 10.1, 86, 11402, 1856, 'Pommier'], ['25/06/2025', '1041432850', 24480, 1.5, 24113, 12.1, 69.2, 10.2, 88, 21219, 2894, 'Pommier · grêle 41 %'], ['25/06/2025', '1041432890', 25860, 1.5, 25472, 12.0, 70.3, 10.3, 89, 22670, 2802, 'Faulot'], ['25/06/2025', '1041432900', 1760, 1.5, 1734, 12.6, 70.5, 11.1, 64, 1578, 156, 'Faulot · grêle 48 %']] },
+colza: { name: 'Colza', col: '#CA8A04', bg: '#FCF0C8', keys: ['date', 'bon', 'brut', 'imp', 'net', 'h2o', 'ps', 'obs'], rows: [
+['29/06/2025', '1041434220', 6820, 2.0, 6684, 4.6, null, 'Montant / Courrières · grêle 7 %'], ['01/07/2025', '1041434760', 13060, 1.6, 12851, 5.0, null, 'Montant / Courrières'], ['03/07/2025', '1041436350', 5500, 1.2, 5434, 7.8, null, 'Voissière'], ['03/07/2025', '1041436460', 20000, 2.2, 19560, 7.7, null, 'Cerisier · grêle 35 %'], ['03/07/2025', '1041436500', 11580, 1.9, 11360, 6.9, null, 'Cerisier']] },
+mais: { name: 'Maïs', col: '#A21CAF', bg: '#F7DDF8', keys: ['date', 'bon', 'brut', 'imp', 'net', 'h2o', 'obs'], rows: [] } };
+const ASS = [["En Combe Martin", "ble", 21.58], ["Au pommier", "orge", 6.58], ["Le Faulot", "orge", 4.36], ["Les 80", "orge", 3.64], ["Le Puisot", "orge", 1.09], ["Le Cerisier", "colza", 7.4], ["En Montant", "colza", 3.96], ["Les Courrières", "colza", 2.09], ["En Voissière", "colza", 1.42], ["Les Courrières", "mais", 5.74], ["Charme St Foin", "mais", 0.94], ["En Verfontaine", "jach", 3.29], ["Le Village", "jach", 1.33], ["La Perrode", "jach", 0.56]];
+const CHOF = {"1041434640": "En Combe Martin", "1041434660": "En Combe Martin", "1041436710": "En Combe Martin", "1041436740": "En Combe Martin", "1041436780": "En Combe Martin", "1041436840": "En Combe Martin", "1041436890": "En Combe Martin", "1041432820": "Au pommier", "1041432850": "Au pommier", "1041432890": "Le Faulot", "1041432900": "Le Faulot", "1041436350": "En Voissière", "1041436460": "Le Cerisier", "1041436500": "Le Cerisier"};
+const st = this.state;
+const live = (k) => C[k].rows.map((r, i) => ({ r, id: k + i })).filter(x => !st.gone[x.id]);
+const tabs = Object.keys(C).map(k => { const c = C[k], L = live(k), on = k === st.k, ni = c.keys.indexOf('net');
+const tot = L.reduce((a, x) => a + x.r[ni], 0);
+return { name: c.name, col: c.col, on, bc: on ? c.col : '#C9CEC6', bg: on ? c.bg : '#FFFFFF', sub: L.length ? L.length + ' bons · ' + n(tot / 1000, 1) + ' t' : 'aucune livraison', pick: () => this.setState({ k, ask: null, menu: null, det: null }) }; });
+const c = C[st.k], L = live(st.k), ni = c.keys.indexOf('net'), bi = c.keys.indexOf('brut');
+const GEN = ['date', 'bon', 'champ', 'brut', 'imp', 'net', 'h2o', 'obs'];
+const cell = (key, v) => { const d = COL[key][1]; if (d === 'd' || d === 's') return { txt: v, cls: '' }; if (d === 'o') return { txt: v || '', cls: 'obs' }; return { txt: n(v, d), cls: '' }; };
+const rows = L.map(x => ({ normal: st.ask !== x.id, confirm: st.ask === x.id, date: x.r[0], bon: x.r[1], net: n(x.r[ni], 0) + ' kg',
+cells: GEN.map(key => { if (key === 'champ') return { txt: CHOF[x.r[1]] || '—', cls: '' }; const j = c.keys.indexOf(key); return Object.assign(cell(key, x.r[j]), key === 'net' ? { cls: 'b' } : {}); }),
+view: () => this.setState({ det: x.id, menu: null }),
+open: st.menu === x.id, toggle: () => this.setState({ menu: st.menu === x.id ? null : x.id }),
+ask: () => this.setState({ ask: x.id, menu: null }), cancel: () => this.setState({ ask: null }),
+del: () => this.setState({ ask: null, gone: Object.assign({}, st.gone, { [x.id]: true }) }) }));
+const tb = L.reduce((a, x) => a + x.r[bi], 0), tn = L.reduce((a, x) => a + x.r[ni], 0);
+const dx = L.find(x => x.id === st.det);
+const unitOf = { brut: ' kg', net: ' kg', pcal: ' kg', org: ' kg', imp: ' %', h2o: ' %', prot: ' %', germ: ' %', cal: ' %', ps: ' kg/hl' };
+const det = dx ? { open: true, date: dx.r[0], bon: dx.r[1], cult: c.name, col: c.col, close: () => this.setState({ det: null }),
+items: c.keys.filter(k => k !== 'date' && k !== 'bon').map(k => { const j = c.keys.indexOf(k), v = dx.r[j], d = COL[k][1]; return { k: COL[k][0].replace(/ \(.*\)$/, ''), v: (v === null || v === undefined || v === '') ? '—' : (d === 'o' ? v : n(v, d) + (unitOf[k] || '')) }; }) } : { open: false, close: () => {} };
+return { det, campOpen: !!this.state.campOpen, toggleCamp: () => this.setState({ campOpen: !this.state.campOpen }), campCur: this.state.camp || '2024 / 2025', campList: ['2024 / 2025', '2025 / 2026'].map(k => ({ name: k, on: (this.state.camp || '2024 / 2025') === k, bg: (this.state.camp || '2024 / 2025') === k ? '#E3EFE5' : '#FFFFFF', pick: () => this.setState({ camp: k, campOpen: false }) })), anyOpen: (st.menu !== null) || !!this.state.campOpen, closeAll: () => this.setState({ campOpen: false, menu: null }), tabs, cur: { title: c.name, col: c.col, empty: !L.length, full: !!L.length, span: GEN.length + 1,
+rd: (() => { const kg = {}; L.forEach(x => { const ch = CHOF[x.r[1]] || ''; kg[ch] = (kg[ch] || 0) + x.r[ni]; }); const A = ASS.filter(a => a[1] === st.k); const sTot = A.reduce((t, a) => t + a[2], 0), kTot = L.reduce((t, x) => t + x.r[ni], 0);
+return { rows: A.map(a => ({ name: a[0], ha: n(a[2], 2), t: kg[a[0]] ? n(kg[a[0]] / 1000, 2) : '—', rdt: kg[a[0]] ? n(kg[a[0]] / 1000 / a[2], 2) : '—' })), hasNone: !!kg[''], noneT: kg[''] ? n(kg[''] / 1000, 2) : '', ha: n(sTot, 2), t: kTot ? n(kTot / 1000, 2) : '—', rdt: sTot && kTot ? n(kTot / 1000 / sTot, 2) : '—' }; })(),
+total: L.length ? 'Total : ' + n(tb, 0) + ' kg brut · ' + n(tn, 0) + ' kg net' : '',
+cols: GEN.map(k => ({ lab: COL[k][0], cls: k === 'obs' ? 'obs' : '' })), rows } };
+}
+}
+</script>
+</body>
+</html>

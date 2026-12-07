@@ -5,10 +5,72 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Phase en cours
 
-**A. Import** (jalon « base confirmée » pas encore atteint).
+**B. Typage** (jalon « base confirmée » atteint le 07/12/2026) ; l'import 25/26 continue en parallèle.
 
 ## Décisions
 
+### 07/12/2026 — Import 25/26 (campagne en cours)
+- **Lot** `lot_2526.json` (préparé avec `prep_commun.py` + `config_2526.py`, livraison `import_2526.zip`, version 18h), appliqué tel quel sur la base de travail le 07/12/2026 : 11 contrôles sur 11 OK. Rapport : `docs/import/2025-2026.md`. `prep_commun.py` reçoit 4 options rétrocompatibles : `CHAMPS_EXISTANTS`, `CHAMPS_UPD`, `SANS_AJUSTEMENT`, `VENTES_GRAIN_EXTRA`, fusionnées dans la version du repo (`IMPORT_DIR` gardé) ; `config_2526.py` ajouté (chemins `/home/claude/…` de la livraison remplacés par des chemins relatifs à `IMPORT_DIR`).
+- **Sources** : Factures 25-26 (modifié le 02/12/2026), BL 2026, Prix Moyens Réalisés (récolte 2026, état du 24/11/2026), Surfaces 2026, FARM 25-26 (daté du 12/11/2026). Import = photo au 07/12/2026.
+- **Ventes = contrats seuls, sans ligne d'ajustement à l'encaissé.** L'encaissé du FARM n'est pas définitif : 52,558 t de blé restent à vendre, des compléments coop peuvent arriver. La suite se saisira dans l'app.
+- **Maïs 2026** : ni contrat ni bon de livraison. Vente reprise du FARM 25-26 (« MAÏS ENS. » 35,68 t × 150 €/t = 5 352 €), sans date.
+- **Bonus TSA** : provision de −242,65 € reprise du FARM 25-26 (absente du fichier Factures), hors culture.
+- **Champs et assolement 2026 déjà en base** (créés le 02/12/2026 d'après Surfaces 2026, 75,33 ha avec 11,35 ha de soja) : gardés tels quels ; `Clé import` « Nom-2026 » ajoutée aux 17 champs ; la répartition au prorata utilise ces surfaces (le FARM 25-26 utilise blé 15,76 ha et soja 10,60 ha).
+- **Soja dans les prorata** : « à répartir » = toutes cultures hors jachère, soja compris (règle de l'app). Le FARM exclut le soja des travaux à répartir, mais lui ajoute une part des intrants à répartir sans la retirer des autres cultures.
+- **Dates** : 4 achats datés du 30/11/2026 (Sluxx HP, Gondor, Blé Astérion, Minecto Gold), placés entre octobre et janvier, corrigés au 30/11/2025. Gardés tels quels : achats d'avant le 01/07/2025 (fientes janvier et février 2025, compost mai 2025, épandage et TSP juillet 2025) ; travaux et frais facturés après le 30/06/2026 (travaux de printemps, moisson, baux, MSA… jusqu'au 28/11/2026).
+- **Catalogue** : 23 produits nouveaux. Familles choisies : Laidir = insecticide (comme le FARM) ; Metcoaxess = fongicide (note du fichier « Fongi », le FARM le met en insecticides) ; Propyzflo 400 SC = désherbant ; Valea Max (biostimulant) = oligos ; Adiakar = désherbant, à vérifier (tout en stock). Sulfonitrate « 26/0/0/31 » = Sulfonitrate 26/31. Packs comptés comme en 24/25.
+- **Contrôle** : intrants 56 191,30 = FARM ; prestations 22 616,00 (+ Bonus TSA −242,65) = FARM ; frais généraux 19 721,52 = FARM ; report 24/25 → 25/26 vérifié produit par produit (33 produits, 5 695,28 €). CA 90 346,89 (contrats) contre 89 646,86 encaissés au FARM ; résultat −7 939,28 contre −8 639,31 au FARM (écart = +700,03 € de contrats non encore encaissés). Stock au 30/06/26 : 8 072,79 € rattachés à un produit + 15 € de sacs EVPP sans produit (8 087,79 € dans le fichier).
+- **Par** : Nardis (préparation dans le projet « compta_airtable_2 », application demandée le 07/12).
+- **Impact** : toutes les tables de la campagne 2025 / 2026 ; `scripts/import/prep_commun.py`, `config_2526.py`. Questions client n° 24, 25, 27 ; soja 2026 ajouté au n° 16.
+
+### 07/12/2026 — Jalon « base confirmée » : passage en phase B
+- **Décision** : le schéma de la base de travail Airtable est **confirmé** ; on entre en phase B (typage Zod + couche d'accès serveur), puis C. L'import 25/26 continue en parallèle ; tout changement de structure passe désormais par une issue GitHub + une décision.
+- **Par** : Nardis
+- **Pourquoi** : la base de travail est la bonne base ; l'historique 13/14 → 24/25 est importé.
+- **Impact** : `lib/airtable/` (client, `fields.ts` généré, schémas Zod), écrans.
+
+### 07/12/2026 — Ordre de développement de l'app
+- **Décision** : ordre de travail : **1. typage Zod** (lecture tolérante, toutes les tables) → **2. front** (Synthèse d'abord, puis consultation, puis formulaires) → **3. calculs d'affichage** (`lib/calculs/`). Chaque calcul nécessaire à un écran est écrit (pur et testé) au moment de cet écran.
+- **Par** : Nardis (ordre) ; agent (à valider) pour « calcul écrit avec son écran »
+- **Pourquoi** : la Synthèse ne s'affiche pas comme la maquette sans sa colonne Total et ses % du CA.
+- **Impact** : roadmap, `src/lib/airtable/`, `src/lib/calculs/`, `src/app/`.
+
+### 07/12/2026 — Maquettes rangées dans `docs/maquettes/`
+- **Décision** : les écrans de `docs/maquettes-v2.zip` (`project/*.dc.html`, `canvas.json`) sont extraits dans `docs/maquettes/`, le README dans `docs/maquettes/README-maquettes.md`. Le `decisions.md` et le `questions-client.md` du zip (version du 02/12) **ne sont pas repris** : ceux de `docs/` sont plus récents et font foi.
+- **Par** : agent (à valider)
+- **Pourquoi** : emplacement attendu par le CLAUDE.md ; éviter deux sources de vérité.
+- **Impact** : `docs/maquettes/`.
+
+### 07/12/2026 — Petites vérifications de l'historique tranchées sans le client
+- **Décision** : les petites questions ouvertes sur l'historique (n° 17, 19, 22, 23 de `questions-client.md`) sont tranchées sans attendre le client :
+  - **Tablo 700 (13/14)** : avoir de −246 € corrigé à **−4 l** (au prix de l'achat, 61,50 €/l) au lieu des « −20 l » du fichier ; note sur l'achat `1314-042`. Stock produit « Tablo 700-2014 » : disponible 6 l, prix moyen 61,50 €/l.
+  - **3 frais généraux 21/22 datés hors de la campagne** (AFR Bouhans et Feurg 08/10/2023, Latitude 23/05/2023, AFR Auvet 22/12/2024 ; achats `2122-182` à `184`) : **gardés en 21/22, sans date**, date du fichier en note (option `DATES_HORS_CAMPAGNE` de `prep_commun.py`, règle « Pas de fausse date »). La MSA « 24/01/1900 » reste sans date (déjà le cas).
+  - **AFR Bouhans et Feurg** : cotisation annuelle, **gardée en 21/22 et en 22/23** (pas de doublon).
+  - **Urée 19/20** : répartie **comme le fichier Factures** (blé 149,21 € / tournesol 208,20 €) ; l'écart au FARM reste dans `ecarts.md`.
+  - **Mandarin Pro** = **insecticide**.
+  - **« PRIMES » −29,85 € (18/19)** : **gardée en vente blé**, comme le FARM.
+  - **Chlorure 60 (21/22)** = **KCL** (chlorure de potassium).
+  - **Ambition (21/22)** : **4,8 l en stock au 30/06/22**, comme le fichier.
+- **Par** : Nardis
+- **Pourquoi** : montants faibles, sans effet sur les totaux (sauf Tablo : stock négatif corrigé) ; pas la peine de solliciter le client.
+- **Impact** : `scripts/import/prep_commun.py` (option `DATES_HORS_CAMPAGNE`, version 07/12/2026 16h), `config_1314.py` (Tablo −4 l, `NOTES[45]`), `config_2122.py` (`DATES_HORS_CAMPAGNE`). Base de travail : lot `lot_corrections_0712.json` appliqué le 07/12/2026 (4 achats mis à jour : `1314-042` Quantité −4 + note ; `2122-182` à `184` Date vidée + note ; journal `logs/import_corrections_0712_20261207-155142.json`). Résultats 13/14 (1 893,55 €) et 21/22 (42 853,50 €) inchangés. Questions n° 17, 19, 22, 23 passées dans « Tranchées ».
+
+### 07/12/2026 — Import 13/14
+- **Lot** `lot_1314.json` (préparé avec `prep_commun.py` + `config_1314.py`, livraison `import_1314.zip`), appliqué tel quel sur la base de travail après `lot_1415`. Rapport : `docs/import/2013-2014.md`. `prep_commun.py` reçoit 2 options rétrocompatibles : `COL_INTRANTS['report_end_lib']` (libellé qui marque la fin des reports sans ligne de total, ici « Achats ») et `COL_INTRANTS['stop_lib']` (libellé du total général où la lecture s'arrête, ici « TOTAL »), fusionnées dans la version du repo ; `config_1314.py` ajouté (chemins relatifs).
+- **Repris du FARM 13-14** (absents du fichier Factures), comme l'assurance grêle des autres campagnes : **fermages** 10 856,21 € et **MSA** 13 658,00 € (absents de l'onglet Charges Diverses) ; **assurance grêle** 1 735,59 €, avec la répartition par culture du FARM ; **ristournes** −403,07 € (ligne « Divers à répartir / Ristournes » du FARM : −280,57 €, dont 122,50 € de divers du fichier), à répartir.
+- **Maïs** (Charme St Foin, Faulot ; 7,60 ha) : aucun contrat dans Prix Moyens ; vente = encaissé du FARM (5 415,05 €), en ajustement. Blé : 43,4 t sans contrat (ajustement +6 447,02 €).
+- **Nouveau champ « Pouilly s/Vingeanne »** (1,98 ha, blé) = parcelle A 01 du Parcellaire, sortie en 09/2014.
+- **Produits rendus ou cédés** (Bofix au GAEC, Pyrimex ME, Primus, Nicanor) : achat et avoir sans répartition, **non importés**. Stabilan : achat réparti, donc achat et avoir importés, restes de ±28 € qui s'annulent.
+- **GAEC du Maye 3 829,52 €** : travaux d'automne (même montant que la ligne TSA suivante), travail du sol comme le FARM. « Erreur facture 13 » (+457 €) et son « redressement » (−457 €) importés, ils s'annulent.
+- **Complément TSA (ref 2013/2014)** (772,21 €) : Bonus TSA, hors culture.
+- **Reports sans produit** : Isard, Acanto, Bromotril, Pyros, Pyrimex, Nemo, Diode, Ergon, comme leurs reports suivants.
+- **Aucune date** dans Factures 13-14 : 132 achats sans date (règle « Pas de fausse date »). Contrat blé daté « 20/01/2005 » corrigé en 20/01/2015 (faute de frappe).
+- **Tablo 700** : avoir « −20 l » pour −246 € (= 4 l au prix d'achat) importé tel quel ; disponible 2014 −10 l : question n° 22.
+- **Résultat 13/14 = 1 893,55 €** (FARM 1 893,56) ; CA 93 387,21 ; intrants 41 846,20 ; prestations 20 853,39 + Bonus TSA 772,21 ; frais généraux 28 021,86 ; tonnage 443,511 t ; surface 75,55 ha. Stock d'ouverture 1 638,10 € (pris tel quel) ; stock au 30/06/14 = 1 551,07 € = ouverture 14/15 produit par produit, sans écart.
+- **Par** : projet « compta_airtable_2 » (préparation), application demandée par Nardis le 07/12.
+- **Impact** : toutes les tables de la campagne 2013 / 2014 ; `scripts/import/prep_commun.py`, `config_1314.py`.
+
+→ point Tablo 700 remplacé le 07/12/2026 (voir « Petites vérifications de l'historique tranchées sans le client »).
 ### 07/12/2026 — Import 14/15
 - **Lot** `lot_1415.json` **v2** (préparé avec `prep_commun.py` + `config_1415.py`, livraisons `import_1415.zip` puis `import_1415_v2.zip`), appliqué tel quel sur la base de travail après `lot_1516`. La v2 retire Chardex des nouveaux produits (déjà au catalogue ; la v1 lui écrivait une note inexacte) ; reste identique. Rapport : `docs/import/2014-2015.md`. `prep_commun.py` reçoit l'option rétrocompatible `TFAM_LINES` (`{n° de ligne: famille}` pour les travaux dont le libellé ne suffit pas), fusionnée dans la version du repo ; `config_1415.py` ajouté (chemins relatifs).
 - **Complément TSA de 96,73 €, compté une seule fois.** La même facture figure dans Factures 15-16 (« complément ref 2015/2016 », `1516-122`) et dans Factures 14-15 (« complément solde 19/08/17 »). Le FARM 14-15 la compte, le FARM 15-16 non : elle est **rattachée à 14/15**. La ligne `1516-122` change de campagne (clé gardée) ; la ligne de Factures 14-15 n'est pas importée. 15/16 retombe exactement sur le FARM (−2 038,32 €).

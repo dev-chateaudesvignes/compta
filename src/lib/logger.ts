@@ -26,3 +26,10 @@ export function logError(
     }),
   );
 }
+
+/** Donnée imparfaite tolérée (affichée « à vérifier ») : ne fait pas planter, mais doit se voir dans les logs. */
+export function logWarn(contexte: string, donnees?: Record<string, unknown>): void {
+  console.warn(
+    JSON.stringify({ niveau: "warn", date: new Date().toISOString(), contexte, donnees }),
+  );
+}

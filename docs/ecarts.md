@@ -1,7 +1,7 @@
 <!-- Version : 04/12/2026 12:40 (préparé dans le projet compta_airtable_2 ; remplacer le fichier entier, ne pas fusionner) -->
 # Écarts entre la base et les fichiers de synthèse (FARM) — et anomalies des données
 
-_Liste tenue à chaque import de campagne (MAJ 07/12/2026 : 18/19 à 14/15). « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
+_Liste tenue à chaque import de campagne (MAJ 07/12/2026 : 18/19 à 13/14, puis 25/26). « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
 
 **Question en cours (client)** : faut-il combler les écarts par des lignes fictives marquées **[ECARTS]** pour que la base retombe exactement sur chaque FARM, culture par culture ? Aujourd'hui, seules les ventes de grain sont recalées (lignes « AJUSTEMENT IMPORT »). Si oui : les lignes AJUSTEMENT IMPORT deviennent des lignes [ECARTS], et on en ajoute pour les autres écarts ci-dessous ; si non : les écarts restent documentés ici.
 
@@ -19,6 +19,16 @@ Une ligne par culture et par campagne, sans quantité, montant = encaissé FARM 
 | 21/22 | −168,64 | −473,60 | −196,67 | | | |
 
 L'écart orge d'hiver 23/24 est beaucoup plus gros que les autres (vente manquante, prix d'un contrat faux, réfaction ?).
+
+### 25/26 — campagne en cours (résultat base −7 939,28 / FARM 25-26 du 12/11/2026 −8 639,31, +700,03)
+
+| Écart | Montant | Cause |
+|---|---|---|
+| Ventes : contrats − encaissé FARM (pas d'ajustement, campagne en cours) | blé +109,89 ; orge d'hiver +321,69 ; colza +225,47 ; soja +42,99 → **+700,03** | contrats pas encore encaissés au 12/11/2026. |
+| Blé : 52,558 t pas encore vendues | rien d'importé | résultat blé très négatif (−8 473 €), comme le FARM. |
+| Surfaces par culture | totaux identiques | base : surfaces PAC 2026 (blé 15,81, soja 11,35) ; FARM : blé 15,76, soja 10,60 → frais généraux et « à répartir » répartis un peu différemment. |
+| Intrants à répartir du FARM | — | le FARM ajoute une part soja (73,55 € de divers, 88,81 € de glyphosate) sans la retirer des autres cultures (somme des colonnes 56 353,65 € pour un total de 56 191,30 €). |
+| Familles | — | Propyzaflash (115,76 €, colza) : autres phytos dans la base (catalogue), désherbants au FARM ; Metcoaxess (172,86 €, colza) : fongicides dans la base, insecticides au FARM. |
 
 ### 24/25 (résultat base 6 758,50 / FARM 6 758,48)
 
@@ -88,6 +98,21 @@ Résultat par culture 19/20 (base) : blé 9 407,13 ; orge H 4 369,95 ; colza 2 9
 Hors écart : le FARM met 5 400 € de « Récolte » dans la colonne DIVERS, hors total : ignoré.
 
 Résultat par culture 20/21 (base) : blé 8 820,99 ; orge H 14 985,30 ; colza 4 452,82 ; jachère −123,41 ; Bonus TSA hors culture −2 902,35.
+
+### 13/14 (résultat base 1 893,55 / FARM 1 893,56, −0,01)
+
+Aucun écart de total (CA, intrants, prestations + complément TSA, frais généraux, tonnage ; résultat à 0,01 près). Répartitions par culture différentes du FARM : Bonus TSA hors culture ; ristournes et divers au prorata hors jachère ; fermages au prorata sur toutes les cultures (le FARM met 0 € de fermages sur le maïs).
+
+| Poste | Import | Explication |
+|---|---|---|
+| Ajustements ventes | blé +6 447,02 (43,4 t sans contrat) ; orge −1 143,70 ; colza −147,83 ; maïs +5 415,05 (aucun contrat) | encaissé FARM − contrats |
+| Repris du FARM (absents de Factures) | fermages 10 856,21 ; MSA 13 658,00 ; grêle 1 735,59 ; ristournes −403,07 | comme la grêle des autres campagnes |
+| Metarex (`1314-052`) | reste à répartir −1,00 € | fichier : 339,47 + 933,56 = 1 273,03 € pour une facture de 1 272,03 € |
+| Contrat blé daté « 20/01/2005 » | 20/01/2015 | faute de frappe, date corrigée |
+
+Résultat par culture 13/14 (base) : blé 2 799,07 ; orge H −169,25 ; colza 3 052,49 ; maïs −2 245,02 ; jachère −771,53 ; Bonus TSA hors culture −772,21.
+
+**Anomalies** : **Tablo 700** : avoir « −20 l » pour −246 € (= 4 l au prix d'achat de 61,50 €/l) ; disponible 2014 −10 l, prix moyen négatif (question n° 22). → corrigé le 07/12/2026 : avoir à −4 l, disponible 6 l, prix moyen 61,50 €/l. Absolu « la dose 2 x 6000 gr » (149,41 €) : quantité non retenue. Pack Aviator 325 XPRO (3 u) sans quantité en litres. 1 bon de blé « Puisot Pouilly » non rattaché. 132 achats sans date.
 
 ### 14/15 (résultat base 9 297,08 / FARM 9 297,09, −0,01)
 
@@ -170,6 +195,9 @@ Résultat par culture 18/19 (base) : blé 8 129,59 ; orge H 1 962,25 ; colza 5 8
 
 | Campagne | Anomalie | Traitement |
 |---|---|---|
+| 25/26 | Maïs et soja : aucun bon de livraison | tonnage vide ; maïs vendu d'après le FARM (35,68 t), soja d'après les contrats (11,023 t). Questions n° 16 et 25. |
+| 25/26 | 2 bons de colza « Quatre Vingt + Puisot » | non rattachés à un champ (deux champs). |
+| 25/26 | Soja : aucune part d'aide PAC (DPB) dans le FARM 25-26 | importé ainsi ; à confirmer. |
 | 24/25 | Maïs : 45,763 t vendues, aucun bon dans « BL 2025 » | rendement vide ; prix unitaire sur la quantité vendue (143,12 €/t comme le FARM). |
 | 24/25 | Lambdastar : 2 l de stock 23/24 fusionnés dans l'achat « 2 + 2 = 4 l » | séparé en report 2425-R31 + achat 2425-042. |
 | 24/25 | Packs (Kardix + Quibilium…) : stock valorisé ligne par ligne dans le fichier ≠ prix moyen du pack | accepté (petits écarts de stock sur les anciennes années, décision 04/12). |

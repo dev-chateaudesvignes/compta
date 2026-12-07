@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Modifier l'achat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F4EE;color:#1C2B22;font-family:'Atkinson Hyperlegible',Arial,sans-serif;font-size:20px;line-height:1.4}
+a{color:#2E6B3F}a:hover{color:#1F4D2C}
+.navlink{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:112px;min-height:60px;padding:4px 14px;border-radius:12px;text-decoration:none;color:#FFFFFF;font-size:18px;font-weight:700}
+.navlink:hover{background:#2E6E45;color:#FFFFFF}
+.navlink.on,.navlink.on:hover{background:#FACC15;color:#1C2B22}
+.inp{font:inherit;font-size:22px;font-weight:700;color:#1C2B22;min-height:54px;padding:6px 14px;border:2px solid #6A766E;border-radius:10px;background:#FFFFFF;box-sizing:border-box;width:100%;min-width:0}
+.inp::placeholder{color:#6A766E;font-weight:400}
+.inp:focus{outline:3px solid #FACC15;outline-offset:1px;border-color:#1C2B22}
+.cbtn{font:inherit;font-size:20px;font-weight:700;color:#1C2B22;min-height:60px;padding:6px 10px;border:3px solid #C9CEC6;border-radius:14px;background:#FFFFFF;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.save{font:inherit;font-size:23px;font-weight:700;min-height:62px;padding:8px 34px;border:0;border-radius:14px;background:#15803D;color:#FFFFFF;cursor:pointer;box-shadow:0 4px 0 #0B4F25;display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+.seg{font:inherit;font-size:19px;font-weight:700;min-height:52px;padding:4px 18px;border:3px solid #C9CEC6;border-radius:12px;background:#FFFFFF;color:#1C2B22;cursor:pointer}
+.seg.on{border-color:#1C2B22;background:#1C2B22;color:#FFFFFF}
+.lab{font-size:19px;font-weight:700}
+.opt{font-weight:400;font-size:16px;color:#3F4E45}
+.cancel{font-size:20px;font-weight:700;color:#1C2B22;text-decoration:underline;text-underline-offset:4px;min-height:54px;display:inline-flex;align-items:center;gap:8px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; color: #1C2B22; background: #F6F4EE">
+<nav aria-label="Menu principal" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 20px; background: #1F5130; border-bottom: 5px solid #FACC15">
+<a class="navlink" href="Main.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 14 4l10 7.5"></path><path d="M6.5 10v13h15V10"></path><path d="M11.5 23v-6.5h5V23"></path></svg><span>Synthèse</span></a>
+<a class="navlink" href="Livraisons.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5h18v8h-18z"></path><path d="M4.5 8.5c2-3.8 12-3.8 14 0"></path><circle cx="7.5" cy="20" r="2.4"></circle><circle cx="14.5" cy="20" r="2.4"></circle><path d="M20.5 14h5"></path></svg><span>Livraisons</span></a>
+<a class="navlink" href="Ventes.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="15" r="7.5"></circle><path d="M14 12a3.5 3.5 0 1 0 0 6M7.5 14h5M7.5 16.5h5"></path><path d="M20 7.5 24.5 3M20.5 3h4v4"></path></svg><span>Ventes</span></a>
+<a class="navlink on" href="Achats.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h3l2.6 12.5h12.4l2.4-9H7.5"></path><circle cx="10.5" cy="21.5" r="1.8"></circle><circle cx="19" cy="21.5" r="1.8"></circle></svg><span>Achats</span></a>
+<a class="navlink" href="Usages.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.8h8"></path><path d="M14 2.8v10"></path><path d="M8.5 12.8h11v5.4a5.5 5.5 0 0 1-11 0z"></path></svg><span>Usages</span></a>
+<a class="navlink" href="Admin.dc.html"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="3.6"></circle><path d="M14 2.8l1.9 2.6 3.1-.9.6 3.2 3.1 1-1 3.1 2.5 2.1-2.5 2.1 1 3.1-3.1 1-.6 3.2-3.1-.9L14 25.2l-1.9-2.6-3.1.9-.6-3.2-3.1-1 1-3.1L3.8 14l2.5-2.1-1-3.1 3.1-1 .6-3.2 3.1.9z"></path></svg><span>Admin</span></a>
+</nav>
+<main style="width: 100%; max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 16px 24px 32px; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{anyOpen}}" hint-placeholder-val="{{false}}"><button type="button" tabindex="-1" aria-label="Fermer le menu" onClick="{{closeAll}}" style="position: fixed; inset: 0; z-index: 9; background: transparent; border: 0; padding: 0; cursor: default"></button></sc-if>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px"><div><h1 style="margin: 0; font-size: 32px; line-height: 1.15">{{titre}} <span style="font-size: 20px; font-weight: 700; color: #9D174D; background: #FCE7F3; border: 2px solid #9D174D; border-radius: 999px; padding: 2px 12px; vertical-align: 4px">[TEST] exemple fictif</span></h1><p style="margin: 4px 0 0; font-size: 19px; font-weight: 700; color: #14532D">Campagne 2024 / 2025</p></div><a href="Achats.dc.html" class="cancel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg> Retour aux achats</a></div>
+<sc-if value="{{editing}}" hint-placeholder-val="{{true}}">
+<sc-if value="{{showErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #FDE2E2; border: 3px solid #B91C1C; border-radius: 12px; font-size: 20px; font-weight: 700; color: #7F1D1D"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>{{errMsg}}</div></sc-if>
+
+<section aria-label="La facture" style="background: #FFFFFF; border: 2px solid #D5D9D2; border-radius: 16px; padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="date" class="lab">Date</label><input id="date" class="inp" type="date" value="{{date}}" onInput="{{setDate}}" aria-invalid="{{h.date}}" style="border-color: {{h.dateC}}; border-width: {{h.dateW}}"><sc-if value="{{h.date}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 17px; font-weight: 700; color: #B91C1C">{{h.dateM}}</span></sc-if></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="lib" class="lab">Fournisseur / libellé</label><input id="lib" class="inp" type="text" value="{{lib}}" onInput="{{setLib}}" aria-invalid="{{h.lib}}" style="border-color: {{h.libC}}; border-width: {{h.libW}}"><sc-if value="{{h.lib}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 17px; font-weight: 700; color: #B91C1C">{{h.libM}}</span></sc-if></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="num" class="lab">N° facture <span class="opt">(facultatif)</span></label><input id="num" class="inp" type="text" value="{{num}}" onInput="{{setNum}}"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="totf" class="lab">Total de la facture</label><div style="display: flex; align-items: center; gap: 8px"><input id="totf" class="inp" type="text" inputmode="decimal" value="{{totF}}" onInput="{{setTotF}}" aria-invalid="{{h.tot}}" style="border-color: {{h.totC}}; border-width: {{h.totW}}"><span style="font-size: 19px; font-weight: 700; color: #3F4E45">€</span></div><sc-if value="{{h.tot}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 17px; font-weight: 700; color: #B91C1C">Indiquez le total imprimé sur la facture.</span></sc-if></div>
+</section>
+<div role="tablist" aria-label="Lignes de la facture" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding-left: 10px; border-bottom: 3px solid #1C2B22; margin-bottom: -14px"><sc-for list="{{lines}}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{t.show}}" onClick="{{t.open}}" style="font: inherit; text-align: left; min-height: 60px; padding: 6px 18px; border: {{t.tabBorder}}; border-bottom: 0; border-radius: 12px 12px 0 0; background: {{t.tabBg}}; color: #1C2B22; cursor: pointer; position: relative; top: {{t.tabTop}}; display: flex; flex-direction: column; align-items: flex-start"><span style="font-size: 19px; font-weight: 700; color: {{t.tabFg}}">{{t.titre}}<sc-if value="{{t.hasErr}}" hint-placeholder-val="{{false}}"> <span style="color: #B91C1C">●</span></sc-if></span><span style="font-size: 15px; color: #3F4E45">{{t.tabSub}}</span></button></sc-for><button type="button" onClick="{{addLine}}" style="font: inherit; font-size: 19px; font-weight: 700; min-height: 60px; padding: 6px 18px; border: 2px dashed #1C2B22; border-bottom: 0; border-radius: 12px 12px 0 0; background: #FFFFFF; color: #1C2B22; cursor: pointer">+ Ajouter une ligne</button></div>
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="1">
+<sc-if value="{{l.show}}" hint-placeholder-val="{{true}}">
+<section aria-label="{{l.titre}}" style="background: #FFFFFF; border: 3px solid #1C2B22; border-top: 6px solid {{l.col}}; border-radius: 0 16px 16px 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px"><h2 style="margin: 0; font-size: 22px; min-width: 90px">{{l.titre}}</h2>
+<div role="radiogroup" aria-label="Type de ligne" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{l.types}}" as="t" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{t.on}}" class="seg {{t.cls}}" onClick="{{t.pick}}">{{t.name}}</button></sc-for></div>
+<sc-if value="{{l.canDel}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{l.askDel}}" style="font: inherit; margin-left: auto; font-size: 17px; font-weight: 700; min-height: 44px; padding: 4px 14px; border: 2px solid #A3231B; border-radius: 10px; background: #FFFFFF; color: #A3231B; cursor: pointer">Supprimer cette ligne</button></sc-if><sc-if value="{{l.asking}}" hint-placeholder-val="{{false}}"><span role="alertdialog" aria-label="Confirmer la suppression" style="flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; background: #FDE2E2; border-radius: 12px"><span style="font-size: 19px; font-weight: 700; color: #7F1D1D">Supprimer cette ligne de la facture ?</span><button type="button" onClick="{{l.del}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 18px; border: 0; border-radius: 12px; background: #A3231B; color: #FFFFFF; cursor: pointer">Oui, supprimer</button><button type="button" onClick="{{l.cancelDel}}" style="font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 18px; border: 2px solid #1C2B22; border-radius: 12px; background: #FFFFFF; color: #1C2B22; cursor: pointer">Non, garder</button></span></sc-if>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="{{l.fid}}" class="lab">Famille</label><select id="{{l.fid}}" class="inp" value="{{l.fam}}" onChange="{{l.setFam}}"><sc-for list="{{l.fams}}" as="f" hint-placeholder-count="8"><option value="{{f.k}}">{{f.name}}</option></sc-for></select></div>
+<sc-if value="{{l.hasCat}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 4px; position: relative"><span class="lab" id="{{l.pid}}">Produit</span>
+<button type="button" class="inp" aria-labelledby="{{l.pid}}" aria-haspopup="listbox" aria-expanded="{{l.pick}}" onClick="{{l.togglePick}}" aria-invalid="{{l.eProd}}" style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left; color: {{l.prodCol}}; border-color: {{l.prodBC}}; border-width: {{l.prodBW}}"><span>{{l.prodTxt}}</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-if value="{{l.eProd}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 17px; font-weight: 700; color: #B91C1C">Choisissez un produit.</span></sc-if>
+<sc-if value="{{l.pick}}" hint-placeholder-val="{{false}}">
+<div style="position: absolute; top: 100%; left: 0; right: 0; z-index: 10; margin-top: 4px; background: #FFFFFF; border: 3px solid #1C2B22; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,0.2); padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="{{l.sid}}" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Rechercher un produit</label><input id="{{l.sid}}" class="inp" type="search" placeholder="Rechercher…" value="{{l.search}}" onInput="{{l.setSearch}}" style="font-weight: 400">
+<div role="listbox" aria-label="Produits" style="max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px"><sc-for list="{{l.prods}}" as="p" hint-placeholder-count="6"><button type="button" role="option" aria-selected="{{p.on}}" onClick="{{p.pick}}" style="font: inherit; font-size: 19px; text-align: left; min-height: 44px; padding: 4px 12px; border: 0; border-radius: 8px; background: {{p.bg}}; color: #1C2B22; cursor: pointer; font-weight: {{p.fw}}">{{p.name}}</button></sc-for><sc-if value="{{l.noRes}}" hint-placeholder-val="{{false}}"><p style="margin: 0; padding: 8px 12px; color: #3F4E45">Aucun produit trouvé.</p></sc-if></div>
+<sc-if value="{{l.newClosed}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{l.openNew}}" style="font: inherit; font-size: 19px; font-weight: 700; min-height: 48px; padding: 4px 14px; border: 2px dashed #15803D; border-radius: 10px; background: #F0FDF4; color: #14532D; cursor: pointer; text-align: left">+ Nouveau produit</button></sc-if>
+<sc-if value="{{l.newOpen}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 10px; background: #F0FDF4; border-radius: 10px"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 4px"><label for="{{l.nid}}" class="lab">Nom du nouveau produit</label><input id="{{l.nid}}" class="inp" type="text" value="{{l.newName}}" onInput="{{l.setNewName}}"></div><span style="font-size: 18px; padding-bottom: 14px">Famille : <b>{{l.famName}}</b> · unité : <b>{{l.unit}}</b></span><button type="button" onClick="{{l.createNew}}" style="font: inherit; font-size: 19px; font-weight: 700; min-height: 54px; padding: 4px 18px; border: 0; border-radius: 12px; background: #15803D; color: #FFFFFF; cursor: pointer">Créer le produit</button></div></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{l.noCat}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 4px"><label for="{{l.lid}}" class="lab">Libellé</label><input id="{{l.lid}}" class="inp" type="text" value="{{l.lib}}" onInput="{{l.setLib}}" aria-invalid="{{l.eLib}}" style="border-color: {{l.libBC}}; border-width: {{l.libBW}}"><sc-if value="{{l.eLib}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 17px; font-weight: 700; color: #B91C1C">Indiquez un libellé.</span></sc-if></div></sc-if>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="{{l.qid}}" class="lab">Quantité <span class="opt">(facultatif)</span></label><div style="display: flex; align-items: center; gap: 8px"><input id="{{l.qid}}" class="inp" type="text" inputmode="decimal" value="{{l.q}}" onInput="{{l.setQ}}"><span style="font-size: 19px; font-weight: 700; color: #3F4E45; min-width: 30px">{{l.unit}}</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="{{l.mid}}" class="lab">{{l.mLab}}</label><div style="display: flex; align-items: center; gap: 8px"><input id="{{l.mid}}" class="inp" type="text" inputmode="decimal" value="{{l.m}}" onInput="{{l.setM}}" aria-invalid="{{l.eM}}" style="border-color: {{l.mBC}}; border-width: {{l.mBW}}"><span style="font-size: 19px; font-weight: 700; color: #3F4E45; min-width: 30px">€</span></div><sc-if value="{{l.eM}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 17px; font-weight: 700; color: #B91C1C">Le montant ne peut pas être vide ou à 0.</span></sc-if></div>
+</div>
+<sc-if value="{{l.isInt}}" hint-placeholder-val="{{true}}"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px"><div style="display: flex; flex-direction: column; gap: 4px"><label for="{{l.tid}}" class="lab">Taxes <span class="opt">(facultatif)</span></label><div style="display: flex; align-items: center; gap: 8px"><input id="{{l.tid}}" class="inp" type="text" inputmode="decimal" value="{{l.tx}}" onInput="{{l.setTx}}"><span style="font-size: 19px; font-weight: 700; color: #3F4E45; min-width: 30px">€</span></div></div><div style="display: flex; flex-direction: column; gap: 4px; justify-content: center; background: #F1F4EF; border-radius: 12px; padding: 8px 16px"><span style="display: flex; align-items: baseline; gap: 12px"><span class="lab">Montant total</span><b style="font-size: 26px">{{l.mTot}}</b></span><span style="font-size: 15px; color: #3F4E45">= montant produit + taxes</span></div></div></sc-if>
+<sc-if value="{{l.isInt}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span class="lab" id="{{l.did}}">Destination</span><div role="radiogroup" aria-labelledby="{{l.did}}" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{l.dests}}" as="d" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{d.on}}" class="seg {{d.cls}}" onClick="{{d.pick}}">{{d.name}}</button></sc-for></div></div></sc-if>
+<sc-if value="{{l.showRep}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 10px; background: #F6F4EE; border-radius: 12px; padding: 12px 14px; border: {{l.repBorder}}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px"><span style="display: flex; flex-direction: column"><span class="lab">Usage par culture</span><span style="font-size: 15px; color: #3F4E45">{{l.repInfo}}</span></span>
+<div role="group" aria-label="Répartir en" style="display: flex; gap: 8px"><button type="button" class="seg {{l.mpCls}}" aria-pressed="{{l.mpOn}}" onClick="{{l.toPct}}">en %</button><button type="button" class="seg {{l.meCls}}" aria-pressed="{{l.meOn}}" onClick="{{l.toEur}}">en €</button></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><sc-for list="{{l.split}}" as="c" hint-placeholder-count="5"><div style="display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 4px 12px; border: 3px solid {{c.bc}}; border-radius: 12px; background: #FFFFFF; box-sizing: border-box">
+<button type="button" aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="font: inherit; font-size: 19px; font-weight: 700; color: #1C2B22; background: none; border: 0; padding: 0; display: flex; align-items: center; gap: 12px; cursor: pointer; flex: 1; text-align: left; min-height: 46px"><span style="flex: none; width: 28px; height: 28px; box-sizing: border-box; border: 3px solid #1C2B22; border-radius: 7px; background: {{c.boxbg}}; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg></span><span style="display: inline-block; width: 16px; height: 16px; border-radius: 4px; background: {{c.col}}"></span>{{c.name}}</button>
+<sc-if value="{{c.isOn}}" hint-placeholder-val="{{false}}"><span style="display: flex; align-items: center; gap: 6px"><input type="text" inputmode="decimal" aria-label="Part {{c.name}}" value="{{c.val}}" onInput="{{c.set}}" style="font: inherit; font-size: 19px; font-weight: 700; width: 110px; box-sizing: border-box; text-align: right; padding: 4px 10px; min-height: 42px; border: 2px solid #6A766E; border-radius: 10px"><span style="font-size: 18px; font-weight: 700; min-width: 20px">{{c.u}}</span></span><b style="min-width: 110px; text-align: right; font-size: 19px; font-variant-numeric: tabular-nums">{{c.amt}}</b></sc-if>
+</div></sc-for></div>
+<span style="font-size: 18px; font-weight: 700; color: {{l.resteCol}}">{{l.reste}}</span>
+</div>
+</sc-if>
+</section>
+</sc-if>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; background: #1F5130; color: #FFFFFF; border-radius: 14px; padding: 12px 20px"><span style="display: flex; flex-direction: column"><span style="font-size: 20px; font-weight: 700">Total des lignes : <b style="font-size: 28px; color: #FACC15">{{total}}</b></span><span style="font-size: 15px; color: #DCEFE0">= somme des montants des lignes</span></span><span style="font-size: 20px; font-weight: 700; padding: 6px 14px; border-radius: 10px; background: {{chkBg}}; color: {{chkFg}}">{{chkMsg}}</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap"><a class="cancel" href="Achats.dc.html">Annuler</a><button type="button" class="save" onClick="{{save}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg> {{saveLabel}}</button></div>
+</sc-if>
+<sc-if value="{{saved}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 0; text-align: center">
+<div style="width: 96px; height: 96px; border-radius: 50%; background: #DCFCE7; color: #15803D; display: flex; align-items: center; justify-content: center"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg></div>
+<h2 style="margin: 0; font-size: 40px">{{doneTitle}}</h2>
+<div style="background: #FFFFFF; border: 2px solid #D5D9D2; border-radius: 16px; padding: 14px 26px; font-size: 21px; display: flex; flex-direction: column; gap: 6px; text-align: left; min-width: 520px"><sc-for list="{{recap}}" as="r" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; gap: 30px"><span style="color: #4A5A50">{{r.k}}</span><b>{{r.v}}</b></div></sc-for></div>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; justify-content: center"><sc-if value="{{isNew}}" hint-placeholder-val="{{true}}"><button type="button" class="save" onClick="{{again}}">+ Saisir un autre achat</button></sc-if><a class="save" href="Achats.dc.html" style="background: #FFFFFF; color: #1C2B22; border: 3px solid #1C2B22; box-shadow: none">Voir les achats</a></div>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["nouveau","modifier"],"default":"modifier"},"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const edit = (props.mode ?? 'nouveau') === 'modifier';
+const L = (id, o) => Object.assign({ id, type: 'i', fam: 'engrais', prod: '', lib: '', q: '', m: '', tx: '', dest: 'stock', sel: null, mode: 'pct', vals: {}, pick: false, search: '', newOpen: false, newName: '', ask: false }, o);
+this.state = edit ? { act: 1, totF: '936,60', date: '2025-03-15', lib: '[TEST] Facture multiproduit', num: '', saved: false, nextId: 4, extra: {}, lines: [
+L(1, { fam: 'engrais', prod: 'Ammonitrate 33,5', q: '2000', m: '760', dest: 'stock' }),
+L(2, { fam: 'desh', prod: 'Chardex', q: '10', m: '141,60', dest: 'util', mode: 'eur', sel: { 1: true }, vals: { 1: '141,60' } }),
+L(3, { fam: 'engrais', prod: 'Ammonitrate 33,5', q: '', m: '35', dest: 'stock' })] }
+: { act: 1, totF: '', date: '2026-11-27', lib: '', num: '', saved: false, nextId: 2, extra: {}, lines: [L(1, {})] };
+}
+renderVals() {
+const edit = (this.props.mode ?? 'nouveau') === 'modifier';
+const st = this.state;
+const P = (x) => { const v = parseFloat(String(x || '').replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
+const e2 = (v) => v.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const TY = { i: ['Intrants', '#15803D'], t: ['Travaux', '#2563EB'], f: ['Frais généraux', '#CA8A04'] };
+const FAM = {
+i: [['engrais', 'Engrais', 'kg'], ['composts', 'Composts / fientes', 't'], ['semences', 'Semences', 'dose'], ['desh', 'Désherbants', 'l'], ['fongi', 'Fongicides', 'l'], ['insect', 'Insecticides', 'l'], ['antilim', 'Antilimaces', 'kg'], ['phytos', 'Autres phytos', 'l'], ['adjuv', 'Adjuvants', 'l'], ['regul', 'Régulateurs', 'l'], ['glypho', 'Glyphosate', 'l'], ['oligos', 'Oligos', 'kg'], ['cao', 'CaO-MgO / analyse terre', 't'], ['divrep', 'Divers à répartir', ''], ['divi', 'Divers', ''], ['assgrele', 'Assurance grêle', '']],
+t: [['sol', 'Travail du sol', 'ha'], ['autres', 'Autres travaux', 'ha'], ['travrep', 'Travaux divers à répartir', ''], ['tsa', 'Bonus TSA', ''], ['gasoil', 'Clause gasoil', ''], ['recolte', 'Récolte', 'ha']],
+f: [['msa', 'MSA', ''], ['bail', 'Fermages / baux', ''], ['assur', 'Assurances', ''], ['tel', 'Téléphone / internet', ''], ['centre', 'Centre comptable', ''], ['taxes', 'Taxes / AFR', ''], ['impots', 'Impôts', ''], ['divc', 'Divers', '']] };
+const CAT = { engrais: ['Ammonitrate 33,5', 'KCl (chlorure de potassium)', 'NP 14.36.0 + 5 MgO', 'Sulfonitrate 26/37', 'TSP', 'Urée 46'], composts: ['Compost', 'Fientes de poules'], semences: ['Blé Luxéo', 'Blé Unik', 'Colza Avenger', 'Colza SF 241', 'Maïs Nataleo', 'Orge KWS Faro', 'Prosol Nutrisol'], desh: ['Abak', 'Aurios', 'Avadex 480', 'Axial Pratic', 'Célio', 'Chardex', 'Daiko', 'Darby (2,4-D)', 'Florasustar', 'Fuga Delta', 'Izard', 'Mavrick Smart', 'Merlin Flex', 'Minarix', 'Mozzar', 'Pixxaro EC', 'Proclus', 'Quick 5 %', 'Rapsan TDI', 'Select', 'Tablo 700', 'Tomigan', 'U 600 Pro', 'Voltage SC'], fongi: ['Fixa Cuivre', 'Kojami', 'Metcostar', 'Metko Gold 90', 'Pack Aquino + Aptrell', 'Pack Kardix + Quibilium', 'Pack Paveq + Turret', 'Pack Tréso + Pecari', 'Sesto', 'Stockholm'], insect: ['Ducat', 'Ercole', 'Lambdastar', 'Mandarin Gold', 'Voliam'], antilim: ['Ironmax Pro', 'Techno Intens'], phytos: ['Horalid', 'Propyzaflash'], adjuv: ['Gondor', 'Huile Mix-In', 'Neutral Optima', 'Slider', 'Sticman'], regul: ['C5 Flex', 'Orfèvre'], glypho: ['Agave'], oligos: ['Boravi WG', 'Oleopro MBO'], cao: ['CAP 95'] };
+const CU = [['Blé', '#C2410C', 21.58], ["Orge d'hiver", '#2563EB', 15.67], ['Colza', '#CA8A04', 14.87], ['Maïs', '#A21CAF', 6.68], ['Jachère', '#6B7280', 5.18]];
+const upd = (id, o) => this.setState({ lines: st.lines.map(l => l.id === id ? Object.assign({}, l, o) : l) });
+const RED = '#B91C1C', OK = '#6A766E';
+const frD = (iso) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || '—'); };
+const nz = (x) => { const v = P(x); return v !== null && v !== 0; };
+let nErr = 0;
+const lines = st.lines.map((l, idx) => {
+const fl = FAM[l.type], fd = fl.find(f => f[0] === l.fam) || fl[0];
+const cat = l.type === 'i' && CAT[fd[0]] ? CAT[fd[0]].concat(st.extra[fd[0]] || []).sort() : null;
+const m0 = P(l.m), txv = l.type === 'i' ? (P(l.tx) || 0) : 0;
+const m = m0 === null ? null : Math.round((m0 + txv) * 100) / 100;
+const showRep = l.type !== 'i' || l.dest === 'util';
+const S = CU.map(c => (l.type === 'f' ? c[2] : (c[0] === 'Jachère' ? 0 : c[2])));
+const sel = l.sel || CU.reduce((o, c, i) => { if (S[i] > 0) o[i] = true; return o; }, {});
+const on = CU.map((c, i) => i).filter(i => sel[i]);
+const tS = on.reduce((a, i) => a + CU[i][2], 0);
+const defPct = {}; let acc = 0;
+on.forEach((i, j) => { const v = j === on.length - 1 ? 100 - acc : Math.round(100 * CU[i][2] / tS); defPct[i] = v; acc += v; });
+const fr = (v, d) => isFinite(v) ? v.toLocaleString('fr-FR', { maximumFractionDigits: d }) : '';
+const valOf = (i) => l.vals[i] !== undefined ? l.vals[i] : (l.mode === 'pct' ? String(defPct[i]) : fr((m || 0) * defPct[i] / 100, 2));
+const amtOf = (i) => l.mode === 'pct' ? (m || 0) * (P(valOf(i)) || 0) / 100 : (P(valOf(i)) || 0);
+const sumA = on.reduce((a, i) => a + amtOf(i), 0), sumP = on.reduce((a, i) => a + (P(valOf(i)) || 0), 0);
+const okSum = on.length > 0 && (l.mode === 'pct' ? Math.abs(sumP - 100) < 0.01 : (m !== null && Math.abs(sumA - m) < 0.005));
+const reste = m !== null ? m - sumA : 0;
+const q = l.search.trim().toLowerCase();
+const tr = !!st.tried;
+const eProd = tr && !!(l.type === 'i' && CAT[fd[0]]) && !l.prod, eLib = tr && !(l.type === 'i' && CAT[fd[0]]) && !String(l.lib || '').trim(), eM = tr && !nz(l.m), eRep = tr && showRep && m !== null && !okSum;
+nErr += [eProd, eLib, eM, eRep].filter(Boolean).length;
+const shown = cat ? cat.filter(p => !q || p.toLowerCase().indexOf(q) >= 0) : [];
+const act = st.lines.some(x => x.id === st.act) ? st.act : st.lines[0].id;
+return { titre: 'Ligne ' + (idx + 1), col: TY[l.type][1], show: l.id === act, open: () => this.setState({ act: l.id }), tabBorder: l.id === act ? '3px solid #1C2B22' : '2px solid #C9CEC6', tabBg: l.id === act ? '#FFFFFF' : '#E8EBE5', tabTop: l.id === act ? '3px' : '0', tabFg: '#1C2B22',
+tabSub: (l.prod || l.lib || TY[l.type][0]) + (m !== null ? ' · ' + e2(m) + ' €' : ''), hasErr: eProd || eLib || eM || eRep,
+canDel: st.lines.length > 1 && !l.ask, asking: !!l.ask, askDel: () => upd(l.id, { ask: true }), cancelDel: () => upd(l.id, { ask: false }),
+del: () => { const rest = st.lines.filter(x => x.id !== l.id); this.setState({ lines: rest, act: rest[0].id }); },
+types: Object.keys(TY).map(k => ({ name: TY[k][0], on: k === l.type, cls: k === l.type ? 'on' : '', pick: () => upd(l.id, { type: k, fam: FAM[k][0][0], prod: '', pick: false, sel: null, vals: {} }) })),
+fid: 'fam' + l.id, pid: 'prod' + l.id, sid: 'sch' + l.id, nid: 'new' + l.id, lid: 'lib' + l.id, qid: 'q' + l.id, mid: 'm' + l.id, did: 'dest' + l.id,
+fam: fd[0], famName: fd[1], fams: fl.map(f => ({ k: f[0], name: f[1] })), setFam: (e) => upd(l.id, { fam: e.target.value, prod: '', pick: false, search: '' }),
+hasCat: !!cat, noCat: !cat, lib: l.lib, setLib: (e) => upd(l.id, { lib: e.target.value }),
+pick: l.pick, togglePick: () => upd(l.id, { pick: !l.pick, newOpen: false }), prodTxt: l.prod || 'Choisir un produit', prodCol: l.prod ? '#1C2B22' : '#6A766E',
+search: l.search, setSearch: (e) => upd(l.id, { search: e.target.value }), noRes: !!cat && !shown.length,
+prods: shown.map(p => ({ name: p, on: p === l.prod, bg: p === l.prod ? '#E3EFE5' : '#FFFFFF', fw: p === l.prod ? '700' : '400', pick: () => upd(l.id, { prod: p, pick: false, search: '' }) })),
+newOpen: l.newOpen, newClosed: !l.newOpen, openNew: () => upd(l.id, { newOpen: true, newName: l.search }), newName: l.newName, setNewName: (e) => upd(l.id, { newName: e.target.value }),
+createNew: () => { const nm = l.newName.trim(); if (!nm) return; this.setState({ extra: Object.assign({}, st.extra, { [fd[0]]: (st.extra[fd[0]] || []).concat([nm]) }), lines: st.lines.map(x => x.id === l.id ? Object.assign({}, x, { prod: nm, pick: false, newOpen: false, newName: '', search: '' }) : x) }); },
+unit: fd[2] || '—', q: l.q, setQ: (e) => upd(l.id, { q: e.target.value }), m: l.m, setM: (e) => upd(l.id, { m: e.target.value }), mLab: l.type === 'i' ? 'Montant produit' : 'Montant', tid: 'tx' + l.id, tx: l.tx || '', setTx: (e) => upd(l.id, { tx: e.target.value }), mTot: m !== null ? e2(m) + ' €' : '—',
+isInt: l.type === 'i', dests: [['stock', 'Mis en stock'], ['util', 'Usage immédiat']].map(d => ({ name: d[1], on: l.dest === d[0], cls: l.dest === d[0] ? 'on' : '', pick: () => upd(l.id, { dest: d[0] }) })),
+showRep, repInfo: l.type === 'f' ? '% proposés au prorata des surfaces, jachère comprise' : '% proposés au prorata des surfaces, hors jachère',
+mpCls: l.mode === 'pct' ? 'on' : '', mpOn: l.mode === 'pct', meCls: l.mode === 'eur' ? 'on' : '', meOn: l.mode === 'eur', toPct: () => upd(l.id, { mode: 'pct', vals: {} }), toEur: () => upd(l.id, { mode: 'eur', vals: {} }),
+split: CU.map((c, i) => { const isOn = !!sel[i]; return { name: c[0], col: c[1], isOn, on: isOn, bc: isOn ? c[1] : '#C9CEC6', boxbg: isOn ? '#1C2B22' : '#FFFFFF', val: isOn ? valOf(i) : '', u: l.mode === 'pct' ? '%' : '€', amt: isOn ? e2(amtOf(i)) + ' €' : '',
+set: (e) => upd(l.id, { vals: Object.assign({}, l.vals, { [i]: e.target.value }) }), pick: () => upd(l.id, { sel: Object.assign({}, sel, { [i]: !sel[i] }), vals: {} }) }; }),
+reste: okSum ? '✓ Tout est réparti' : (!on.length ? 'Cochez au moins une culture' : (l.mode === 'pct' ? 'Total : ' + fr(sumP, 1) + ' % au lieu de 100 %' : 'Reste à répartir : ' + e2(reste) + ' €')), resteCol: okSum ? '#15803D' : '#A3231B',
+eProd, eLib, eM, prodBC: eProd ? RED : OK, prodBW: eProd ? '3px' : '2px', libBC: eLib ? RED : OK, libBW: eLib ? '3px' : '2px', mBC: eM ? RED : OK, mBW: eM ? '3px' : '2px', repBorder: eRep ? '3px solid ' + RED : '0' };
+});
+const tot = st.lines.reduce((a, l) => a + (P(l.m) || 0) + (l.type === 'i' ? (P(l.tx) || 0) : 0), 0);
+const hd = !String(st.date || '').trim(), hl = !String(st.lib || '').trim(), tf = P(st.totF), ht = !tf, hdiff = !ht && Math.abs(tf - tot) >= 0.005;
+const rawErr = () => { const t = this.state.tried; this.state.tried = true; const r = this.renderVals(); this.state.tried = t; return r.__n; };
+const tr0 = !!st.tried;
+const H = { date: tr0 && hd, lib: tr0 && hl, dateC: tr0 && hd ? RED : OK, libC: tr0 && hl ? RED : OK, dateW: tr0 && hd ? '3px' : '2px', libW: tr0 && hl ? '3px' : '2px', dateM: 'Indiquez la date.', libM: 'Indiquez le fournisseur ou un libellé.', tot: tr0 && ht, totC: tr0 && (ht || hdiff) ? RED : OK, totW: tr0 && (ht || hdiff) ? '3px' : '2px' };
+const nAll = nErr + (tr0 ? (hd ? 1 : 0) + (hl ? 1 : 0) + (ht || hdiff ? 1 : 0) : 0);
+const L0 = (id) => ({ id, type: 'i', fam: 'engrais', prod: '', lib: '', q: '', m: '', tx: '', dest: 'stock', sel: null, mode: 'pct', vals: {}, pick: false, search: '', newOpen: false, newName: '', ask: false });
+return { anyOpen: st.lines.some(l => l.pick), closeAll: () => this.setState({ lines: st.lines.map(l => Object.assign({}, l, { pick: false, newOpen: false })) }), titre: edit ? "Modifier l'achat" : 'Nouvel achat', isNew: !edit, saveLabel: edit ? 'Enregistrer les modifications' : "Enregistrer l'achat", doneTitle: edit ? 'Achat modifié' : 'Achat enregistré',
+date: st.date, setDate: (e) => this.setState({ date: e.target.value }), lib: st.lib, setLib: (e) => this.setState({ lib: e.target.value }), num: st.num, setNum: (e) => this.setState({ num: e.target.value }),
+lines, addLine: () => this.setState({ lines: st.lines.concat([L0(st.nextId)]), nextId: st.nextId + 1, act: st.nextId }), total: e2(tot) + ' €',
+totF: st.totF, setTotF: (e) => this.setState({ totF: e.target.value }),
+chkMsg: ht ? 'Total de la facture à indiquer' : (hdiff ? '✗ Écart avec la facture : ' + e2(tot - tf) + ' €' : '✓ Égal au total de la facture'), chkBg: ht ? '#FFFFFF' : (hdiff ? '#FDE2E2' : '#DCFCE7'), chkFg: ht ? '#1C2B22' : (hdiff ? '#7F1D1D' : '#14532D'),
+__n: nAll, h: H,
+editing: !st.saved, saved: st.saved, save: () => { const n = rawErr(); if (n) this.setState({ tried: true }); else this.setState({ saved: true, tried: false }); },
+showErr: tr0 && nAll > 0, errMsg: nAll + (nAll > 1 ? ' erreurs' : ' erreur') + ' : corrigez les cases en rouge' + (hdiff ? ' (le total des lignes ne correspond pas à la facture)' : '') + '. Les lignes en erreur ont un point rouge.',
+again: () => this.setState({ saved: false, tried: false, date: '2026-11-27', lib: '', num: '', totF: '', lines: [L0(st.nextId)], nextId: st.nextId + 1, act: st.nextId }),
+recap: [{ k: 'Date', v: frD(st.date) }, { k: 'Facture', v: st.lib || '—' }, { k: 'Lignes', v: String(st.lines.length) }, { k: 'Total', v: e2(tot) + ' €' }] };
+}
+}
+</script>
+</body>
+</html>
