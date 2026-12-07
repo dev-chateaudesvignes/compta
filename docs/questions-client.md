@@ -23,8 +23,9 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
     _Import : famille « Hors culture », jamais répartie, hors résultat. Le matériel (investissements) relève de la compta officielle (immobilisations)._
 
 16. **Cultures vendues sans bons de livraison** (04/12/2026, reprend le n° 6)
-    Deux cultures n'ont aucun bon alors que la récolte a été vendue :
+    Trois cultures n'ont aucun bon alors que la récolte a été vendue :
     - **maïs 2025** : 45,763 t vendues, aucun bon dans « BL 2025 » ;
+    - **maïs 2019** (ajouté le 07/12/2026, import 18/19) : 0,96 ha, 479,94 € encaissés d'après le FARM 18-19, ni bon ni contrat ;
     - **orge d'hiver 2022** : 112,88 t vendues et livrées d'après le FARM, mais la section orge de « BL 2022 » contient les bons de 2023 (mêmes numéros, juin 2023).
     Conséquence : tonnage livré à 0, pas de rendement, prix unitaire calculé sur la quantité vendue, et le total livré de la campagne est faux.
     Les bons existent-ils ailleurs (papier, extranet de la coopérative) ? Sinon : saisir une livraison globale par culture, marquée [ECARTS], égale à la quantité vendue (ou au volume du FARM), pour avoir un tonnage et un rendement ?

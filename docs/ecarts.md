@@ -1,7 +1,7 @@
 <!-- Version : 04/12/2026 12:40 (préparé dans le projet compta_airtable_2 ; remplacer le fichier entier, ne pas fusionner) -->
 # Écarts entre la base et les fichiers de synthèse (FARM) — et anomalies des données
 
-_Liste tenue à chaque import de campagne. « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
+_Liste tenue à chaque import de campagne (MAJ 07/12/2026 : 18/19). « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
 
 **Question en cours (client)** : faut-il combler les écarts par des lignes fictives marquées **[ECARTS]** pour que la base retombe exactement sur chaque FARM, culture par culture ? Aujourd'hui, seules les ventes de grain sont recalées (lignes « AJUSTEMENT IMPORT »). Si oui : les lignes AJUSTEMENT IMPORT deviennent des lignes [ECARTS], et on en ajoute pour les autres écarts ci-dessous ; si non : les écarts restent documentés ici.
 
@@ -61,6 +61,8 @@ Résultat par culture 22/23 (base / FARM) : blé 7 756,81 / 7 678,42 ; orge H 35
 
 ### 19/20 (résultat base 13 890,09 / FARM 13 923,27, −33,18)
 
+**MAJ 07/12/2026 (import 18/19)** : le Bonus TSA `1920-114` est rattaché à 18/19. Résultat base 19/20 = **15 639,12** (FARM 13 923,27, +1 715,85 : le FARM 19-20 recompte le bonus 18/19) ; la ligne Bonus TSA ci-dessous et la ligne « Bonus TSA hors culture » du résultat par culture ne valent plus pour 19/20.
+
 | Poste | Import | FARM 19-20 | Écart | Explication |
 |---|---|---|---|---|
 | Bonus TSA | 1 749,03 | 1 715,85 (Total) / 1 749,04 (cultures) | +33,18 | On suit la facture. Seul écart de résultat. |
@@ -86,6 +88,20 @@ Résultat par culture 19/20 (base) : blé 9 407,13 ; orge H 4 369,95 ; colza 2 9
 Hors écart : le FARM met 5 400 € de « Récolte » dans la colonne DIVERS, hors total : ignoré.
 
 Résultat par culture 20/21 (base) : blé 8 820,99 ; orge H 14 985,30 ; colza 4 452,82 ; jachère −123,41 ; Bonus TSA hors culture −2 902,35.
+
+### 18/19 (résultat base 13 455,59 / FARM 13 396,53, +59,06)
+
+| Poste | Import | FARM 18-19 | Écart | Explication |
+|---|---|---|---|---|
+| Metcostar 90 (colza) | 222,07 (74,03 en stock) | 296,10 | −74,03 | Le FARM compte toute la facture alors que 2,5 l restent en stock (consommés en 19/20). |
+| Divers à répartir jachère | 0 | 73,05 | −73,05 | Le FARM répartit les divers sur la jachère dans ses colonnes, mais pas dans sa colonne Total (31 612 €). |
+| Total intrants | 31 537,97 | 31 612,00 (Total) | −74,03 | = Metcostar. |
+| Frais généraux | 19 396,48 | 19 381,49 | +14,99 | Le FARM s'arrête avant la dernière ligne « crédit agricole » (12/2019). |
+| Ajustements ventes | blé +122,20 ; orge −154,07 ; colza −211,27 ; maïs +479,94 | | | Encaissé FARM − contrats (Prix Moyens Réalisés récolte 2019). Maïs : aucun contrat ni bon (question n° 16). |
+| Bonus TSA 19/20 | 0 (rattaché à 18/19) | 1 715,85 | +1 715,85 sur le résultat 19/20 | Le FARM 19-20 recompte le bonus 18/19. |
+| PRIMES | −29,85 (blé) | −29,85 | 0 | Ligne négative du FARM, nature inconnue : reprise en vente. |
+
+Résultat par culture 18/19 (base) : blé 8 129,59 ; orge H 1 962,25 ; colza 5 865,29 ; maïs −234,16 ; jachère −518,35 ; Bonus TSA hors culture −1 749,03.
 
 **Familles (04/12)** : Boravi WG passé en insecticides et Mandarin Gold en désherbants, dans toutes les campagnes. La ventilation désherbants / insecticides des écarts par famille ci-dessus (ex. colza 21/22) peut donc différer ; les totaux ne changent pas.
 

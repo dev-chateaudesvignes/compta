@@ -9,6 +9,28 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 07/12/2026 — Ristournes 18/19 : date corrigée une seule fois, lot corrigé dans le repo
+- **Décision** : les ristournes engrais et phytos 18/19 (`1819-160`, `1819-161`) sont datées du **31/12/2019** (fichier : 31/12/2020, fausse d'un an). La 1re version du lot les datait du 31/12/2018 : la date avait été corrigée à la main dans `config_1819.py`, puis la règle `BAD_DATES` l'a recorrigée. Corrigé dans `config_1819.py` (on y met la date du fichier, `BAD_DATES` la corrige une fois) et **directement dans `lot_1819.json`** (date et note de ces 2 lignes ; original gardé dans `lot_1819.orig.json`), sans attendre `import_1819_v2.zip`.
+- **Par** : Nardis (correction et application demandées le 07/12)
+- **Pourquoi** : la v2 corrigée existe à la source mais n'a pas été transmise ; seules ces 2 lignes changent, montants et contrôles identiques.
+- **Impact** : Achats `1819-160`, `1819-161` ; `scripts/import/config_1819.py`. Exception à la règle « on ne corrige pas un lot dans le repo » (CLAUDE.md §4), pour cette fois. À la réception de la v2 : vérifier qu'elle donne les mêmes valeurs.
+
+### 07/12/2026 — Import 18/19
+- **Lot** `lot_1819.json` (préparé avec `prep_commun.py` + `config_1819.py`, corrigé pour les ristournes, voir l'entrée ci-dessus), appliqué sur la base de travail **après** `lot_1920`. Rapport : `docs/import/2018-2019.md`.
+- **Bonus TSA compté une seule fois, dans la campagne qu'il concerne.** La facture « SARL TSA complément (ref 18/19) » (1 749,03 €, 29/07/2019) est rangée dans Factures 19-20, et les FARM 18-19 et 19-20 la comptent tous les deux. Elle est rattachée à **18/19** : la ligne `1920-114` change de campagne, sa clé et sa date restent les mêmes. Règle générale : un complément ou une facture qui se rapporte explicitement à une autre campagne est rattaché à cette campagne. Les Bonus TSA des autres campagnes ne sont comptés qu'une fois (vérifié de 19/20 à 23/24).
+- **Assurance grêle 18/19** (1 255,85 €, absente de Factures 18-19) : ligne créée d'après le FARM 18-19, avec sa répartition par culture (blé 351,84 ; orge 138,26 ; colza 751,99 ; maïs 13,76).
+- **Ristournes** (engrais −62,18 ; phytos −90,44 ; semences −23,58 €), sans répartition dans le fichier : réparties au prorata des surfaces hors jachère. Le FARM les répartit lui aussi.
+- **Petits investissements** (Jardival 359,25 €, colonne « Invests ») : en divers frais généraux, comme le FARM 18-19 (même traitement qu'en 20/21 ; question n° 18).
+- **Colonne HC** (Sabre, Praixone M, Nettoyant, Garlon Star, Ardeur, 15/15/15, part de Chardol ; motoculture, Point P, batterie : 1 103,21 €) : hors culture comme le FARM.
+- Charges : la ligne « crédit agricole intérêts PS » (−115,22 €), doublon de la ligne « intérêts parts sociales » du même jour, est ignorée.
+- **Reports sans produit** : Nemo, Diode et Ogive restent sans produit au catalogue (désherbants), comme leurs reports 19/20 et 20/21.
+- **Dates corrigées** (fausses d'un an) : achats de 11/2019 et 12/2019 → 2018 ; broyage Vésignié 20/11/2019 → 2018 ; moisson maïs 21/11/2020 → 2019 ; frais généraux de 08 à 12/2020 → 2019 ; groupama 23/11/2019 et crédit agricole 24/12/2019 → 2018 ; ristournes engrais et phytos 31/12/2020 → 2019.
+- **Maïs** : ni BL ni contrat. Vente = encaissé du FARM (479,94 €), en ajustement (question n° 16).
+- **Résultat 18/19 = 13 455,59 €** (FARM 13 396,53 € ; écart +59,06 € = Metcostar +74,03, frais généraux −14,99, arrondis). Stock au 30/06/19 = 3 355,66 € = ouverture 19/20, produit par produit (27 produits). **19/20 après déplacement** : Bonus TSA 0 ; résultat **15 639,12 €** (FARM 19-20 13 923,27 €, qui compte aussi ce bonus).
+- **Par** : projet « compta_airtable_2 » (préparation), application demandée par Nardis le 07/12.
+- **Impact** : toutes les tables de la campagne 2018 / 2019 ; Achats `1920-114` (campagne) ; résultat 19/20 ; `scripts/import/config_1819.py`.
+- **Remplace** le point « Bonus TSA 19/20 » de « Import 19/20 » (04/12/2026).
+
 ### 04/12/2026 — Priaxor 20/21 et Mandarin Pro
 - **Décision** : (1) la ligne de report Priaxor 20/21 (`2021-023`, « Pack Priaxor + Relmer 1,9 l ») reçoit la quantité 1,9 l, corrigée directement dans la base (un enregistrement, journal `logs/priaxor_2021-023_20261204.json`) et dans `config_2021.py` pour les prochaines générations. (2) **Mandarin Pro reste en insecticides** (Factures le note « insecticide », le FARM le range en insecticides) ; à vérifier avec l'urée dans une seule question au client (n° 19).
 - **Par** : Nardis
@@ -33,6 +55,8 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Résultat 19/20 = 13 890,09 €** (FARM 13 923,27 € ; écart −33,18 € = Bonus TSA facture − FARM). Stock au 30/06/20 = 3 054,68 € = ouverture 20/21 (en €, produit par produit ; Priaxor sans quantité à l'ouverture 20/21, voir le rapport).
 - **Par** : projet « compta_airtable_2 » (préparation), application demandée par Nardis le 04/12.
 - **Impact** : toutes les tables de la campagne 2019 / 2020 ; `scripts/import/prep_commun.py`, `config_1920.py`, `config_2223.py`.
+
+→ point « Bonus TSA 19/20 » (et résultat 19/20) remplacé le 07/12/2026 (voir « Import 18/19 ») : la facture `1920-114` est rattachée à 18/19 ; résultat 19/20 = 15 639,12 €.
 
 ### 04/12/2026 — Configs d'import versionnées
 - **Décision** : configs d'import (`config_AANN.py`) versionnées dans `scripts/import/`, avec `prep_commun.py` ; sources et lots dans `data/import/` (hors git). Chemins des configs relatifs à `IMPORT_DIR` (variable d'environnement, défaut `data/import`) : `sources/AANN/` (fichiers), `sources/AANN/csv/` (conversions), `lots/` (lots produits). Lancement depuis la racine du repo : `python3 scripts/import/prep_commun.py config_AANN`. Les archives `*.zip` ne sont pas versionnées.

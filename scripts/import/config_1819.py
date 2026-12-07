@@ -110,10 +110,8 @@ TFAM = [('Vésignié Denis', 'Travaux divers à répartir'), ('SARL TSA travaux 
 NOTES[159] = ('Colonne « Invests » du fichier : petit investissement, réparti en divers frais généraux '
               'comme le FARM 18-19 (ligne « Petits investissements » des charges fixes).')
 _RIST = 'Ristourne de la coopérative sans répartition dans le fichier : à répartir (le FARM 18-19 la répartit sur les cultures, ligne « Divers/Ristournes »).'
-ACHATS_EXTRA = [dict(lib='ristourne engrais', typ='Intrants', fam='Divers à répartir', montant=-62.18, date='2019-12-31', a_rep=-62.18,
-                     note=_RIST + ' Date du fichier 31/12/2020, corrigée d’un an.'),
-                dict(lib='ristourne phytos', typ='Intrants', fam='Divers à répartir', montant=-90.44, date='2019-12-31', a_rep=-90.44,
-                     note=_RIST + ' Date du fichier 31/12/2020, corrigée d’un an.'),
+ACHATS_EXTRA = [dict(lib='ristourne engrais', typ='Intrants', fam='Divers à répartir', montant=-62.18, date='2020-12-31', a_rep=-62.18, note=_RIST),  # date du fichier : BAD_DATES la corrige en 2019-12-31
+                dict(lib='ristourne phytos', typ='Intrants', fam='Divers à répartir', montant=-90.44, date='2020-12-31', a_rep=-90.44, note=_RIST),  # date du fichier : BAD_DATES la corrige en 2019-12-31
                 dict(lib='ristourne semences', typ='Intrants', fam='Divers à répartir', montant=-23.58, date=None, a_rep=-23.58, note=_RIST),
                 dict(lib='Assurance grêle', typ='Intrants', fam='Assurance grêle', montant=1255.85, date=None,
                      parts={'Blé': 351.84, "Orge d'hiver": 138.26, 'Colza': 751.99, 'Maïs': 13.76},
