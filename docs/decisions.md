@@ -9,6 +9,47 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 07/12/2026 — Import 15/16
+- **Lot** `lot_1516.json` (préparé avec `prep_commun.py`, inchangé, + `config_1516.py`, livraison `import_1516.zip`), appliqué tel quel sur la base de travail après `lot_1617`. Rapport : `docs/import/2015-2016.md`. `config_1516.py` ajouté dans `scripts/import/` (chemins relatifs).
+- **Aucune date** dans les trois onglets de Factures 15-16 : 165 achats sur 184 importés sans date (règle « Pas de fausse date ») ; seuls les reports sont datés (01/07/2015).
+- **Orge de printemps** (Pommier, 6,58 ha) : culture de la campagne. Aucun contrat dans Prix Moyens : vente = encaissé du FARM (3 162,04 €), en ajustement. Blé : 20,427 t sans contrat (ajustement +2 398,23 €).
+- **« SARL TSA complément (ref 2015/2016) »** (96,73 €, sans répartition) : Bonus TSA de la campagne, hors culture (règle du 04/12). Le **FARM 15-16 ne le compte pas**, d'où l'écart de −96,73 € sur le résultat.
+- **Vesce de printemps, avoine (GAEC Maye), Epso Top, Pyros, remboursement de taxe CVO** : famille « Divers », comme le FARM.
+- **Compost** (157 t, 2 041 € + transport 471 €) : famille « Composts / fientes », à répartir (le FARM le compte en divers à répartir).
+- **Colonne HC** des intrants (Abak, Absolu, Axéo, Primus achetés puis rendus ; cyanamide ; sel) : hors culture, comme le FARM ; les paires achat / avoir s'annulent.
+- **Frais généraux** : colonne « Invests » (compresseur, tronçonneuse, remorque, Karcher : 687,24 €) et colonne HC (notaire, Juriconseils, location de camion : 2 881,27 €) hors culture, comme le FARM (question n° 18). Fermages en une seule ligne (11 934,01 €).
+- **Quantités** : C5 Flex en stock au 30/06/16 reprise du report 16/17 (13 l) ; Madit 2 l (libellé « 3 l »), comme le report 16/17.
+- **Résultat 15/16 = −2 135,05 €** (FARM −2 038,32 € ; écart −96,73 € = complément TSA) ; CA 80 237,33 ; intrants 42 153,33 ; prestations 20 217,11 ; frais généraux 19 905,21 ; tonnage 327,827 t (26 bons sur 26 rattachés). Stock d'ouverture 1 989,33 € (pris tel quel) ; stock au 30/06/16 = 3 000,23 € = ouverture 16/17 produit par produit, sans écart.
+- **Par** : projet « compta_airtable_2 » (préparation), application demandée par Nardis le 07/12.
+- **Impact** : toutes les tables de la campagne 2015 / 2016 ; `scripts/import/config_1516.py`.
+
+### 07/12/2026 — Pas de fausse date
+- **Décision** : un achat ou une vente **sans date dans les sources reste sans date** ; on n'en invente pas. Le rattachement à la campagne passe par les liens Campagne et Synthèse, pas par la date. Les nouvelles saisies dans l'app ont toujours une date (date du jour par défaut). Les dates conventionnelles déjà en place restent : reports au 01/07, aides PAC / paille / grêle sans date au 30/06 (décision du 04/12, question n° 4).
+- **Par** : Nardis (proposée avec la livraison 16/17)
+- **Pourquoi** : « pas grave si y'a pas de date, y'a au moins la campagne, mais on va pas en inventer ».
+- **Impact** : imports (16/17 : 79 achats et la vente d'orge sans date ; 17/18 : travaux, grêle, baux). **App (phases B/C)** : le schéma Zod de lecture et la validation serveur acceptent une date vide pour l'historique ; les listes affichent « sans date » ; tout calcul par mois (trésorerie…) indique le montant sans date de la campagne au lieu de l'ignorer.
+
+### 07/12/2026 — Bons de colza 2018 rattachés à Combe Martin
+- **Décision** : les 5 bons de colza 2018 (`1041356970`, `1041357000`, `1041357020`, `1041357050`, `1041357080`) sont rattachés à l'assolement `Combe Martin-2018-Colza`. Leurs lieux (« Dynastie/Montants », « Manzzana/80+0,4 Puisot »…) sont recopiés mot pour mot des bons de colza 2017 ; Surfaces 2018 met le colza sur Combe Martin. Observations complétées (« rattaché à Combe Martin : lieu recopié… »). Question client n° 21 retirée.
+- **Par** : Nardis
+- **Pourquoi** : copier-coller évident dans le fichier BL 2018 (constat de la préparation 16/17).
+- **Impact** : Livraisons (5 mises à jour, `data/import/corr_colza2018.json`, journal `logs/import_corr_colza2018_20261207-142609.json`) ; rendement de Combe Martin 2018. Totaux inchangés.
+- **Remplace** le point « Bons de colza 2018 » de « Import 17/18 ».
+
+### 07/12/2026 — Import 16/17
+- **Lot** `lot_1617.json` (préparé avec `prep_commun.py`, inchangé, + `config_1617.py`, livraison `import_1617.zip` 14h20), appliqué tel quel sur la base de travail après `lot_1718`. Rapport : `docs/import/2016-2017.md`. `config_1617.py` ajouté dans `scripts/import/` (chemins relatifs).
+- **Pas de dates** dans les onglets Intrants et Travaux de Factures 16-17 : 79 achats sur 160 importés **sans date** (règle « Pas de fausse date ») ; reports au 01/07/2016 ; frais généraux datés. Vente d'orge (une seule ligne « moisson », 164,454 t à 135 €/t) sans date.
+- **« SARL TSA complément (ref 2016/2017) »** (2 561,70 €) : **Bonus TSA de la campagne**, hors culture (règle du 04/12). Le FARM 16-17 le met dans les travaux divers à répartir : même total, répartition par culture différente.
+- **Avoirs de retour de produits** (Input −15 l, Prosaro −10 l, Ardeur −3, Abak −1 pack, Pictor Pro −2,5 kg, DAP −620 kg) : lignes négatives, déduites du stock ou de la culture comme dans le fichier.
+- **Remboursement de taxe CVO** (−132,30 €, famille « Divers ») : déduit des intrants (blé, orge) comme dans le fichier.
+- **Reports sans produit** : Pyrimex, Nemo, Diode, Ogive, Ardeur ; semences de jachère et de prairie : sans produit au catalogue.
+- **Colonne « Invests »** (Jardival Motoculture 2 999,17 €) et **colonne HC** (Éditions France Agricole 42,86 €) : hors culture, exclus comme le FARM (question n° 18).
+- **Champs** : Surfaces 2017 donne les mêmes champs et surfaces qu'en 17/18 (autre assolement) ; champs et parcelles repris de 17/18.
+- **Dates corrigées** : frais généraux de 10 à 12/2018 → 2017.
+- **Résultat 16/17 = 24 927,61 €** (FARM 24 927,60, arrondi) ; CA 100 235,80 ; intrants 32 965,37 ; prestations 20 656,62 + Bonus TSA 2 561,70 ; frais généraux 19 124,50 ; tonnage 433,108 t. Stock d'ouverture 3 000,23 € (pris tel quel) ; stock au 30/06/17 = 2 731,56 € = ouverture 17/18 produit par produit (Chardol 600 : 3 l contre 1,5 l, même valeur). Kalenkoa `1617-052` : reste à répartir −0,01 € (arrondi du fichier).
+- **Par** : projet « compta_airtable_2 » (préparation), application demandée par Nardis le 07/12.
+- **Impact** : toutes les tables de la campagne 2016 / 2017 ; `scripts/import/config_1617.py`.
+
 ### 07/12/2026 — Import 17/18
 - **Lot** `lot_1718.json` (préparé avec `prep_commun.py` + `config_1718.py`, livraison `import_1718.zip`), appliqué tel quel sur la base de travail après `lot_1819`. Rapport : `docs/import/2017-2018.md`. `prep_commun.py` reçoit 2 options rétrocompatibles : `COL_INTRANTS['nd']` (+ `nd_note`), colonne « N.D. » traitée comme « à répartir » ; `BL_BAD_DATES` (`{date du fichier: date corrigée}`) pour les bons de livraison. Fusionnées dans la version du repo (chemins relatifs à `IMPORT_DIR` gardés) ; `config_1718.py` ajouté avec des chemins relatifs.
 - **Colonne N.D.** : en 17/18, la plupart des intrants (34 lignes, 21 510,83 € : engrais, fongicides et désherbants céréales, oligos) ne sont répartis par culture **ni dans le fichier ni dans le FARM 17-18**. Traités comme « à répartir » : **prorata des surfaces hors jachère**. Le total est celui du FARM ; les résultats par culture sont une estimation (question n° 20).
@@ -22,6 +63,8 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Résultat 17/18 = 9 618,49 €** (= FARM 17-18) ; CA 90 945,79 ; intrants 39 843,17 ; prestations 19 935,22 + Bonus TSA 897,51 ; frais généraux 20 651,40 ; tonnage 376,497 t. Stock d'ouverture 2 731,56 € (pris tel quel) ; stock au 30/06/18 = 1 445,91 € = ouverture 18/19 produit par produit (Pack Aviator 325 : 2,7 l contre 3 l, même valeur).
 - **Par** : projet « compta_airtable_2 » (préparation), application demandée par Nardis le 07/12.
 - **Impact** : toutes les tables de la campagne 2017 / 2018 ; `scripts/import/prep_commun.py`, `config_1718.py`.
+
+→ point « Bons de colza 2018 » remplacé le 07/12/2026 (voir « Bons de colza 2018 rattachés à Combe Martin ») : les 5 bons sont rattachés à Combe Martin.
 
 ### 07/12/2026 — Ristournes 18/19 : date corrigée une seule fois, lot corrigé dans le repo
 - **Décision** : les ristournes engrais et phytos 18/19 (`1819-160`, `1819-161`) sont datées du **31/12/2019** (fichier : 31/12/2020, fausse d'un an). La 1re version du lot les datait du 31/12/2018 : la date avait été corrigée à la main dans `config_1819.py`, puis la règle `BAD_DATES` l'a recorrigée. Corrigé dans `config_1819.py` (on y met la date du fichier, `BAD_DATES` la corrige une fois) et **directement dans `lot_1819.json`** (date et note de ces 2 lignes ; original gardé dans `lot_1819.orig.json`), sans attendre `import_1819_v2.zip`.
@@ -78,6 +121,8 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Pourquoi** : pérennité : les règles propres à chaque campagne doivent pouvoir être relues et rejouées depuis le repo, pas seulement depuis le projet « compta_airtable_2 ».
 - **Impact** : `scripts/import/` (`prep_commun.py`, `config_2021.py` ; `config_2122.py` et `config_2223.py` à ajouter, `config_2021` importe `config_2122` qui importe `config_2223`), `.gitignore`. Rien n'est régénéré pour l'instant : à la prochaine campagne, vérifier que les lots régénérés sont identiques octet pour octet aux lots appliqués. Les lots déjà appliqués restent à la racine de `data/import/` ; les nouveaux iront dans `data/import/lots/`.
 - **Écarté** : configs hors git (« Emplacement du générateur commun et des configs », « Config 20/21 rangée avec les données »).
+
+→ complétée le 07/12/2026 : `config_2122.py` versionné dans `scripts/import/` (chemins relatifs). La chaîne de configs 22/23 → 16/17 se charge (testée avec un catalogue 24/25 reconstruit depuis la table Produits ; les sources ne sont pas sur le poste).
 
 ### 04/12/2026 — Familles de Boravi WG et Mandarin Gold corrigées
 - **Décision** : Boravi WG passe de « Désherbants » à **« Insecticides »** ; Mandarin Gold passe d'« Insecticides » à **« Désherbants »**. Changé partout : catalogue Produits (2), Achats (12 lignes, 20/21 à 24/25), Usages (11 lignes, ceux qui pilotent la Synthèse). Journal : `logs/familles_boravi_mandarin_20261204.json`.

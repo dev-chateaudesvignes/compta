@@ -1,7 +1,7 @@
 <!-- Version : 04/12/2026 12:40 (préparé dans le projet compta_airtable_2 ; remplacer le fichier entier, ne pas fusionner) -->
 # Écarts entre la base et les fichiers de synthèse (FARM) — et anomalies des données
 
-_Liste tenue à chaque import de campagne (MAJ 07/12/2026 : 18/19, 17/18). « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
+_Liste tenue à chaque import de campagne (MAJ 07/12/2026 : 18/19 à 15/16). « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
 
 **Question en cours (client)** : faut-il combler les écarts par des lignes fictives marquées **[ECARTS]** pour que la base retombe exactement sur chaque FARM, culture par culture ? Aujourd'hui, seules les ventes de grain sont recalées (lignes « AJUSTEMENT IMPORT »). Si oui : les lignes AJUSTEMENT IMPORT deviennent des lignes [ECARTS], et on en ajoute pour les autres écarts ci-dessous ; si non : les écarts restent documentés ici.
 
@@ -88,6 +88,34 @@ Résultat par culture 19/20 (base) : blé 9 407,13 ; orge H 4 369,95 ; colza 2 9
 Hors écart : le FARM met 5 400 € de « Récolte » dans la colonne DIVERS, hors total : ignoré.
 
 Résultat par culture 20/21 (base) : blé 8 820,99 ; orge H 14 985,30 ; colza 4 452,82 ; jachère −123,41 ; Bonus TSA hors culture −2 902,35.
+
+### 15/16 (résultat base −2 135,05 / FARM −2 038,32, −96,73)
+
+CA, intrants, prestations, frais généraux et tonnage égaux au FARM. Seul écart de résultat : le complément TSA.
+
+| Poste | Import | FARM 15-16 | Écart | Explication |
+|---|---|---|---|---|
+| Complément TSA (ref 2015/2016) | 96,73 (Bonus TSA) | 0 | −96,73 sur le résultat | Le FARM l'omet. |
+| Divers à répartir, glyphosate, CaO, fauchage | prorata hors jachère | prorata jachère comprise | 0 au total | Jachère : intrants 518,65 et travaux 3,24 dans le FARM. |
+| Ajustements ventes | blé +2 398,23 (20,427 t sans contrat) ; orge H −2 137,70 ; colza −247,65 ; orge P +3 162,04 (aucun contrat) | | | Encaissé FARM − contrats. |
+
+Résultat par culture 15/16 (base) : blé −5 633,41 ; orge H −1 988,53 ; colza 8 661,05 ; orge P −2 756,79 ; jachère −320,64 ; Bonus TSA hors culture −96,73.
+
+**Anomalies** : C5 Flex (15 l pour 26,25 €, 17,50 € en stock au 30/06/16 ; quantité en stock reprise du report 16/17, 13 l) ; Madit (libellé « 3 l », 2 l retenus comme le report 16/17) ; packs sans quantité en litres (Pack Aviator 325, Duo Unix + Cherokee « 6+6 l »). 165 achats sur 184 sans date (aucune date dans Factures 15-16).
+
+### 16/17 (résultat base 24 927,61 / FARM 24 927,60, +0,01)
+
+Aucun écart de total (CA +0,01 d'arrondi ; intrants, prestations + complément TSA, frais généraux, tonnage égaux). Répartitions par culture différentes du FARM :
+
+| Poste | Import | FARM 16-17 |
+|---|---|---|
+| Complément TSA (2 561,70) | Bonus TSA hors culture | travaux divers à répartir, toutes cultures |
+| Divers à répartir et glyphosate | prorata hors jachère | prorata jachère comprise (jachère 73,97, hors de sa colonne Total) |
+| Ajustements ventes | blé +340,34 ; orge −898,42 ; colza −354,83 | encaissé FARM − contrats (orge : une seule ligne « moisson » à 135 €/t) |
+
+Résultat par culture 16/17 (base) : blé 6 366,37 ; orge H 4 410,47 ; colza 17 409,74 ; jachère −697,27 ; Bonus TSA hors culture −2 561,70.
+
+**Anomalies** : Chardol 600 au 30/06/17 : 3 l d'après Factures 16-17, 1,5 l d'après le report de Factures 17-18 (même valeur, 26,70 €) ; même cas que Pack Aviator 325 en 17/18. Kalenkoa (`1617-052`) : reste à répartir −0,01 € (arrondi du fichier : 233,485 €). 79 achats sans date (onglets Intrants et Travaux sans dates), importés sans date.
 
 ### 17/18 (résultat base 9 618,49 / FARM 9 618,49, 0)
 

@@ -48,11 +48,9 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
     Environ 21 500 € d'intrants 17/18 (engrais, fongicides et désherbants céréales, oligos ; 34 lignes) n'ont pas de culture : colonne « N.D. » du fichier Factures, et non répartis non plus dans le FARM 17-18. Une meilleure clé existe-t-elle (par exemple, engrais et fongicides céréales sur blé + orge seulement) ?
     _Import : répartis au prorata des surfaces hors jachère ; résultats par culture 17/18 = estimation (totaux = FARM)._
 
-21. **17/18 : bons de livraison de colza** (07/12/2026, import 17/18)
-    Les 5 bons de colza 2018 citent Montants, Cerisier, Pommier, Puisot et 80, champs en blé d'après « Surfaces 2018 », qui met le colza sur Combe Martin. Lequel est juste ?
-    _Import : bons non rattachés à un champ, observations gardées._
-
 ## Tranchées
+
+21. **17/18 : bons de livraison de colza** (07/12/2026, import 17/18) — **retirée le 07/12/2026 (Nardis)** : les 5 bons de colza 2018 reprennent mot pour mot les lieux des bons de colza 2017 (copier-coller) ; le colza 2018 était sur Combe Martin (Surfaces 2018). Bons rattachés à Combe Martin.
 
 1. **Prix moyen pondéré et stock reporté** (27/11/2026) — **tranché le 04/12/2026** : le stock reporté entre dans le prix moyen : (valeur du stock reporté + achats de la campagne) ÷ (quantité reportée + quantités achetées). Formule `Stock produit.Prix moyen pondéré` mise à jour.
 
