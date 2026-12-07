@@ -9,6 +9,22 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 07/12/2026 — Import 14/15
+- **Lot** `lot_1415.json` **v2** (préparé avec `prep_commun.py` + `config_1415.py`, livraisons `import_1415.zip` puis `import_1415_v2.zip`), appliqué tel quel sur la base de travail après `lot_1516`. La v2 retire Chardex des nouveaux produits (déjà au catalogue ; la v1 lui écrivait une note inexacte) ; reste identique. Rapport : `docs/import/2014-2015.md`. `prep_commun.py` reçoit l'option rétrocompatible `TFAM_LINES` (`{n° de ligne: famille}` pour les travaux dont le libellé ne suffit pas), fusionnée dans la version du repo ; `config_1415.py` ajouté (chemins relatifs).
+- **Complément TSA de 96,73 €, compté une seule fois.** La même facture figure dans Factures 15-16 (« complément ref 2015/2016 », `1516-122`) et dans Factures 14-15 (« complément solde 19/08/17 »). Le FARM 14-15 la compte, le FARM 15-16 non : elle est **rattachée à 14/15**. La ligne `1516-122` change de campagne (clé gardée) ; la ligne de Factures 14-15 n'est pas importée. 15/16 retombe exactement sur le FARM (−2 038,32 €).
+- **Complément TSA (ref 2014/2015)** (1 206,20 €) : Bonus TSA, hors culture (le FARM le met en travail du sol). Bonus TSA 14/15 = 1 302,93 €.
+- **Stock au 30/06/15** : pris dans la colonne titrée « Stock 31/12/15 » du fichier, qui retombe sur le report 15/16 ; la colonne « Stock 30/06/15 » contient des valeurs fausses sur 4 lignes (Acanto, Nebraska, Isard, Skaelim).
+- **Facture Latitude manquante** : le FARM compte 1 201,20 € de centre comptable, le fichier 930,90 € (3 trimestres). Ligne « Latitude (4e trimestre) » de 270,30 € ajoutée d'après le FARM (`1415-142`), comme l'assurance grêle.
+- **Paille** : le FARM 14-15 ne donne que le total (662,09 €) ; réparti au prorata des surfaces blé / orge (blé 470,78 ; orge 191,31).
+- **Aucune date** dans Factures 14-15 : 126 achats importés sans date (règle « Pas de fausse date »).
+- **Bromotril cédé au GAEC** : achat et avoir du même montant, sans répartition : non importés (règle des achats annulés par un avoir).
+- **Travaux « SARL TSA » sans détail** : rangés comme le FARM (3 en travail du sol, 1 en autres travaux / antilimaces).
+- **Acanto, Isard** (reports) : sans produit, divers à répartir comme le FARM. **Epso Top** : oligos comme le FARM 14-15. **Pearl Protech** insecticide ; **Elton**, **Antilope**, **Sunorg Pro** fongicides, d'après le FARM 14-15.
+- **Résultat 14/15 = 9 297,08 €** (FARM 9 297,09) ; CA 91 817,63 ; intrants 36 735,45 ; prestations 19 932,52 + Bonus TSA 1 302,93 ; frais généraux 24 549,65 ; tonnage 443,523 t. Stock d'ouverture 1 551,07 € (pris tel quel) ; stock au 30/06/15 = 1 989,33 € = ouverture 15/16 produit par produit (Duo Unix + Cherokee : 0,6 u contre ouverture sans quantité, même valeur).
+- **Par** : projet « compta_airtable_2 » (préparation), application de la v2 demandée par Nardis le 07/12.
+- **Impact** : toutes les tables de la campagne 2014 / 2015 ; Achats `1516-122` (campagne) ; résultat 15/16 ; `scripts/import/prep_commun.py`, `config_1415.py`.
+- **Remplace** le point « Complément TSA (ref 2015/2016) » de « Import 15/16 ».
+
 ### 07/12/2026 — Import 15/16
 - **Lot** `lot_1516.json` (préparé avec `prep_commun.py`, inchangé, + `config_1516.py`, livraison `import_1516.zip`), appliqué tel quel sur la base de travail après `lot_1617`. Rapport : `docs/import/2015-2016.md`. `config_1516.py` ajouté dans `scripts/import/` (chemins relatifs).
 - **Aucune date** dans les trois onglets de Factures 15-16 : 165 achats sur 184 importés sans date (règle « Pas de fausse date ») ; seuls les reports sont datés (01/07/2015).
@@ -22,6 +38,8 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Résultat 15/16 = −2 135,05 €** (FARM −2 038,32 € ; écart −96,73 € = complément TSA) ; CA 80 237,33 ; intrants 42 153,33 ; prestations 20 217,11 ; frais généraux 19 905,21 ; tonnage 327,827 t (26 bons sur 26 rattachés). Stock d'ouverture 1 989,33 € (pris tel quel) ; stock au 30/06/16 = 3 000,23 € = ouverture 16/17 produit par produit, sans écart.
 - **Par** : projet « compta_airtable_2 » (préparation), application demandée par Nardis le 07/12.
 - **Impact** : toutes les tables de la campagne 2015 / 2016 ; `scripts/import/config_1516.py`.
+
+→ point « Complément TSA (ref 2015/2016) » (et résultat 15/16) remplacé le 07/12/2026 (voir « Import 14/15 ») : `1516-122` est rattaché à 14/15 ; résultat 15/16 = −2 038,32 € (= FARM 15-16).
 
 ### 07/12/2026 — Pas de fausse date
 - **Décision** : un achat ou une vente **sans date dans les sources reste sans date** ; on n'en invente pas. Le rattachement à la campagne passe par les liens Campagne et Synthèse, pas par la date. Les nouvelles saisies dans l'app ont toujours une date (date du jour par défaut). Les dates conventionnelles déjà en place restent : reports au 01/07, aides PAC / paille / grêle sans date au 30/06 (décision du 04/12, question n° 4).

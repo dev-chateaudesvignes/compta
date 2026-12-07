@@ -1,4 +1,4 @@
-# Version 07/12/2026 — options stock_txt_clean, skip_rows, BAD_DATES dict, FAMX_FG, CONTROLES_FIX, colonne N.D., BL_BAD_DATES (rétrocompatibles) ; chemins relatifs à IMPORT_DIR
+# Version 07/12/2026 — options stock_txt_clean, skip_rows, BAD_DATES dict, FAMX_FG, CONTROLES_FIX, colonne N.D., BL_BAD_DATES, TFAM_LINES (rétrocompatibles) ; chemins relatifs à IMPORT_DIR
 """Préparation d'un lot d'import (une campagne) : logique commune à toutes les campagnes.
 
 Usage (depuis la racine du repo) : python3 scripts/import/prep_commun.py config_2223      (module de config, sans .py)
@@ -242,7 +242,7 @@ def build(cfg):
                 add_achat(f'{lib} (part hors culture)', typ, 'Hors culture', l['hc'], l['date'],
                           'Part de la ligne en colonne HC du fichier : hors culture, exclue du résultat comme le FARM.')
         elif l['onglet'] == 'Travaux':
-            fam = next(fm for p, fm in cfg.TFAM if lib.startswith(p))
+            fam = getattr(cfg, 'TFAM_LINES', {}).get(i) or next(fm for p, fm in cfg.TFAM if lib.startswith(p))   # TFAM_LINES : par n° de ligne
             add_achat(lib, 'Travaux', fam, l['montant'], l['date'], ' '.join(x for x in [l['note'], cfg.NOTES.get(i)] if x) or None,
                       parts=l['parts'], a_rep=l['a_repartir'])
         else:

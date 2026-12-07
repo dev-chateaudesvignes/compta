@@ -1,7 +1,7 @@
 <!-- Version : 04/12/2026 12:40 (préparé dans le projet compta_airtable_2 ; remplacer le fichier entier, ne pas fusionner) -->
 # Écarts entre la base et les fichiers de synthèse (FARM) — et anomalies des données
 
-_Liste tenue à chaque import de campagne (MAJ 07/12/2026 : 18/19 à 15/16). « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
+_Liste tenue à chaque import de campagne (MAJ 07/12/2026 : 18/19 à 14/15). « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
 
 **Question en cours (client)** : faut-il combler les écarts par des lignes fictives marquées **[ECARTS]** pour que la base retombe exactement sur chaque FARM, culture par culture ? Aujourd'hui, seules les ventes de grain sont recalées (lignes « AJUSTEMENT IMPORT »). Si oui : les lignes AJUSTEMENT IMPORT deviennent des lignes [ECARTS], et on en ajoute pour les autres écarts ci-dessous ; si non : les écarts restent documentés ici.
 
@@ -89,7 +89,24 @@ Hors écart : le FARM met 5 400 € de « Récolte » dans la colonne DIVERS, ho
 
 Résultat par culture 20/21 (base) : blé 8 820,99 ; orge H 14 985,30 ; colza 4 452,82 ; jachère −123,41 ; Bonus TSA hors culture −2 902,35.
 
+### 14/15 (résultat base 9 297,08 / FARM 9 297,09, −0,01)
+
+Aucun écart de total (CA, intrants, prestations + compléments TSA, frais généraux, tonnage ; résultat à 0,01 près). Répartitions par culture différentes du FARM :
+
+| Poste | Import | FARM 14-15 |
+|---|---|---|
+| Compléments TSA (1 206,20 + 96,73) | Bonus TSA hors culture | travail du sol, sur les cultures |
+| Divers à répartir et glyphosate | prorata hors jachère | jachère comprise (19,24 € de divers sur la jachère) |
+| Paille (662,09) | prorata des surfaces blé / orge (470,78 / 191,31) | total seulement |
+| Ajustements ventes | blé −418,08 ; orge −310,29 ; colza −223,74 | encaissé FARM − contrats (Prix Moyens Réalisés récolte 2015) |
+
+Résultat par culture 14/15 (base) : blé 2 264,96 ; orge H 4 678,58 ; colza 4 383,66 ; jachère −727,19 ; Bonus TSA hors culture −1 302,93.
+
+**Anomalies** : facture Latitude du 4e trimestre absente (270,30 €, reprise du FARM) ; colonne « Stock 30/06/15 » fausse sur 4 lignes (stock pris dans « Stock 31/12/15 ») ; packs sans quantité en litres (Pack Aviator 2 u ; Duo Unix + Cherokee 2 u, 0,6 u en stock, ouverture 15/16 sans quantité, même valeur 209,35 €) ; Madit « 3 l » → 2 l ; 1 bon de blé « Sokal/Quatre Vingt/Puisot » non rattaché ; 126 achats sans date.
+
 ### 15/16 (résultat base −2 135,05 / FARM −2 038,32, −96,73)
+
+**MAJ 07/12/2026 (import 14/15)** : le complément TSA `1516-122` (96,73 €) est rattaché à 14/15. Résultat base 15/16 = **−2 038,32 = FARM 15-16** ; la ligne « Complément TSA » ci-dessous et le Bonus TSA du résultat par culture ne valent plus pour 15/16.
 
 CA, intrants, prestations, frais généraux et tonnage égaux au FARM. Seul écart de résultat : le complément TSA.
 
