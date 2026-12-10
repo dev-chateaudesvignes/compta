@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "gen:fields": "tsx --env-file=.env.local scripts/airtable/gen-fields.mts",
-    "verifier:lecture": "tsx --conditions=react-server --env-file=.env.local scripts/airtable/verifier-lecture.mts"
+    "verifier:lecture": "tsx --conditions=react-server --env-file=.env.local scripts/airtable/verifier-lecture.mts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "jose": "6.2.15",
@@ -21,6 +22,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
     "@types/react": "^19",

@@ -36,3 +36,9 @@ npm-debug.log*
 
 # Archives (livraisons zip du projet compta_airtable_2)
 *.zip
+
+# Tests de bout en bout (Playwright) : session de connexion, captures et traces d'échec
+/playwright/.auth/
+/test-results/
+/playwright-report/
+/blob-report/

@@ -9,6 +9,95 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 10/12/2026 — Prix moyen pondéré glissant
+- **Décision** : le stock est valorisé au **coût moyen pondéré recalculé après chaque entrée**. Chaque sortie est valorisée au prix moyen du moment. Exemple de Nardis : 100 kg achetés 200 € → 2 €/kg ; sortie de 50 kg = 100 € ; achat de 100 kg à 300 € → 150 kg valant 400 € → 2,67 €/kg ; sortie de 50 kg = 133,33 €. L'app rejoue les mouvements dans l'ordre (report d'ouverture, achats « Mis en stock » au montant produit + taxes, sorties) ; disponible et valeur = état après le dernier mouvement. Report proposé à la nouvelle campagne = quantité et valeur restantes au 30/06 (pour les campagnes importées : `Stock au 30/06` de la base, pris tel quel).
+- **Par** : Nardis (réponse à la question client n° 2)
+- **Pourquoi** : valeur juste de chaque utilisation au moment où elle a lieu.
+- **Impact** : `src/lib/calculs/stock.ts`, formulaires Nouvel achat / Nouvel usage, Nouvelle campagne. La formule Airtable `Stock produit.Prix moyen pondéré` (moyenne sur la campagne) n'est plus la référence de l'app (gardée pour l'historique ; proposition de changement de structure à faire si besoin). Historique importé non recalculé. **À trancher** : que deviennent les sorties suivantes quand on modifie ou supprime un achat ou un usage passé.
+- **Détails du rejeu** (agent, à valider) : le même jour, entrées avant sorties ; mouvement sans date à la fin, disponible « à vérifier » ; avoir ou coût sans quantité = change la valeur restante, pas la quantité (sans stock à ce moment : « coût sans stock », absorbé par l'entrée suivante) ; une sortie qui vide le stock emporte toute la valeur restante ; sortie au-delà du disponible signalée ; quantité reportée modifiée → valeur = quantité × (valeur restante ÷ quantité restante). **Règle proposée** pour un achat ou une sortie passés modifiés ou supprimés : rejouer le stock du produit, montrer « X sorties changent de valeur », puis réécrire leurs usages (chaque culture garde sa quantité, valeur au centime, reste sur la dernière) ; refusé si la campagne est close. L'historique importé (usages sans date ni quantité) ne peut pas être rejoué.
+- **Remplace** : « Prix moyen pondéré = (stock reporté + achats) ÷ (quantités) » (04/12, réponses n° 1) et « un prix moyen unique par campagne » (27/11, Achats), pour l'app.
+
+### 10/12/2026 — Formulaire Achat : saisie d'une culture à la main
+- **Décision** : décision du 27/11 confirmée : dès qu'une culture est saisie à la main, les autres cultures cochées passent à 0 ; « Reste à répartir » affiché. (L'aide PAC garde le prorata du reste, décision du 10/12.)
+- **Par** : Nardis
+- **Pourquoi** : l'agent calculs avait proposé le prorata du reste ; refusé.
+- **Impact** : `src/lib/calculs/achats.ts` (`repartirAchat`), formulaires Nouvel / Modifier achat.
+
+### 10/12/2026 — Clé des factures saisies dans l'app : `AANN-A001`
+- **Décision** : une facture créée dans l'app reçoit la `Clé facture` `AANN-A` + numéro sur 3 chiffres (ex. `2627-A001`), suivant le plus grand numéro « A » de la campagne. Les clés `AANN-NNN` restent réservées à l'import.
+- **Par** : Nardis (proposition de l'agent)
+- **Pourquoi** : l'import continue ; un lot ne doit jamais écraser une facture saisie dans l'app.
+- **Impact** : `src/lib/calculs/achats.ts` (`prochaineCleFacture`), formulaire Nouvel achat ; CLAUDE.md §4 (tableau des clés). `KEYS` de `import_lot.py` inchangé (même champ).
+
+### 10/12/2026 — Écran Achats : règles d'affichage
+- **Décision** :
+  - Une facture = les lignes de même `Clé facture` (toutes les factures de l'historique ont une seule ligne) ; une ligne sans clé est sa propre facture.
+  - Groupes : familles d'intrants (+ « Hors culture » seulement s'il y en a), Travaux, Frais généraux (par type), « À vérifier » si type ou famille incohérents. Filtre par défaut : Engrais.
+  - **Report stock** : hors des montants « achetés » (gauche et « Tous les achats », décision du 04/12 ; la maquette les comptait) ; gardé dans la liste avec une pastille grise, sans menu ⋯ (ni modifiable ni supprimable ici).
+  - « Reste à répartir » ≠ 0 affiché « à vérifier » en rouge pour travaux, frais généraux et intrants en usage immédiat ; jamais pour Mis en stock, Report stock, Bonus TSA, Hors culture. Pas de répartition par culture pour Bonus TSA et Hors culture.
+  - Stock : campagne « Terminée » → `Stock au 30/06` de la base (« En stock au 30 juin ») ; sinon disponible (« Disponible »). « Acheté (€) » = ouverture + achats de la campagne.
+  - Recherche sans accents ni majuscules (libellé, n° de facture, lignes), pendant la frappe ; filtre, recherche et tri recopiés dans l'URL (`famille`, `q`, `tri`) sans relire Airtable ; changer de campagne les remet à zéro. Compteur « N factures ».
+  - Date vide « sans date » ; libellé du bouton ⋯ complété par la date et le total (beaucoup de factures ont le même nom).
+- **Par** : agent (à valider)
+- **Pourquoi** : maquette `Achats.dc.html` ; décisions du 04/12 (report) et du 10/12 (écrans validés).
+- **Impact** : `src/lib/calculs/achats.ts`, `stock.ts`, `src/app/achats/`, `src/lib/donnees/achats.ts`, `tests/e2e/achats.spec.ts`.
+
+### 10/12/2026 — Écran Ventes : règles d'affichage et de calcul
+- **Décision** :
+  - **Onglets** : une ligne Synthèse de la campagne a un onglet si elle a une surface PAC > 0, un tonnage livré ou au moins une vente (Jachère comprise). Ordre `Cultures.Ordre` puis nom. Vente sans lien Synthèse ou liée à une autre campagne : mise à part, « à vérifier ».
+  - **Tri** : par type dans l'ordre du bloc Chiffre d'affaires (grain, paille / foin, aides PAC, grêle ; type inconnu en dernier), puis date croissante (sans date à la fin), puis N°.
+  - **Cumul vente** et **part de la récolte vendue** : seulement sur les lignes de grain avec quantité (« — » pour ajustements import et ristournes). Récolte de référence = `Synthèse.Tonnage livré` ; vide ou 0 → part « — ». Au-delà de 100 % : la vraie valeur est affichée, seule la barre est plafonnée (la maquette plafonnait le texte et cachait l'anomalie).
+  - **Prix moyen du résumé** = net de toutes les lignes de grain ÷ quantité vendue (règle du 27/11) ; il peut différer de `Synthèse.Prix unitaire` (÷ tonnage livré) : blé 24/25 160,10 contre 160,08 €/t.
+  - **Montant net** : formule Airtable, sinon brut − taxes − cotisations. Brut vide ou 0 → « à vérifier ». Date vide → « sans date » (pas « à vérifier », règle « Pas de fausse date »). Aide PAC sans N° → « à vérifier ».
+  - **Aide PAC (formulaire)** : calcul en centimes, prorata des surfaces sur les cultures non saisies, reste des arrondis sur la dernière culture non saisie dans l'ordre ; reste ≤ 0 → parts proposées à 0 ; surfaces toutes vides → tout sur la dernière culture. En modification : si les parts en base = le prorata, aucune saisie ; sinon toutes les parts sont reprises comme saisies (0 pour une culture sans part). N° d'une nouvelle aide : `PAC-<année de récolte>-<plus grand n + 1>`.
+- **Par** : agent, validée par Nardis le 10/12
+- **Pourquoi** : maquettes `Ventes`, `NouvelleVente`, `NouvelleAidePAC` ; ne rien cacher d'une anomalie ; contrôlé sur 24/25 (total par onglet = `Synthèse.Total CA`, 102 587,70 ; aide PAC 14 531,84 répartie exactement comme le FARM).
+- **Impact** : `src/lib/calculs/ventes.ts`, écran `/ventes`, formulaires Vente et Aide PAC. Question client n° 28 (aide PAC 25/26 sans part soja).
+
+### 10/12/2026 — Écran Ventes : navigation et composants communs
+- **Décision** :
+  - Ventes d'une campagne = celles liées à ses lignes Synthèse ; une vente sans lien Synthèse n'apparaît nulle part (comme une livraison orpheline). Les rendre visibles demanderait une règle de rattachement (pas par la date : la campagne est celle de la récolte).
+  - Même navigation que Livraisons (onglets en liens `?campagne=…&culture=…`, même slug). Titre « Ventes — campagne 2024 / 2025 » comme la maquette.
+  - Menu ⋯ d'une vente : Modifier / Supprimer ; d'une aide PAC : « Modifier l'aide PAC » seul. Libellé accessible du bouton complété par le type et le net (plusieurs ventes à la même date). Boutons « + Aides PAC », « + Nouvelle vente », Modifier, Supprimer inactifs jusqu'aux formulaires.
+  - Date vide affichée « sans date » (la maquette met « — »).
+  - Ligne d'ajustement d'import ou de ristourne : la colonne Type le précise, ex. « Vente de grain (ajustement import) » (décidé par Nardis le 10/12 : ces lignes, souvent négatives, se confondaient avec des ventes).
+  - Composants communs aux écrans par culture : `src/components/OngletsCulture.tsx`, `MenuActions.tsx`, `onglets.ts`.
+- **Par** : agent, validée par Nardis le 10/12
+- **Pourquoi** : modèle Livraisons validé ; boutons distinguables pour un lecteur d'écran.
+- **Impact** : `src/app/ventes/`, `src/lib/donnees/ventes.ts`, `src/components/`, `tests/e2e/ventes.spec.ts`.
+
+### 10/12/2026 — Organisation du dev : un agent par rôle, page par page
+- **Décision** : chaque écran est fait dans l'ordre calculs (`src/lib/calculs/<écran>.ts`, pur et testé) → front (reproduction fidèle de la maquette, vérifiée par captures d'écran) + tests (Vitest et Playwright), puis relu par l'agent principal (tests, typage, lint, captures) avant de passer à l'écran suivant. Seul l'agent principal écrit dans `decisions.md`.
+- **Par** : Nardis (organisation) ; agent, validée par Nardis le 10/12, pour l'outillage : `@playwright/test` en devDependency, `scripts/capture.mjs` (capture d'une page connectée : `node --env-file=.env.local scripts/capture.mjs "<chemin>" <sortie.png>`), tests e2e en **lecture seule** sur la base de travail tant qu'il n'y a pas de base de test (aucun clic sur Nouvelle / Modifier / Supprimer). Playwright : `tests/e2e/`, `npm run test:e2e`, Chromium seul, `workers: 1` (limite Airtable de 5 requêtes/s), session dans `playwright/.auth/` et résultats dans `test-results/` (hors git) ; une erreur JS dans le navigateur fait échouer le test ; le test de sécurité cherche les secrets de `.env.local` dans le HTML et le JS envoyés au navigateur.
+- **Pourquoi** : `support.js` (moteur des maquettes) n'est pas fourni, les maquettes ne s'ouvrent pas : la fidélité se vérifie par captures de l'app comparées au gabarit.
+- **Impact** : `package.json`, `scripts/capture.mjs`, `tests/e2e/`.
+
+### 10/12/2026 — Écran Livraisons : règles d'affichage
+- **Décision** :
+  - **Onglets** : une culture a un onglet si « Se livre » est cochée et qu'elle est dans l'assolement de la campagne (onglet vide possible), ou dès qu'elle a des livraisons. Ordre `Cultures.Ordre` puis nom. Pas d'onglet Jachère.
+  - **Tableau** : tri date croissante puis n° de bon ; livraison sans date à la fin.
+  - **Rendement par champ** : toutes les lignes d'Assolement de la culture, même sans livraison (« — »), triées par surface décroissante puis nom (même tri pour la liste « Champ » du formulaire) ; surface = `Assolement.Surface` de la ligne ; total = Σ surfaces de la culture et toutes ses livraisons, « Sans champ » compris (= `Synthèse.Rendement`).
+  - **« Sans champ »** : livraisons sans lien Assolement, plus celles liées à un champ d'une autre culture ou à un enregistrement inconnu (comptées « à vérifier »).
+  - **Livraison sans culture** (lien Synthèse vide ou culture inconnue) : mise à part, « à vérifier », comptée dans aucun onglet.
+  - Poids net, poids brut ou surface vide ou à 0 : « à vérifier » (et les totaux qui en dépendent).
+  - **Unités** : calcul en kg, affichage en t ; rendement en t/ha non arrondi dans le calcul. Décimales : onglets 1 ; tableau de rendement 2 ; kg et calibrage 0 ; autres % et poids spécifique 1 ; Ergot 2, Grêle 0 (hors maquette). Préremplissages (net, calibré, orgettes) arrondis au kg, impuretés vides = 0.
+  - **« Voir le détail »** : champs de base + mesures cochées pour la culture ; une mesure non cochée mais remplie dans Airtable est montrée quand même. Variété, Ergot, Grêle inclus (décision du 02/12).
+- **Par** : agent, validée par Nardis le 10/12
+- **Pourquoi** : maquette `Livraisons.dc.html` ; ne rien cacher d'une base modifiée à la main ; total cohérent avec la Synthèse (24/25 : Blé 153,351 t / 7,106 t/ha, Orge 85,755 t, Colza 55,889 t vérifiés).
+- **Impact** : `src/lib/calculs/livraisons.ts`, écran `/livraisons`, futur formulaire Livraison.
+
+### 10/12/2026 — Écran Livraisons : navigation et cas limites
+- **Décision** :
+  - Onglet choisi dans l'URL : `?campagne=…&culture=<nom sans accents, minuscules, tirets>` (ex. `orge-d-hiver`) ; ID de la culture si son nom est « à vérifier ». Sans paramètre : premier onglet. Changer de campagne ramène au premier onglet.
+  - Livraisons d'une campagne = celles liées à ses lignes Synthèse + celles liées à son Assolement.
+  - Livraisons sans culture : onglet rouge « à vérifier » (`culture=a-verifier`), sans tableau de rendement, affiché seulement s'il y en a.
+  - Titre « Livraisons <Année de récolte> ».
+  - Tant que le formulaire n'existe pas : « + Nouvelle livraison », Modifier, Supprimer visibles mais inactifs (opacité 0,45), comme les onglets pas prêts.
+  - Écarts voulus à la maquette : fenêtre détail en colonnes `max-content 1fr` (une observation longue recouvrait le libellé) ; fond de l'onglet actif = `color-mix` 15 % de `Cultures.Couleur` (la maquette avait une couleur pâle écrite en dur par culture).
+- **Par** : agent, validée par Nardis le 10/12
+- **Pourquoi** : pas d'état côté navigateur (lien partageable, bouton retour) ; ne rien cacher d'une base modifiée à la main.
+- **Impact** : `src/app/livraisons/`, `src/lib/donnees/livraisons.ts`, `src/app/globals.css`, `src/components/BarreHaut.tsx`.
+
 ### 07/12/2026 — Chiffres des maquettes : indicatifs
 - **Décision** : les chiffres écrits dans les maquettes ne font pas référence ; l'app affiche **les valeurs d'Airtable**. Un écart entre une maquette et Airtable n'est pas un bug de l'app.
 - **Par** : Nardis
@@ -290,6 +379,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ### 04/12/2026 — Réponses aux questions client (1 à 14)
 - **Prix moyen pondéré = (stock reporté + achats de la campagne) ÷ (quantité reportée + quantités achetées)** (n° 1). Formule `Stock produit.Prix moyen pondéré` mise à jour. Remplace « calculé sur la campagne courante seulement » (27/11, Achats).
+  → remplacée le 10/12/2026 (voir « Prix moyen pondéré glissant ») pour la valorisation des sorties dans l'app ; reste vraie pour les campagnes importées.
 - **Bonus TSA toujours hors culture** (colonne Total seulement), comme l'app, quelle que soit la façon dont le FARM le traite (n° 3). Remplace « traité comme le FARM de chaque campagne » (02/12, import 23/24) : 23/24 repassé hors culture (usages 2324-169-* mis à 0 €, à supprimer à la main) ; champ `Synthèse.Bonus TSA` → « À SUPPRIMER ».
 - **Paille, aides PAC, grêle sans date dans le FARM → date de clôture de la campagne (30/06)** (n° 4), pour 22/23, 23/24 et 24/25.
 - **Dates manifestement fausses d'un an → corrigées** (n° 12 et 14) quand la ligne compte dans le résultat de la campagne ; date du fichier gardée en note.
@@ -404,6 +494,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **02/12 — Lignes d'intrants : montant produit + taxes** (taxes facultatives) ; **montant total = produit + taxes** (calculé, affiché). C'est le montant total qui sert à la répartition par culture, au total de la facture et au prix moyen pondéré. Travaux et frais généraux : un seul montant.
 - **Lignes de coût à quantité nulle** autorisées (quantité facultative). Rattachées à leur achat parent ; elles n'entrent pas dans le prix moyen du produit.
 - **Valorisation du stock = prix moyen pondéré** : Σ montants (produit + presta) ÷ Σ quantités, pas de FIFO. **Pour l'instant : un prix moyen unique par campagne** (comme le FARM au 30/06), calculé sur la **campagne courante seulement**. Prise en compte du stock reporté : question ouverte (voir `questions-client.md`).
+  → remplacée le 10/12/2026 (voir « Prix moyen pondéré glissant »).
 
 ### 27/11/2026 — Stock
 - Tableau de stock (page Achats), version actuelle de la maquette : Produit · **Date achat** (ex-« dernier achat ») · Acheté (€) · En stock au 30 juin.

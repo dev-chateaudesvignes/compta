@@ -16,9 +16,9 @@ const ICONES: Record<Page, React.ReactNode> = {
 // `pret: false` = écran pas encore construit : affiché, mais pas cliquable.
 const PAGES: { page: Page; libelle: string; href: string; pret: boolean }[] = [
   { page: "synthese", libelle: "Synthèse", href: "/", pret: true },
-  { page: "livraisons", libelle: "Livraisons", href: "/livraisons", pret: false },
-  { page: "ventes", libelle: "Ventes", href: "/ventes", pret: false },
-  { page: "achats", libelle: "Achats", href: "/achats", pret: false },
+  { page: "livraisons", libelle: "Livraisons", href: "/livraisons", pret: true },
+  { page: "ventes", libelle: "Ventes", href: "/ventes", pret: true },
+  { page: "achats", libelle: "Achats", href: "/achats", pret: true },
   { page: "usages", libelle: "Usages", href: "/usages", pret: false },
   { page: "admin", libelle: "Admin", href: "/admin", pret: false },
 ];

@@ -5,10 +5,6 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
 
 ## Ouvertes
 
-2. **Prix moyen : unique par campagne ou glissant ?** (27/11/2026, posée au client pour l'app à venir)
-   (a) un prix unique pour la campagne (toutes les utilisations au même prix, recalculé à chaque achat) ; (b) glissant (chaque utilisation garde le prix du jour de saisie).
-   _En attendant : (a), pour coller au FARM._
-
 5. **Écarts avec les FARM : les combler par des valeurs fictives [ECARTS] ?** (02/12/2026, MAJ 04/12 — regroupe les n° 5, 10 et 13)
    Détail chiffré par campagne dans `ecarts.md`. Trois sous-questions :
    - **Ventes de grain** : les contrats (Prix Moyens Réalisés) ne tombent pas sur l'encaissé du FARM (ex. 22/23 : blé −242,81 €, orge H −368,05 €). Que sont ces écarts (complément de prix, réfactions, séchage, frais coop) ?
@@ -55,7 +51,13 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
     −242,65 € dans le FARM 25-26 (provision ?), absent du fichier Factures. À confirmer à réception de la facture TSA.
     _Import : repris du FARM, hors culture (achat `2526-177`)._
 
+28. **Aide PAC 25/26 : le soja n'en a aucune part** (10/12/2026, écran Ventes)
+    `PAC-2026-1` (14 611,26 €, montants du FARM 25-26) n'est pas répartie au prorata des surfaces : le soja (11,35 ha) n'a rien. Le soja 2026 est-il vraiment exclu des aides PAC, ou faut-il répartir sur toutes les cultures ?
+    _En attendant : parts gardées telles que dans la base ; l'écran « Modifier l'aide PAC » les montre comme saisies à la main._
+
 ## Tranchées
+
+2. **Prix moyen : unique par campagne ou glissant ?** (27/11/2026) — **tranché le 10/12/2026 (Nardis)** : glissant, coût moyen pondéré recalculé après chaque achat, chaque utilisation valorisée au prix moyen du moment (voir `decisions.md`, « Prix moyen pondéré glissant »).
 
 1. **Prix moyen pondéré et stock reporté** (27/11/2026) — **tranché le 04/12/2026** : le stock reporté entre dans le prix moyen : (valeur du stock reporté + achats de la campagne) ÷ (quantité reportée + quantités achetées). Formule `Stock produit.Prix moyen pondéré` mise à jour.
 
