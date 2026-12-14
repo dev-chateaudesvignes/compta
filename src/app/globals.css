@@ -445,3 +445,14 @@ table.tableau-admin { border-collapse: collapse; width: 100%; font-size: 18px; }
 .formulaire-achat .controle-total { font-size: 20px; font-weight: 700; padding: 6px 14px; border-radius: 10px; background: #fff; color: #1c2b22; }
 .formulaire-achat .controle-total.ok { background: #dcfce7; color: #14532d; }
 .formulaire-achat .controle-total.ko { background: #fde2e2; color: #7f1d1d; }
+
+/* ---------- Formulaire Usage = sortie de stock (maquettes NouvelUsage / ModifierUsage) ; reprend les classes du formulaire Achat ---------- */
+.formulaire-usage .cadre-usage { background: #fff; border: 3px solid #15803d; border-radius: 16px; padding: 18px 22px; display: flex; flex-direction: column; gap: 18px; }
+.formulaire-usage .option-stock { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 48px; }
+.formulaire-usage .famille-option { font-weight: 400; font-size: 16px; color: #3f4e45; }
+.formulaire-usage .dispo-option { font-size: 17px; color: #3f4e45; }
+.formulaire-usage .bloc-valeur { display: flex; flex-direction: column; gap: 4px; background: #f1f4ef; border-radius: 12px; padding: 10px 16px; }
+.formulaire-usage .bloc-valeur b { font-size: 28px; }
+.formulaire-usage .montant-affecte { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 10px 16px; }
+.formulaire-usage .montant-affecte .colonne { display: flex; flex-direction: column; }
+.formulaire-usage .montant-affecte b { font-size: 28px; }

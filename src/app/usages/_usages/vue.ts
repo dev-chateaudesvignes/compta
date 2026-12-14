@@ -69,6 +69,12 @@ export type LigneVueUsage = {
   menu: MenuUsage;
   /** Libellé accessible du bouton ⋯ (complété pour être unique) ; null = pas de menu. */
   libelleActions: string | null;
+  /** « Modifier l'achat » ou « Modifier » (sortie) ; null = pas de lien. */
+  hrefModifier: string | null;
+  /** Sortie à supprimer (N° sortie, sinon ID de l'usage) ; null = pas de Supprimer. */
+  sortieASupprimer: string | null;
+  /** Question de la confirmation « Supprimer ». */
+  questionSuppression: string;
 };
 
 const AVERIF: Aff = { texte: A_VERIFIER, aVerifier: true };
@@ -77,6 +83,12 @@ function menuDe(l: LigneUsage): MenuUsage {
   if (l.aVerifier) return null;
   if (l.origine === "achat" && l.action.modifier === "achat") return "achat";
   if (l.origine === "sortie") return "sortie";
+  return null;
+}
+
+function hrefModifier(l: LigneUsage, menu: MenuUsage): string | null {
+  if (menu === "achat" && l.cleAchat) return `/achats/${encodeURIComponent(l.cleAchat)}/modifier`;
+  if (menu === "sortie" && l.action.modifier === "usage" && l.numeroSortie) return `/usages/${encodeURIComponent(l.numeroSortie)}/modifier`;
   return null;
 }
 
@@ -98,6 +110,9 @@ export function lignesVue(lignes: readonly LigneUsage[]): LigneVueUsage[] {
       total,
       menu,
       libelleActions: menu ? `Actions pour l'usage ${libelle.texte} ${quand} (${total.texte} €)` : null,
+      hrefModifier: hrefModifier(l, menu),
+      sortieASupprimer: menu === "sortie" && l.action.supprimer ? (l.numeroSortie ?? l.usages[0] ?? null) : null,
+      questionSuppression: l.action.messageSuppression,
     };
   });
   // Deux lignes au même libellé, même date et même total : numérotées pour rester distinguables.

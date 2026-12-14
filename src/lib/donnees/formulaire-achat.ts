@@ -35,6 +35,7 @@ import {
   type ProduitCatalogue,
   type UsageVoulu,
 } from "@/lib/formulaires/achat";
+import { revaloriserStocks } from "./revalorisation";
 
 const FA = TABLES.achats.fields;
 const FU = TABLES.usages.fields;
@@ -159,8 +160,9 @@ async function resoudreStocks(campagne: Campagne, produitIds: readonly (string |
 const egal = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
- * Enregistre la facture `cle` (nouvelle ou existante) telle que voulue. Renvoie le nombre de lignes et d'usages
- * écrits. `LignesDisparues` : une ligne du formulaire n'est plus dans la facture (supprimée ailleurs).
+ * Enregistre la facture `cle` (nouvelle ou existante) telle que voulue, puis revalorise les sorties de stock des
+ * produits touchés ; renvoie le nombre de sorties revalorisées. `LignesDisparues` : une ligne du formulaire n'est plus
+ * dans la facture (supprimée ailleurs).
  */
 export async function enregistrerAchat(entree: {
   cle: string;
@@ -168,7 +170,7 @@ export async function enregistrerAchat(entree: {
   voulu: AchatEcrit;
   /** Fournisseur affiché au départ (Modifier) : s'il n'a pas changé, `Fournisseur` vide n'est pas rempli. */
   fournisseurInitial?: string;
-}): Promise<void> {
+}): Promise<number> {
   const { campagne, fournisseurInitial } = entree;
   const voulu = achatEcrit.parse(entree.voulu);
   const facture = await lireFacture(entree.cle);
@@ -285,6 +287,8 @@ export async function enregistrerAchat(entree: {
   const avant = facture.lignes.flatMap((a) => (a.stockProduit ? [a.stockProduit] : []));
   const utilises = new Set(produitIds.flatMap((p) => (p ? [stockDuProduit.get(p)] : [])));
   await nettoyerStocksVides(avant.filter((s) => !utilises.has(s)));
+  // 4. Sorties de stock des produits touchés : revalorisées au PMP glissant (decisions.md 14/12).
+  return revaloriserStocks([...avant, ...utilises]);
 }
 
 async function supprimerLignes(ids: readonly string[], facture: FactureLue): Promise<void> {
@@ -303,6 +307,8 @@ async function nettoyerStocksVides(ids: readonly string[]): Promise<void> {
 export async function supprimerAchat(cle: string): Promise<number> {
   const facture = await lireFacture(cle);
   await supprimerLignes(facture.lignes.map((a) => a.id), facture);
-  await nettoyerStocksVides(facture.lignes.flatMap((a) => (a.stockProduit ? [a.stockProduit] : [])));
+  const stocks = facture.lignes.flatMap((a) => (a.stockProduit ? [a.stockProduit] : []));
+  await nettoyerStocksVides(stocks);
+  await revaloriserStocks(stocks);
   return facture.lignes.length;
 }

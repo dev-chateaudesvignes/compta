@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Moulin } from "@/components/Moulin";
+import { estClose } from "@/lib/calculs/stock";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { exigerSession } from "@/lib/auth/session";
@@ -32,9 +34,15 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/usages">["s
       <main className="contenu">
         <div className="entete-ligne">
           <h1>Usages — campagne {courante?.nom ?? ""}</h1>
-          <span className="bouton-nouveau inactif" aria-disabled="true">
-            <span aria-hidden="true" className="plus">+</span> Nouvel usage (sortie de stock)
-          </span>
+          {courante && campagneSlug && !estClose(courante) ? (
+            <Link href={`/usages/nouvel?campagne=${campagneSlug}`} className="bouton-nouveau">
+              <span aria-hidden="true" className="plus">+</span> Nouvel usage (sortie de stock)
+            </Link>
+          ) : (
+            <span className="bouton-nouveau inactif" aria-disabled="true">
+              <span aria-hidden="true" className="plus">+</span> Nouvel usage (sortie de stock)
+            </span>
+          )}
         </div>
         {alertes.map((a) => (
           <p key={a} className="alerte-usages">{a}</p>

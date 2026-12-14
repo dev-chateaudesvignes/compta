@@ -83,9 +83,26 @@ async function supprimer(table: string, ids: readonly string[]): Promise<void> {
  */
 export async function nettoyerAchats(): Promise<number> {
   const achats = await lister("Achats", `LEFT({Fournisseur}, 9)="TEST-AUTO"`);
-  await supprimer("Usages", achats.flatMap((a) => (a.fields["Usages"] as string[] | undefined) ?? []));
+  const stocks = await lister("Stock produit", `LEFT({Clé}, 9)="TEST-AUTO"`);
+  // Usages des achats de test et sorties de stock des produits de test.
+  const usages = [...achats, ...stocks].flatMap((a) => (a.fields["Usages"] as string[] | undefined) ?? []);
+  await supprimer("Usages", [...new Set(usages)]);
   await supprimer("Achats", achats.map((a) => a.id));
-  await supprimer("Stock produit", (await lister("Stock produit", `LEFT({Clé}, 9)="TEST-AUTO"`)).map((r) => r.id));
+  await supprimer("Stock produit", stocks.map((r) => r.id));
   await supprimer("Produits", (await lister("Produits", `LEFT({Nom}, 9)="TEST-AUTO"`)).map((r) => r.id));
   return achats.length;
+}
+
+/** Crée un enregistrement (noms de champs lisibles, sélections par nom) ; renvoie son ID. */
+export async function creer(table: string, fields: Record<string, unknown>): Promise<string> {
+  const r = (await appel(encodeURIComponent(table), {
+    method: "POST",
+    body: JSON.stringify({ records: [{ fields }], typecast: true }),
+  })) as { records: Enr[] };
+  return r.records[0].id;
+}
+
+/** Modifie un enregistrement (noms de champs lisibles). */
+export async function modifier(table: string, id: string, fields: Record<string, unknown>): Promise<void> {
+  await appel(`${encodeURIComponent(table)}/${id}`, { method: "PATCH", body: JSON.stringify({ fields, typecast: true }) });
 }

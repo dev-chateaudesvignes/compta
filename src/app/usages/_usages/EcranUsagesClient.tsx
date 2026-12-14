@@ -4,10 +4,13 @@
  * Le filtrage se fait dans le navigateur (sans relire Airtable ; la recherche s'applique au choix d'une proposition ou à Entrée) ; l'état est recopié
  * dans l'URL (?sorte=…&q=…&tri=…) par `history.replaceState`, pour qu'un lien ou un rechargement le retrouve.
  */
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
 import { ChampRecherche } from "@/components/ChampRecherche";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
 import { listerUsages, ongletsUsages, suggestionsRecherche, ONGLET_PAR_DEFAUT, TRIS_USAGES, type EcranUsages, type TriUsages } from "@/lib/calculs/usages";
+import { supprimerUsageAction } from "../actions";
 import { lignesVue, messageVide, slugOnglet, totalVue, TRI_PAR_DEFAUT, type MontantVue } from "./vue";
 
 const classe = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
@@ -31,6 +34,8 @@ export function EcranUsagesClient({
   const [recherche, setRecherche] = useState(rechercheInitiale);
   const [tri, setTri] = useState<TriUsages>(triInitial);
   const [menu, setMenu] = useState<string | null>(null);
+  const [aSupprimer, setASupprimer] = useState<{ numero: string; question: string } | null>(null);
+  const router = useRouter();
 
   // Recopie dans l'URL (la campagne et les autres paramètres sont gardés).
   const majUrl = (o: string, q: string, t: TriUsages) => {
@@ -148,11 +153,20 @@ export function EcranUsagesClient({
                           {ouvert && (
                             <span role="menu" className="menu-actions">
                               {l.menu === "achat" ? (
-                                <EntreeModifier libelle="Modifier l’achat" />
+                                <EntreeModifier libelle="Modifier l’achat" href={l.hrefModifier ?? undefined} />
                               ) : (
                                 <>
-                                  <EntreeModifier />
-                                  <EntreeSupprimer />
+                                  <EntreeModifier href={l.hrefModifier ?? undefined} />
+                                  <EntreeSupprimer
+                                    onClick={
+                                      l.sortieASupprimer
+                                        ? () => {
+                                            setMenu(null);
+                                            setASupprimer({ numero: l.sortieASupprimer!, question: l.questionSuppression });
+                                          }
+                                        : undefined
+                                    }
+                                  />
                                 </>
                               )}
                             </span>
@@ -176,6 +190,17 @@ export function EcranUsagesClient({
           </table>
         )}
       </section>
+      {aSupprimer && (
+        <ConfirmerSuppression
+          question={aSupprimer.question}
+          supprimer={() => supprimerUsageAction(aSupprimer.numero)}
+          fermer={() => setASupprimer(null)}
+          apres={() => {
+            setASupprimer(null);
+            router.refresh();
+          }}
+        />
+      )}
     </>
   );
 }

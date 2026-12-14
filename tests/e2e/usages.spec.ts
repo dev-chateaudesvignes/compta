@@ -20,7 +20,8 @@ import {
 // Onglet, recherche et tri passent par l'interface ; l'URL n'est vérifiée qu'après coup (rechargement).
 // À égalité de tri, l'ordre dépend de l'ID de l'achat : les tris sont comparés sur la clé triée (date, montant,
 // libellé), pas sur l'ordre exact des ex æquo.
-// LECTURE SEULE : aucun test ne clique sur « Nouvel usage », « Modifier l'achat » ni « Supprimer ».
+// LECTURE SEULE : aucun test ne clique sur « Nouvel usage », « Modifier l'achat » ni « Supprimer »
+// (écritures : usages-ecriture.spec.ts).
 
 const URL_2425 = "/usages?campagne=2024-2025";
 
@@ -149,7 +150,7 @@ test.describe("Usages 2024 / 2025", () => {
     await pasDePlantage(page, erreurs);
   });
 
-  test("titre, campagne, onglet actif du menu, bouton Nouvel usage inactif", async ({ page }) => {
+  test("titre, campagne, onglet actif du menu, bouton Nouvel usage inactif (campagne terminée)", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Campagne" })).toHaveText(/2024 \/ 2025/);
     await expect(menuPrincipal(page).getByRole("link", { name: "Usages" })).toHaveAttribute("aria-current", "page");
     const nouvel = page.locator('main [aria-disabled="true"]').filter({ hasText: /Nouvel usage/ });
@@ -332,7 +333,7 @@ test.describe("Usages 2024 / 2025", () => {
     expect((await libelles(page)).slice(0, 2)).toEqual(["AFR Autrey les Gray", "AFR Autrey les Gray"]);
   });
 
-  test("menu ⋯ : « Modifier l’achat » seul et inactif, pas de Supprimer ; se ferme au clic ailleurs", async ({ page }) => {
+  test("menu ⋯ : « Modifier l’achat » seul (lien vers l'achat), pas de Supprimer ; se ferme au clic ailleurs", async ({ page }) => {
     const rangees = lignesUsages(page);
     const bouton = boutonActions(rangees.nth(0));
     await expect(bouton).toHaveAttribute("aria-label", /NP 14\.36\.0.*31\/12\/2025/);
@@ -342,9 +343,8 @@ test.describe("Usages 2024 / 2025", () => {
     const menu = page.getByRole("menu");
     await expect(menu).toHaveCount(1);
     await expect(menu.getByRole("menuitem")).toHaveText([/^\s*Modifier l[’']achat\s*$/]);
-    await expect(menu.getByRole("menuitem")).toHaveAttribute("aria-disabled", "true");
+    await expect(menu.getByRole("menuitem")).toHaveAttribute("href", /^\/achats\/2425-[\w-]+\/modifier$/);
     await expect(menu.getByText(/Supprimer/)).toHaveCount(0);
-    await expect(menu.locator("a[href]")).toHaveCount(0);
 
     await cliquerAilleurs(page);
     await expect(page.getByRole("menu")).toHaveCount(0);

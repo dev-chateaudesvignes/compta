@@ -66,7 +66,7 @@ export async function enregistrerAchatAction(brut: z.input<typeof entree>): Prom
 
     cle ??= await cleNouvelleFacture(campagne.anneeDeRecolte);
     ecritureCommencee = true;
-    await enregistrerAchat({ cle, campagne, voulu: r.valeurs, fournisseurInitial: nouvel ? undefined : fournisseurInitial });
+    const autres = await enregistrerAchat({ cle, campagne, voulu: r.valeurs, fournisseurInitial: nouvel ? undefined : fournisseurInitial });
 
     const v = r.valeurs;
     const total = v.lignes.reduce((a, l) => a + Math.round((l.montantProduitEur + (l.taxesEur ?? 0)) * 100), 0) / 100;
@@ -78,6 +78,7 @@ export async function enregistrerAchatAction(brut: z.input<typeof entree>): Prom
         { k: "Facture", v: v.fournisseur },
         { k: "Lignes", v: String(v.lignes.length) },
         { k: "Total", v: eur(total) },
+        ...(autres ? [{ k: "Sorties de stock recalculées", v: String(autres) }] : []),
       ],
     };
   } catch (err) {
