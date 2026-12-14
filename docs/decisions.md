@@ -9,6 +9,28 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 14/12/2026 — Formulaires Admin (Parcelle, Champ, Assolement, Cultures)
+- **Décision** :
+  - **Parcelle** (`/admin/parcelles/nouvelle`, `/admin/parcelles/<id>/modifier`) : Lieu-dit et Commune choisis parmi les **options existantes** de ces deux listes Airtable (pas de « + Nouveau lieu-dit » : l'app ne crée jamais d'option). Surface cadastre, propriétaire, fin de bail facultatifs. Section unique (accents et espaces ignorés). Modifier n'écrit que les champs changés. Supprimer : seulement une parcelle rattachée à aucun champ (« Oui, supprimer / Non, garder »).
+  - **Champ** (`/admin/champs/nouveau?campagne=…`, `/admin/champs/<id>/modifier`) : créé sur la campagne affichée ; parcelles facultatives (recherche, ✕ pour retirer) ; surface PAC vide = surface proposée en gris (somme des parts des parcelles). **Renommer un champ réécrit la `Clé` de ses lignes d'assolement** (`<Champ>-<Année>-<Culture>`). Supprimer : seulement un champ absent de l'assolement.
+  - **Assolement** : tableau modifiable sur place (champ, culture, surface, « Retirer » avec confirmation, « + Ajouter une ligne »), enregistré d'un coup par « Enregistrer l'assolement » (« Annuler les modifications » remet la base). Refusé : ligne sans champ de la campagne, sans culture, surface vide ou à 0, champ ayant deux fois la même culture, **retrait d'une ligne qui a des livraisons**. Un écart de total (assolement ≠ champs) **n'empêche pas** d'enregistrer : le bouton du contrôle reste rouge. Chaque ligne écrite reçoit Clé, Campagne, Champ, Culture, Surface et le lien **Synthèse** ; si la culture n'a pas encore de ligne Synthèse sur la campagne, elle est créée (Clé `<Culture>-<Année>`, Campagne, Culture). Rejouable après une coupure : une ligne ajoutée reprend la ligne déjà créée de même champ et culture (pas de doublon) ; seules les lignes qui changent sont écrites.
+  - **Cultures** : « Affichée / Masquée » enregistré au clic ; « Modifier » ouvre les cases des champs de la livraison (Enregistrer / Annuler), absent pour une culture qui ne se livre pas (Jachère) ; « Ajouter la culture » : nom obligatoire et nouveau (accents ignorés), couleur de la palette, mesures cochées ; créée Affichée, Se livre, `Ordre` = après la dernière. Une ligne d'assolement garde sa culture même masquée.
+  - **À proposer à Nardis (changement de structure, non fait)** : passer `Parcellaire.Lieu-dit` et `Parcellaire.Commune` en **texte** pour pouvoir saisir un nouveau lieu-dit ou une nouvelle commune depuis l'app. En attendant, un nouveau lieu-dit s'ajoute comme option dans Airtable.
+- **Par** : agent (à valider)
+- **Pourquoi** : maquettes Admin ; décision de Nardis du jour (campagne affichée seule, champs facultatifs, campagnes terminées modifiables) ; pas de `typecast` (l'app ne change pas la structure de la base, CLAUDE.md §0.3).
+- **Impact** : `src/lib/formulaires/admin.ts`, `src/lib/donnees/formulaire-admin.ts`, `src/app/admin/actions.ts`, `src/app/admin/_formulaires/`, `src/app/admin/parcelles/`, `src/app/admin/champs/`, `EcranAdminClient.tsx` ; tables Parcellaire, Champs, Assolement, Synthèse, Cultures ; tests `admin-ecriture.spec.ts`.
+- **Écarté** : un formulaire séparé par ligne d'assolement (la maquette édite le tableau sur place) ; bloquer l'enregistrement quand le total ne tombe pas juste (la saisie se fait souvent en plusieurs fois).
+
+### 14/12/2026 — Admin : campagne d'un champ, champs facultatifs, campagnes terminées
+- **Décision** :
+  - **Nouveau / Modifier champ** : le champ est créé ou modifié **pour la campagne affichée seulement** (pas de cases « Campagnes » ; la maquette en avait). « Nouvelle campagne » recopie les champs l'année suivante.
+  - **Parcelle facultative sur un champ** (la surface PAC est alors à taper) et **surface cadastre facultative** sur une parcelle (informative).
+  - **Campagnes terminées** : Parcellaire, champs, assolement et cultures restent modifiables dans Admin, pour corriger l'historique ; les montants déjà répartis au prorata ne sont pas recalculés.
+- **Par** : Nardis
+- **Pourquoi** : règle « un champ = une ligne par campagne » (02/12) ; « Autre (soja 2026) » n'a pas de parcelle et 5 parcelles n'ont pas de surface cadastre.
+- **Impact** : formulaires Parcelle et Champ, onglet Assolement.
+- **Tranche** : les deux points « À trancher » de « Écran Admin : règles d'affichage, de contrôle et de suppression » (10/12).
+
 ### 14/12/2026 — Formulaire Usage (sortie de stock : Nouvel / Modifier / Supprimer) et revalorisation des sorties
 - **Décision** :
   - **Pages** : `/usages/nouvel?campagne=…`, `/usages/<N° sortie>/modifier` ; Supprimer depuis le menu ⋯ de l'écran Usages (« Supprimer cet usage ? Le produit retourne en stock. »). « Modifier l'achat » du menu ⋯ ouvre maintenant l'achat. Écran de fin avec récapitulatif, comme la maquette.
@@ -130,6 +152,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Pourquoi** : maquettes `Admin`, `NouvelleParcelle`, `NouveauChamp` ; règle « un champ = une ligne par campagne » (02/12) ; ne rien laisser d'orphelin (CLAUDE.md §7).
 - **Impact** : `src/lib/calculs/admin.ts`, écran `/admin`, formulaires Parcelle / Champ / Culture.
 - **À trancher** : formulaires Nouveau / Modifier champ : la maquette permet de cocher plusieurs campagnes, la décision du 27/11 dit « créé pour la campagne affichée ». Parcelles obligatoires sur un champ (maquette) alors que « Autre (soja 2026) » n'en a pas ; surface cadastre obligatoire alors que 5 parcelles n'en ont pas.
+  → « À trancher » tranché le 14/12/2026 (voir « Admin : campagne d'un champ, champs facultatifs, campagnes terminées »)
 
 ### 10/12/2026 — Écran Usages : règles d'affichage et de calcul
 - **Décision** :

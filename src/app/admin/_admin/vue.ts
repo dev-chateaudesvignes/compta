@@ -10,7 +10,9 @@ import {
   MESURES_LIVRAISON,
   PALETTE_CULTURES,
   type Cellule,
+  type ChampDeCampagne,
   type EcranAdmin,
+  type OptionListe,
   type Suppression,
   type Texte,
 } from "@/lib/calculs/admin";
@@ -56,8 +58,8 @@ function uniques(libelles: string[]): string[] {
   });
 }
 
-export type SuppressionVue = Pick<Suppression, "possible" | "raison">;
-const supp = (s: Suppression): SuppressionVue => ({ possible: s.possible, raison: s.raison });
+export type SuppressionVue = Pick<Suppression, "possible" | "raison" | "confirmation">;
+const supp = (s: Suppression): SuppressionVue => ({ possible: s.possible, raison: s.raison, confirmation: s.confirmation });
 
 // ---------- Parcellaire ----------
 
@@ -91,6 +93,10 @@ export type ChampVue = {
 
 export type LigneAssolementVue = {
   id: string;
+  champId: string | null;
+  cultureId: string | null;
+  /** Surface à la française pour la case (« 21,58 ») ; "" si vide ou à vérifier. */
+  surfaceSaisie: string;
   champ: AffA;
   culture: AffA;
   couleur: string;
@@ -109,6 +115,8 @@ export type CultureVue = {
   affichee: boolean;
   texteLivraison: string;
   modifiable: boolean;
+  /** Mesures de livraison cochées (cases du bouton Modifier). */
+  mesures: string[];
 };
 
 export type VueAdmin = {
@@ -118,6 +126,9 @@ export type VueAdmin = {
     titre: string;
     lignes: LigneAssolementVue[];
     total: AffA;
+    optionsChamp: OptionListe[];
+    optionsCulture: OptionListe[];
+    champsDeLaCampagne: ChampDeCampagne[];
     controle: { ok: boolean; libelle: string; totalAssolement: string; totalChamps: string; message: string; champsAVerifier: string[] };
   };
   cultures: {
@@ -186,6 +197,9 @@ export function vueAdmin(e: EcranAdmin): VueAdmin {
     lignes: e.assolement.lignes.map(
       (a): LigneAssolementVue => ({
         id: a.id,
+        champId: a.champId,
+        cultureId: a.cultureId,
+        surfaceSaisie: a.surfaceHa.valeur === null ? "" : a.surfaceHa.valeur.toLocaleString("fr-FR", { maximumFractionDigits: 4, useGrouping: false }),
         champ: texteAff(a.champ),
         culture: texteAff(a.culture),
         couleur: a.couleur,
@@ -196,6 +210,15 @@ export function vueAdmin(e: EcranAdmin): VueAdmin {
       }),
     ),
     total: surfaceAff(k.totalAssolementHa),
+    // Une ligne garde sa culture même masquée (rien n'est changé en silence).
+    optionsChamp: e.assolement.optionsChamp,
+    optionsCulture: [
+      ...e.assolement.optionsCulture,
+      ...e.assolement.lignes
+        .filter((a) => a.cultureId && !e.assolement.optionsCulture.some((o) => o.valeur === a.cultureId))
+        .map((a) => ({ valeur: a.cultureId!, libelle: a.culture.valeur ?? A_VERIFIER, couleur: a.couleur })),
+    ].filter((o, i, t) => t.findIndex((x) => x.valeur === o.valeur) === i),
+    champsDeLaCampagne: e.assolement.champsDeLaCampagne,
     controle: {
       ok: k.ok,
       libelle: k.libelle,
@@ -217,6 +240,7 @@ export function vueAdmin(e: EcranAdmin): VueAdmin {
         affichee: c.affichee,
         texteLivraison: c.texteLivraison,
         modifiable: c.modifiable,
+        mesures: c.mesures,
       }),
     ),
     mesures: [...MESURES_LIVRAISON],

@@ -758,7 +758,7 @@ export type CaseParcelle = "lieuDit" | "nouveauLieuDit" | "section" | "commune" 
 
 /**
  * Erreurs au clic sur Enregistrer (maquettes Nouvelle / Modifier parcelle) : lieu-dit, nom du nouveau lieu-dit,
- * section, commune, surfaces PAC et cadastre vides, à 0 ou illisibles. Propriétaire et fin de bail facultatifs.
+ * section, commune, surface PAC vide, à 0 ou illisible. Surface cadastre, propriétaire et fin de bail facultatifs.
  * En plus de la maquette : section déjà utilisée par une autre parcelle (la section est la clé de la table).
  * Renvoie le message de chaque case en rouge.
  */
@@ -777,8 +777,8 @@ export function erreursParcelle(
   if (!s.commune.trim()) e.commune = "Indiquez la commune.";
   const pac = surfaceTapee(s.surfacePac);
   if (pac.valeur === null || pac.erreur) e.surfacePac = "La surface ne peut pas être vide ou à 0.";
-  const cad = surfaceTapee(s.surfaceCadastre);
-  if (cad.valeur === null || cad.erreur) e.surfaceCadastre = "La surface ne peut pas être vide ou à 0.";
+  // Surface cadastre facultative (informative ; Nardis, 14/12) : refusée seulement si tapée et illisible ou ≤ 0.
+  if (surfaceTapee(s.surfaceCadastre).erreur) e.surfaceCadastre = "La surface ne peut pas être à 0.";
   return e;
 }
 
@@ -788,7 +788,7 @@ export function parcelleAEcrire(s: SaisieParcelle): {
   lieuDit: string;
   commune: string;
   surfacePacHa: number;
-  surfaceCadastreHa: number;
+  surfaceCadastreHa: number | null;
   proprietaire: string | null;
   finDeBail: string | null;
 } {
@@ -797,7 +797,7 @@ export function parcelleAEcrire(s: SaisieParcelle): {
     lieuDit: (s.lieuDit === NOUVEAU_LIEU_DIT ? s.nouveauLieuDit : s.lieuDit).trim(),
     commune: s.commune.trim(),
     surfacePacHa: lireNombreFr(s.surfacePac) ?? 0,
-    surfaceCadastreHa: lireNombreFr(s.surfaceCadastre) ?? 0,
+    surfaceCadastreHa: lireNombreFr(s.surfaceCadastre),
     proprietaire: s.proprietaire.trim() || null,
     finDeBail: s.finDeBail.trim() || null,
   };
@@ -933,8 +933,8 @@ export function surfaceRetenue(s: Pick<SaisieChamp, "surfacePac">, proposee: num
 }
 
 /**
- * Erreurs au clic sur Enregistrer (maquettes Nouveau / Modifier champ) : nom, au moins une parcelle, au moins une
- * campagne, surface retenue ≠ 0 (une surface tapée illisible ou négative est aussi refusée). En plus de la
+ * Erreurs au clic sur Enregistrer (maquettes Nouveau / Modifier champ) : nom, campagne (celle affichée, decisions.md
+ * 14/12), surface retenue ≠ 0 (sans parcelle, la surface est à taper) (une surface tapée illisible ou négative est aussi refusée). En plus de la
  * maquette : nom déjà pris par un autre champ d'une campagne cochée (« unique dans la campagne », schema.md).
  */
 export function erreursChamp(
@@ -954,7 +954,7 @@ export function erreursChamp(
       e.nom = `Un champ porte déjà ce nom en ${noms.join(", ")}.`;
     }
   }
-  if (!s.parcelles.length) e.parcelles = "Ajoutez au moins une parcelle.";
+  // Parcelles facultatives (« Autre (soja 2026) » n'en a pas ; Nardis, 14/12). Une seule campagne : celle affichée.
   if (!s.campagnes.length) e.campagnes = "Choisissez au moins une campagne.";
   const tapee = surfaceTapee(s.surfacePac);
   const v = surfaceRetenue(s, proposee);

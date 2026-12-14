@@ -106,3 +106,25 @@ export async function creer(table: string, fields: Record<string, unknown>): Pro
 export async function modifier(table: string, id: string, fields: Record<string, unknown>): Promise<void> {
   await appel(`${encodeURIComponent(table)}/${id}`, { method: "PATCH", body: JSON.stringify({ fields, typecast: true }) });
 }
+
+/**
+ * Supprime les enregistrements Admin de test (nom, section ou clé commençant par TEST-AUTO) : lignes d'assolement
+ * des champs de test, champs, parcelles, lignes de Synthèse et cultures. Renvoie le nombre d'enregistrements supprimés.
+ */
+export async function nettoyerAdmin(): Promise<number> {
+  const test = (champ: string) => `LEFT({${champ}}, 9)="TEST-AUTO"`;
+  const champs = await lister("Champs", test("Nom"));
+  const assol = new Set([
+    ...champs.flatMap((c) => (c.fields["Assolement"] as string[] | undefined) ?? []),
+    ...(await lister("Assolement", test("Clé"))).map((r) => r.id),
+  ]);
+  const parcelles = await lister("Parcellaire", test("Section"));
+  const synthese = await lister("Synthèse", test("Clé"));
+  const cultures = await lister("Cultures", test("Nom"));
+  await supprimer("Assolement", [...assol]);
+  await supprimer("Champs", champs.map((r) => r.id));
+  await supprimer("Parcellaire", parcelles.map((r) => r.id));
+  await supprimer("Synthèse", synthese.map((r) => r.id));
+  await supprimer("Cultures", cultures.map((r) => r.id));
+  return assol.size + champs.length + parcelles.length + synthese.length + cultures.length;
+}

@@ -35,6 +35,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/admin">["se
           vue={vue}
           ongletInitial={lireOnglet(un(params.onglet))}
           lieuInitial={lireLieuDit(vue, un(params.lieu))}
+          campagneSlug={campagneSlug}
         />
       </main>
     </div>

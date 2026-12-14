@@ -16,7 +16,7 @@ import {
 // dans Airtable le 10/12). Parcellaire : toutes les parcelles (39 · 88,66 ha), colonne « Champ » = champs de la
 // campagne affichée. Lieux-dits par ordre alphabétique, le premier par défaut (la maquette ouvrait « En Combe
 // Martin » : la décision du 10/12 prime). Propriétaires non vérifiés (données personnelles, pas dans les tests).
-// LECTURE SEULE : aucun test ne déclenche une écriture ; les boutons d'écriture doivent être aria-disabled.
+// LECTURE SEULE : aucun test ne déclenche une écriture (écritures : admin-ecriture.spec.ts).
 
 const URL_2425 = "/admin?campagne=2024-2025";
 const URL_2526 = "/admin?campagne=2025-2026";
@@ -167,17 +167,12 @@ async function ouvrirMenu(page: Page, libelle: string) {
   return menu;
 }
 
-/** Toutes les commandes d'écriture visibles sont inactives : aucun lien, aucun bouton actif. */
-async function ecrituresInactives(page: Page, textesBoutons: (string | RegExp)[]) {
+/** Commandes d'écriture visibles et actives (pas d'aria-disabled). */
+async function ecrituresActives(page: Page, textesBoutons: (string | RegExp)[]) {
   for (const t of textesBoutons) {
-    // Hors en-têtes de tableau (« Retirer » y est aussi, en texte pour lecteur d'écran).
     const b = page.locator("main").getByText(t, { exact: typeof t === "string" }).and(page.locator(":not(th *)"));
     await expect(b.first(), `« ${t} » visible`).toBeVisible();
-    for (const x of await b.all()) {
-      const porteur = x.locator("xpath=ancestor-or-self::*[@aria-disabled][1]");
-      await expect(porteur, `« ${t} » inactif`).toHaveAttribute("aria-disabled", "true");
-      await expect(x.locator("xpath=ancestor-or-self::a[@href]")).toHaveCount(0);
-    }
+    for (const x of await b.all()) await expect(x.locator("xpath=ancestor-or-self::*[@aria-disabled='true']"), `« ${t} » actif`).toHaveCount(0);
   }
 }
 
@@ -280,15 +275,15 @@ test.describe("Admin — Parcellaire", () => {
     expect(await colonne(tabParcelles(page), 1)).toEqual(["C 199", "C 380"]);
   });
 
-  test("menu ⋯ : parcelle liée à un champ = Supprimer bloqué avec la raison ; Modifier inactif", async ({ page }) => {
+  test("menu ⋯ : parcelle liée à un champ = Supprimer bloqué avec la raison ; Modifier ouvre la parcelle", async ({ page }) => {
     await choisirLieu(page, "En Combe Martin");
     const menu = await ouvrirMenu(page, "Actions pour la parcelle ZC 22");
     const items = menu.getByRole("menuitem");
     await expect(items).toHaveCount(2);
     await expect(items.nth(0)).toHaveText(/^\s*Modifier\s*$/);
-    for (const i of await items.all()) await expect(i).toHaveAttribute("aria-disabled", "true");
+    await expect(items.nth(0)).toHaveAttribute("href", /^\/admin\/parcelles\/rec\w{14}\/modifier\?campagne=2024-2025$/);
+    await expect(items.nth(1)).toHaveAttribute("aria-disabled", "true");
     await expect(items.nth(1)).toHaveText(/^\s*Supprimer\s*Rattachée au champ Combe Martin\s*$/);
-    await expect(menu.locator("a[href]")).toHaveCount(0);
     await cliquerAilleurs(page);
     await expect(page.getByRole("menu")).toHaveCount(0);
 
@@ -306,16 +301,20 @@ test.describe("Admin — Parcellaire", () => {
     await expect(page.getByText("Oui, supprimer")).toHaveCount(0);
   });
 
-  test("seule C 199 peut être supprimée (raison absente), mais le bouton reste inactif", async ({ page }) => {
+  test("seule C 199 peut être supprimée (bouton actif) ; les autres ont la raison", async ({ page }) => {
     const supprimables: string[] = [];
     for (const ld of LIEUX_DITS) {
       await choisirLieu(page, ld);
       for (const section of await colonne(tabParcelles(page), 1)) {
         const menu = await ouvrirMenu(page, `Actions pour la parcelle ${section}`);
         const supp = menu.getByRole("menuitem").nth(1);
-        if (/^\s*Supprimer\s*$/.test((await supp.textContent()) ?? "")) supprimables.push(section);
-        else await expect(supp, section).toHaveText(/^\s*Supprimer\s*Rattachée/);
-        await expect(supp).toHaveAttribute("aria-disabled", "true");
+        if (/^\s*Supprimer\s*$/.test((await supp.textContent()) ?? "")) {
+          supprimables.push(section);
+          await expect(supp).not.toHaveAttribute("aria-disabled", "true");
+        } else {
+          await expect(supp, section).toHaveText(/^\s*Supprimer\s*Rattachée/);
+          await expect(supp).toHaveAttribute("aria-disabled", "true");
+        }
         await cliquerAilleurs(page);
         await expect(page.getByRole("menu")).toHaveCount(0);
       }
@@ -326,8 +325,9 @@ test.describe("Admin — Parcellaire", () => {
     await expect(page.getByText("Oui, supprimer")).toHaveCount(0);
   });
 
-  test("« + Nouvelle parcelle » inactif", async ({ page }) => {
-    await ecrituresInactives(page, ["+ Nouvelle parcelle"]);
+  test("« + Nouvelle parcelle » ouvre le formulaire avec le lieu-dit affiché", async ({ page }) => {
+    await ecrituresActives(page, ["+ Nouvelle parcelle"]);
+    await expect(page.getByRole("link", { name: "+ Nouvelle parcelle" })).toHaveAttribute("href", "/admin/parcelles/nouvelle?campagne=2024-2025&lieu=Au%20Pommier");
   });
 
   test("lieu-dit gardé dans l'URL et au rechargement", async ({ page }) => {
@@ -395,12 +395,13 @@ test.describe("Admin — Champs", () => {
     const erreurs = surveillerErreurs(page);
     await page.goto(URL_2425);
     await verifierChamps(page, CHAMPS_2425, "63,98", "2024 / 2025");
-    await ecrituresInactives(page, ["+ Nouveau champ"]);
+    await expect(page.getByRole("link", { name: "+ Nouveau champ" })).toHaveAttribute("href", "/admin/champs/nouveau?campagne=2024-2025");
     const menu = await ouvrirMenu(page, "Actions pour le champ Combe Martin");
     const items = menu.getByRole("menuitem");
     await expect(items.nth(0)).toHaveText(/^\s*Modifier\s*$/);
+    await expect(items.nth(0)).toHaveAttribute("href", /^\/admin\/champs\/rec\w{14}\/modifier$/);
     await expect(items.nth(1)).toHaveText(/^\s*Supprimer\s*Utilisé dans l[’']assolement\s*$/);
-    for (const i of await items.all()) await expect(i).toHaveAttribute("aria-disabled", "true");
+    await expect(items.nth(1)).toHaveAttribute("aria-disabled", "true");
     await cliquerAilleurs(page);
     await expect(page.getByRole("menu")).toHaveCount(0);
     // Un seul menu à la fois.
@@ -428,8 +429,15 @@ async function verifierAssolement(page: Page, attendu: LigneAssol[], total: stri
   const t = tabAssol(page);
   await expect(t.getByRole("columnheader")).toHaveText([/^\s*Champ\s*$/, /^\s*Culture\s*$/, /^\s*Surface \(ha\)\s*$/, /^\s*Retirer\s*$/]);
   await expect(sansTotal(t)).toHaveCount(attendu.length);
-  const lues = (await Promise.all([colonne(t, 1), colonne(t, 2), colonne(t, 3)])) as string[][];
-  expect(lues[0].map((c, i) => [c, lues[1][i].replace(/’/g, "'"), lues[2][i]])).toEqual(attendu);
+  // Lignes éditables : champ et culture choisis dans les listes, surface dans la case.
+  const lues = await sansTotal(t).evaluateAll((rs) =>
+    rs.map((r) => {
+      const [ch, cu] = [...r.querySelectorAll("select")] as HTMLSelectElement[];
+      const ha = r.querySelector("input") as HTMLInputElement;
+      return [ch.selectedOptions[0].text, cu.selectedOptions[0].text.replace(/’/g, "'"), ha.value];
+    }),
+  );
+  expect(lues).toEqual(attendu.map(([c, k, h]) => [c, k, h.replace(/\s/g, "").replace(/,00$/, "").replace(/(,\d)0$/, "$1")]));
   const tot = ligneTotal(t).getByRole("cell");
   await expect(tot.nth(0)).toHaveText(/^\s*Total de l['’]assolement\s*$/);
   await expect(tot.nth(1)).toHaveText(cellule(total));
@@ -439,9 +447,9 @@ async function verifierAssolement(page: Page, attendu: LigneAssol[], total: stri
   );
   const rgb = (h: string) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
   expect(couleurs).toEqual(attendu.map((l) => rgb(CULTURES.find((c) => c[0] === l[1])![1])));
-  // Lecture seule : pas de liste ni de case modifiable, « Retirer » inactif partout.
-  await expect(t.locator("select, input:not([readonly])")).toHaveCount(0);
-  await ecrituresInactives(page, ["Retirer", "+ Ajouter une ligne"]);
+  await ecrituresActives(page, ["+ Ajouter une ligne"]);
+  // Pas de modification : pas de bouton Enregistrer.
+  await expect(page.getByRole("button", { name: "Enregistrer l'assolement" })).toHaveCount(0);
 }
 
 async function verifierControle(page: Page, total: string) {
@@ -513,30 +521,25 @@ test.describe("Admin — Cultures", () => {
       const choix = r.getByRole("group");
       await expect(choix.getByRole("button", { name: "Affichée" })).toHaveAttribute("aria-pressed", "true");
       await expect(choix.getByRole("button", { name: "Masquée" })).toHaveAttribute("aria-pressed", "false");
-      for (const b of await choix.getByRole("button").all()) await expect(b).toHaveAttribute("aria-disabled", "true");
       const modifier = r.getByRole("button", { name: /Modifier/ });
       if (mesures === null) await expect(modifier, `${nom} : pas de Modifier`).toHaveCount(0);
-      else {
-        await expect(modifier, `${nom} : Modifier`).toHaveCount(1);
-        await expect(modifier).toHaveAttribute("aria-disabled", "true");
-      }
+      else await expect(modifier, `${nom} : Modifier`).toHaveCount(1);
     }
     await pasDePlantage(page, erreurs);
   });
 
-  test("Nouvelle culture : 9 mesures, couleur proposée, tout inactif", async ({ page }) => {
+  test("Nouvelle culture : 9 mesures, couleur proposée", async ({ page }) => {
     const erreurs = surveillerErreurs(page);
     await page.goto(URL_2425);
     await ouvrir(page, "Cultures");
     await expect(page.getByRole("heading", { name: "Nouvelle culture" })).toBeVisible();
-    await expect(page.getByLabel("Nom")).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByLabel("Nom")).toBeEditable();
     const mesures = page.getByRole("group", { name: "Champs de la livraison" }).getByRole("button");
     await expect(mesures).toHaveCount(9);
-    for (const m of await mesures.all()) await expect(m).toHaveAttribute("aria-disabled", "true");
     const couleurs = page.getByRole("group", { name: "Couleur" }).getByRole("button");
     await expect(couleurs.first()).toBeVisible();
     await expect(page.getByRole("group", { name: "Couleur" }).locator('[aria-pressed="true"]')).toHaveCount(1);
-    await ecrituresInactives(page, ["Ajouter la culture"]);
+    await ecrituresActives(page, ["Ajouter la culture"]);
     await pasDePlantage(page, erreurs);
   });
 });
@@ -604,23 +607,6 @@ test.describe("Admin — navigation", () => {
     await expect(boutonControle(page)).toBeVisible();
     await ouvrir(page, "Cultures");
     await expect(lignes(tabCultures(page))).toHaveCount(CULTURES.length);
-    await pasDePlantage(page, erreurs);
-  });
-
-  test("tous les éléments marqués comme commandes d'écriture sont inactifs dans chaque onglet", async ({ page }) => {
-    const erreurs = surveillerErreurs(page);
-    await page.goto(URL_2425);
-    for (const nom of ONGLETS) {
-      await ouvrir(page, nom);
-      // Aucun bouton ni lien d'écriture actif dans le panneau (seuls les onglets, lieux-dits, ⋯ et le contrôle sont actifs).
-      const actifs = await page.getByRole("tabpanel").locator("button:not([aria-disabled='true']), a[href]").evaluateAll((bs) =>
-        bs.map((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").replace(/\s+/g, " ").trim()),
-      );
-      const autorises = (s: string) =>
-        /^Actions pour (la parcelle|le champ) /.test(s) || LIEUX_DITS.includes(s) || /Contrôle des surfaces/.test(s) || s === "Fermer le menu";
-      expect(actifs.filter((s) => !autorises(s)), `${nom} : boutons actifs inattendus`).toEqual([]);
-    }
-    await expect(page.locator("form")).toHaveCount(0);
     await pasDePlantage(page, erreurs);
   });
 });

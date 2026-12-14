@@ -13,8 +13,7 @@ const schemaConnexion = z.strictObject({
   motDePasse: z.string().min(1),
 });
 
-const MSG_INDISPONIBLE =
-  "La connexion ne marche pas pour le moment. Prévenez Guillaume.";
+const MSG_INDISPONIBLE = "Connexion impossible pour le moment. Réessayez plus tard.";
 
 function memeMotDePasse(saisi: string, attendu: string): boolean {
   // Comparaison à temps constant (on compare les empreintes, de même longueur).

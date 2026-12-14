@@ -1,22 +1,40 @@
 "use client";
 /**
- * Partie interactive de l'écran Admin (maquette Admin.dc.html) : onglets, lieu-dit, menus ⋯, détail du contrôle des
- * surfaces. Lecture seule : tout ce qui crée, modifie, retire ou supprime est visible mais inactif.
+ * Partie interactive de l'écran Admin (maquette Admin.dc.html) : onglets, lieu-dit, menus ⋯ (Modifier, Supprimer),
+ * assolement éditable (enregistré d'un coup par « Enregistrer l'assolement »), cultures (Affichée / Masquée, champs
+ * de la livraison, nouvelle culture). Les écritures passent par les server actions (../actions.ts).
  * Onglet et lieu-dit sont recopiés dans l'URL (?onglet=…&lieu=…) par `history.replaceState`.
  */
-import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
+import { controleSurfaces, lireNombreFr } from "@/lib/calculs/admin";
+import {
+  creerCultureAction,
+  enregistrerAssolementAction,
+  modifierCultureAction,
+  supprimerChampAction,
+  supprimerParcelleAction,
+  type ResultatSimple,
+} from "../actions";
 import { ONGLET_PAR_DEFAUT, ONGLETS_ADMIN, type AffA, type OngletAdmin, type SuppressionVue, type VueAdmin } from "./vue";
 
 const classe = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
 const etat = (a: AffA) => classe(a.vide && "mut", a.aVerifier && "averif");
+const texteHa = (x: number | null) => (x === null ? "à vérifier" : x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
-function Menu({ id, libelle, suppression, menu, setMenu }: {
+type ASupprimer = { question: string; supprimer: () => Promise<ResultatSimple> };
+
+function Menu({ id, libelle, suppression, menu, setMenu, hrefModifier, demanderSuppression }: {
   id: string;
   libelle: string;
   suppression: SuppressionVue;
   menu: string | null;
   setMenu: (m: string | null) => void;
+  hrefModifier: string;
+  demanderSuppression: () => void;
 }) {
   const ouvert = menu === id;
   return (
@@ -24,9 +42,14 @@ function Menu({ id, libelle, suppression, menu, setMenu }: {
       <BoutonActions libelle={libelle} ouvert={ouvert} basculer={() => setMenu(ouvert ? null : id)} />
       {ouvert && (
         <span role="menu" className="menu-actions">
-          <EntreeModifier />
+          <EntreeModifier href={hrefModifier} />
           {suppression.possible ? (
-            <EntreeSupprimer />
+            <EntreeSupprimer
+              onClick={() => {
+                setMenu(null);
+                demanderSuppression();
+              }}
+            />
           ) : (
             <span role="menuitem" aria-disabled="true" className="mi bloque">
               <span>Supprimer</span>
@@ -39,11 +62,86 @@ function Menu({ id, libelle, suppression, menu, setMenu }: {
   );
 }
 
-export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: VueAdmin; ongletInitial: OngletAdmin; lieuInitial: string }) {
+type LigneEditee = { cle: number; id: string | null; champId: string | null; cultureId: string | null; surface: string; raisonRetrait: string | null };
+
+export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug }: {
+  vue: VueAdmin;
+  ongletInitial: OngletAdmin;
+  lieuInitial: string;
+  campagneSlug?: string;
+}) {
+  const router = useRouter();
   const [onglet, setOnglet] = useState<OngletAdmin>(ongletInitial);
   const [lieu, setLieu] = useState(lieuInitial);
   const [menu, setMenu] = useState<string | null>(null);
   const [controle, setControle] = useState(false);
+  const [aSupprimer, setASupprimer] = useState<ASupprimer | null>(null);
+  const [enCours, demarrer] = useTransition();
+  const q = campagneSlug ? `?campagne=${campagneSlug}` : "";
+
+  // ---------- Assolement éditable ----------
+  const depart = (): LigneEditee[] =>
+    vue.assolement.lignes.map((a, i) => ({ cle: i, id: a.id, champId: a.champId, cultureId: a.cultureId, surface: a.surfaceSaisie, raisonRetrait: a.raisonRetrait }));
+  const [lignes, setLignes] = useState<LigneEditee[]>(depart);
+  const [prochaine, setProchaine] = useState(vue.assolement.lignes.length);
+  const [modifie, setModifie] = useState(false);
+  const [aRetirer, setARetirer] = useState<number | null>(null);
+  const [erreursAssol, setErreursAssol] = useState<string[][]>([]);
+  const [bandeauAssol, setBandeauAssol] = useState<string | null>(null);
+  // Après un enregistrement (router.refresh), les lignes repartent de la base.
+  const [source, setSource] = useState(vue.assolement.lignes);
+  if (source !== vue.assolement.lignes) {
+    setSource(vue.assolement.lignes);
+    setLignes(depart());
+    setProchaine(vue.assolement.lignes.length);
+    setModifie(false);
+  }
+  const majLigne = (cle: number, o: Partial<LigneEditee>) => {
+    setLignes((ls) => ls.map((l) => (l.cle === cle ? { ...l, ...o } : l)));
+    setModifie(true);
+  };
+  const ctrl = controleSurfaces(
+    vue.assolement.champsDeLaCampagne,
+    lignes.map((l) => ({ champId: l.champId, cultureId: l.cultureId, surfaceHa: lireNombreFr(l.surface) })),
+    new Set(vue.assolement.optionsCulture.map((o) => o.valeur)),
+  );
+  const totalAssol = ctrl.totalAssolementHa.valeur;
+  const champsVue = new Map(vue.assolement.champsDeLaCampagne.map((c) => [c.id, c]));
+
+  function enregistrerAssolement() {
+    if (enCours || !campagneSlug) return;
+    demarrer(async () => {
+      const r = await enregistrerAssolementAction({
+        campagne: campagneSlug,
+        lignes: lignes.map((l) => ({ id: l.id, champId: l.champId, cultureId: l.cultureId, surface: l.surface })),
+      });
+      if (r.ok) {
+        setErreursAssol([]);
+        setBandeauAssol(null);
+        setModifie(false);
+        router.refresh();
+      } else {
+        setErreursAssol(r.erreurs);
+        setBandeauAssol(r.bandeau);
+      }
+    });
+  }
+
+  // ---------- Cultures ----------
+  const [mesuresEditees, setMesuresEditees] = useState<{ id: string; mesures: string[] } | null>(null);
+  const [nc, setNc] = useState({ nom: "", couleur: vue.cultures.couleurProposee, mesures: [] as string[] });
+  const [erreurNc, setErreurNc] = useState<string | null>(null);
+  const [messageCultures, setMessageCultures] = useState<string | null>(null);
+  const action = (f: () => Promise<ResultatSimple>, apres?: () => void) =>
+    demarrer(async () => {
+      const r = await f();
+      if (r.ok) {
+        setMessageCultures(null);
+        apres?.();
+        router.refresh();
+      } else setMessageCultures(r.message);
+    });
+  const basculer = (liste: string[], m: string) => (liste.includes(m) ? liste.filter((x) => x !== m) : [...liste, m]);
 
   const majUrl = (o: OngletAdmin, l: string) => {
     const p = new URLSearchParams(window.location.search);
@@ -60,7 +158,6 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
     setControle(false);
   };
   const ld = vue.parcellaire.lieuxDits.find((l) => l.slug === lieu);
-  const k = vue.assolement.controle;
 
   return (
     <div className="admin-cadre">
@@ -100,7 +197,12 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
                 <h2>Parcellaire</h2>
                 <p>{vue.parcellaire.sousTitre}</p>
               </div>
-              <span className="btn2 inactif" aria-disabled="true">+ Nouvelle parcelle</span>
+              <Link
+                href={`/admin/parcelles/nouvelle${q}${ld && !ld.nom.aVerifier ? `${q ? "&" : "?"}lieu=${encodeURIComponent(ld.nom.texte)}` : ""}`}
+                className="btn2"
+              >
+                + Nouvelle parcelle
+              </Link>
             </div>
             <div className="admin-corps">
               <div role="group" aria-label="Choisir le lieu-dit" className="lieux-dits">
@@ -150,7 +252,15 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
                             <td className={classe("obs", etat(p.proprietaire))}>{p.proprietaire.texte}</td>
                             <td className={etat(p.bail)}>{p.bail.texte}</td>
                             <td className="obs">{p.champs}</td>
-                            <Menu id={p.id} libelle={p.libelleActions} suppression={p.suppression} menu={menu} setMenu={setMenu} />
+                            <Menu
+                              id={p.id}
+                              libelle={p.libelleActions}
+                              suppression={p.suppression}
+                              menu={menu}
+                              setMenu={setMenu}
+                              hrefModifier={`/admin/parcelles/${p.id}/modifier${q}`}
+                              demanderSuppression={() => setASupprimer({ question: p.suppression.confirmation, supprimer: () => supprimerParcelleAction(p.id) })}
+                            />
                           </tr>
                         ))}
                       </tbody>
@@ -168,7 +278,7 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
           <>
             <div className="admin-titre">
               <h2>Champs</h2>
-              <span className="btn2 inactif" aria-disabled="true">+ Nouveau champ</span>
+              <Link href={`/admin/champs/nouveau${q}`} className="btn2">+ Nouveau champ</Link>
             </div>
             <table className="tableau-admin">
               <thead>
@@ -196,7 +306,15 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
                         <span key={x} className="pill2 campagne">{x}</span>
                       ))}
                     </td>
-                    <Menu id={c.id} libelle={c.libelleActions} suppression={c.suppression} menu={menu} setMenu={setMenu} />
+                    <Menu
+                      id={c.id}
+                      libelle={c.libelleActions}
+                      suppression={c.suppression}
+                      menu={menu}
+                      setMenu={setMenu}
+                      hrefModifier={`/admin/champs/${c.id}/modifier`}
+                      demanderSuppression={() => setASupprimer({ question: c.suppression.confirmation, supprimer: () => supprimerChampAction(c.id) })}
+                    />
                   </tr>
                 ))}
                 <tr className="total">
@@ -217,26 +335,26 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
                 <button
                   type="button"
                   aria-expanded={controle}
-                  className={classe("bouton-controle", k.ok ? "ok" : "ko")}
+                  className={classe("bouton-controle", ctrl.ok ? "ok" : "ko")}
                   onClick={() => {
                     setMenu(null);
                     setControle(!controle);
                   }}
                 >
-                  {k.libelle}
+                  {ctrl.libelle}
                 </button>
                 {controle && (
-                  <div className={classe("detail-controle", k.ok ? "ok" : "ko")}>
+                  <div className={classe("detail-controle", ctrl.ok ? "ok" : "ko")}>
                     <button type="button" aria-label="Fermer le détail du contrôle" className="croix" onClick={() => setControle(false)}>
                       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                     </button>
-                    <span>Total de l&apos;assolement : <b>{k.totalAssolement} ha</b></span>
-                    <span>Total des champs déclarés : <b>{k.totalChamps} ha</b></span>
-                    <b className="message">{k.message}</b>
-                    {k.champsAVerifier.length > 0 && (
+                    <span>Total de l&apos;assolement : <b>{texteHa(totalAssol)} ha</b></span>
+                    <span>Total des champs déclarés : <b>{texteHa(ctrl.totalChampsHa.valeur)} ha</b></span>
+                    <b className="message">{ctrl.message}</b>
+                    {ctrl.champsAVerifier.length > 0 && (
                       <>
                         <b className="titre-erreurs">Champs à vérifier :</b>
-                        {k.champsAVerifier.map((e) => (
+                        {ctrl.champsAVerifier.map((e) => (
                           <span key={e}>{e}</span>
                         ))}
                       </>
@@ -245,8 +363,9 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
                 )}
               </div>
             </div>
+            {bandeauAssol && <p role="alert" className="bandeau-erreur">{bandeauAssol}</p>}
             <div>
-              <table className="tableau-admin">
+              <table className="tableau-admin tableau-assolement">
                 <thead>
                   <tr>
                     <th scope="col">Champ</th>
@@ -256,34 +375,117 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
                   </tr>
                 </thead>
                 <tbody>
-                  {vue.assolement.lignes.map((a) => (
-                    <tr key={a.id} className={classe(a.erreur && "erreur")}>
-                      <td>
-                        <span className={classe("valeur-lecture", etat(a.champ))}>{a.champ.texte}</span>
-                        {a.messages.map((m) => (
-                          <span key={m} className="message-ligne">{m}</span>
-                        ))}
-                      </td>
-                      <td className="obs">
-                        <span className="culture-ligne">
-                          <span aria-hidden="true" className="pastille" style={{ background: a.couleur }} />
-                          <span className={classe("valeur-lecture", etat(a.culture))}>{a.culture.texte}</span>
-                        </span>
-                      </td>
-                      <td className={classe("b", etat(a.surface))}>{a.surface.texte}</td>
-                      <td className="retirer">
-                        <span className="bouton-retirer inactif" aria-disabled="true" title={a.raisonRetrait ?? undefined}>Retirer</span>
-                      </td>
-                    </tr>
-                  ))}
+                  {lignes.map((l, i) => {
+                    const messages = erreursAssol[i]?.length ? erreursAssol[i] : [];
+                    const couleur = vue.assolement.optionsCulture.find((o) => o.valeur === l.cultureId)?.couleur ?? "#6B7280";
+                    const nomChamp = (l.champId && champsVue.get(l.champId)?.nom.valeur) || "";
+                    return [
+                      <tr key={l.cle} className={classe(messages.length > 0 && "erreur")}>
+                        <td>
+                          <label htmlFor={`as-ch-${l.cle}`} className="sr-only">Champ</label>
+                          <select id={`as-ch-${l.cle}`} className="sel" value={l.champId ?? ""} onChange={(e) => majLigne(l.cle, { champId: e.target.value || null })}>
+                            <option value="">Choisir un champ</option>
+                            {vue.assolement.optionsChamp.map((o) => (
+                              <option key={o.valeur} value={o.valeur}>{o.libelle}</option>
+                            ))}
+                          </select>
+                          {messages.map((m) => (
+                            <span key={m} className="message-ligne">{m}</span>
+                          ))}
+                        </td>
+                        <td className="obs">
+                          <span className="culture-ligne">
+                            <span aria-hidden="true" className="pastille" style={{ background: couleur }} />
+                            <label htmlFor={`as-cu-${l.cle}`} className="sr-only">Culture</label>
+                            <select id={`as-cu-${l.cle}`} className="sel" value={l.cultureId ?? ""} onChange={(e) => majLigne(l.cle, { cultureId: e.target.value || null })}>
+                              <option value="">Choisir une culture</option>
+                              {vue.assolement.optionsCulture.map((o) => (
+                                <option key={o.valeur} value={o.valeur}>{o.libelle}</option>
+                              ))}
+                            </select>
+                          </span>
+                        </td>
+                        <td>
+                          <input
+                            aria-label={`Surface ${nomChamp}`.trim()}
+                            type="text"
+                            inputMode="decimal"
+                            className="saisie-surface"
+                            value={l.surface}
+                            onChange={(e) => majLigne(l.cle, { surface: e.target.value })}
+                          />
+                        </td>
+                        <td className="retirer">
+                          {l.raisonRetrait ? (
+                            <span className="bouton-retirer inactif" aria-disabled="true" title={l.raisonRetrait}>Retirer</span>
+                          ) : (
+                            <button type="button" className="bouton-retirer" onClick={() => setARetirer(l.cle)}>Retirer</button>
+                          )}
+                        </td>
+                      </tr>,
+                      aRetirer === l.cle && (
+                        <tr key={`r-${l.cle}`}>
+                          <td colSpan={4}>
+                            <span role="alertdialog" aria-label="Confirmer le retrait" className="confirmer-dedans">
+                              <span>Retirer cette ligne de l&apos;assolement ?</span>
+                              <button
+                                type="button"
+                                className="bouton-supprimer petit"
+                                onClick={() => {
+                                  setLignes((ls) => ls.filter((x) => x.cle !== l.cle));
+                                  setErreursAssol((e) => e.filter((_, k) => k !== i));
+                                  setARetirer(null);
+                                  setModifie(true);
+                                }}
+                              >
+                                Oui, supprimer
+                              </button>
+                              <button type="button" className="bouton-fermer petit" autoFocus onClick={() => setARetirer(null)}>Non, garder</button>
+                            </span>
+                          </td>
+                        </tr>
+                      ),
+                    ];
+                  })}
                   <tr className="total">
                     <td colSpan={2}>Total de l&apos;assolement</td>
-                    <td className={classe(vue.assolement.total.aVerifier && "averif")}>{vue.assolement.total.texte}</td>
+                    <td>{texteHa(totalAssol)}</td>
                     <td />
                   </tr>
                 </tbody>
               </table>
-              <span className="btn2 ajouter-ligne inactif" aria-disabled="true">+ Ajouter une ligne</span>
+              <div className="pied-assolement">
+                <button
+                  type="button"
+                  className="btn2 ajouter-ligne"
+                  onClick={() => {
+                    setLignes((ls) => [...ls, { cle: prochaine, id: null, champId: null, cultureId: null, surface: "", raisonRetrait: null }]);
+                    setProchaine((n) => n + 1);
+                    setModifie(true);
+                  }}
+                >
+                  + Ajouter une ligne
+                </button>
+                {modifie && (
+                  <span className="boutons-assolement">
+                    <button
+                      type="button"
+                      className="btn2"
+                      onClick={() => {
+                        setLignes(depart());
+                        setErreursAssol([]);
+                        setBandeauAssol(null);
+                        setModifie(false);
+                      }}
+                    >
+                      Annuler les modifications
+                    </button>
+                    <button type="button" className="enregistrer" onClick={enregistrerAssolement} disabled={enCours} aria-busy={enCours}>
+                      {enCours ? "Enregistrement…" : "Enregistrer l'assolement"}
+                    </button>
+                  </span>
+                )}
+              </div>
             </div>
           </>
         )}
@@ -294,6 +496,7 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
               <h2>
                 Cultures <span className="sous-titre">{vue.cultures.sousTitre}</span>
               </h2>
+              {messageCultures && <p role="alert" className="message-erreur">{messageCultures}</p>}
               <table className="tableau-admin">
                 <thead>
                   <tr>
@@ -304,26 +507,70 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
                   </tr>
                 </thead>
                 <tbody>
-                  {vue.cultures.lignes.map((c) => (
-                    <tr key={c.id}>
-                      <td className={classe("b", "nom-culture", etat(c.nom))}>
-                        <span aria-hidden="true" className="pastille" style={{ background: c.couleur }} />
-                        {c.nom.texte}
-                      </td>
-                      <td className="obs">
-                        <span role="group" aria-label={`Dans l'assolement : ${c.nom.texte}`} className="choix-affichee">
-                          <span role="button" aria-disabled="true" aria-pressed={c.affichee} className={classe("tg", "inactif", c.affichee && "on")}>Affichée</span>
-                          <span role="button" aria-disabled="true" aria-pressed={!c.affichee} className={classe("tg", "inactif", !c.affichee && "on")}>Masquée</span>
-                        </span>
-                      </td>
-                      <td className="obs livraison">{c.texteLivraison}</td>
-                      <td className="modifier">
-                        {c.modifiable && (
-                          <span role="button" aria-disabled="true" aria-label={`Modifier les champs de la livraison : ${c.nom.texte}`} className="tg inactif">Modifier</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {vue.cultures.lignes.map((c) => {
+                    const edition = mesuresEditees?.id === c.id ? mesuresEditees : null;
+                    return (
+                      <tr key={c.id}>
+                        <td className={classe("b", "nom-culture", etat(c.nom))}>
+                          <span aria-hidden="true" className="pastille" style={{ background: c.couleur }} />
+                          {c.nom.texte}
+                        </td>
+                        <td className="obs">
+                          <span role="group" aria-label={`Dans l'assolement : ${c.nom.texte}`} className="choix-affichee">
+                            {([true, false] as const).map((v) => (
+                              <button
+                                key={String(v)}
+                                type="button"
+                                aria-pressed={c.affichee === v}
+                                className={classe("tg", c.affichee === v && "on")}
+                                disabled={enCours}
+                                onClick={() => c.affichee !== v && action(() => modifierCultureAction({ id: c.id, affichee: v }))}
+                              >
+                                {v ? "Affichée" : "Masquée"}
+                              </button>
+                            ))}
+                          </span>
+                        </td>
+                        <td className="obs livraison">
+                          {edition ? (
+                            <span className="edition-mesures">
+                              <span role="group" aria-label={`Champs de la livraison : ${c.nom.texte}`} className="mesures">
+                                {vue.cultures.mesures.map((m) => {
+                                  const on = edition.mesures.includes(m);
+                                  return (
+                                    <button key={m} type="button" aria-pressed={on} className={classe("ck", on && "on")} onClick={() => setMesuresEditees({ id: c.id, mesures: basculer(edition.mesures, m) })}>
+                                      <span className="bx">{on ? "✓" : ""}</span>
+                                      {m}
+                                    </button>
+                                  );
+                                })}
+                              </span>
+                              <span className="boutons-assolement">
+                                <button type="button" className="btn2" onClick={() => setMesuresEditees(null)}>Annuler</button>
+                                <button
+                                  type="button"
+                                  className="enregistrer"
+                                  disabled={enCours}
+                                  onClick={() => action(() => modifierCultureAction({ id: c.id, mesures: edition.mesures }), () => setMesuresEditees(null))}
+                                >
+                                  Enregistrer
+                                </button>
+                              </span>
+                            </span>
+                          ) : (
+                            c.texteLivraison
+                          )}
+                        </td>
+                        <td className="modifier">
+                          {c.modifiable && !edition && (
+                            <button type="button" aria-label={`Modifier les champs de la livraison : ${c.nom.texte}`} className="tg" onClick={() => setMesuresEditees({ id: c.id, mesures: c.mesures })}>
+                              Modifier
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -331,17 +578,27 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
               <h2>Nouvelle culture</h2>
               <div className="champ-nc">
                 <label htmlFor="nc">Nom</label>
-                <input id="nc" type="text" placeholder="ex. Pois" readOnly aria-disabled="true" className="inactif" />
+                <input
+                  id="nc"
+                  type="text"
+                  placeholder="ex. Pois"
+                  value={nc.nom}
+                  className={classe(!!erreurNc && "en-erreur")}
+                  aria-invalid={!!erreurNc}
+                  aria-describedby={erreurNc ? "e-nc" : undefined}
+                  onChange={(e) => setNc({ ...nc, nom: e.target.value })}
+                />
+                {erreurNc && <span id="e-nc" role="alert" className="message-erreur">{erreurNc}</span>}
               </div>
               <div className="champ-nc">
                 <span id="lab-co">Couleur</span>
                 <div role="group" aria-labelledby="lab-co" className="couleurs">
                   {vue.cultures.palette.map((c, i) => {
-                    const on = c === vue.cultures.couleurProposee;
+                    const on = c === nc.couleur;
                     return (
-                      <span key={c} role="button" aria-disabled="true" aria-pressed={on} aria-label={`Couleur ${i + 1}`} className={classe("sw2", "inactif", on && "on")}>
+                      <button key={c} type="button" aria-pressed={on} aria-label={`Couleur ${i + 1}`} className={classe("sw2", on && "on")} onClick={() => setNc({ ...nc, couleur: c })}>
                         <span style={{ background: c }} />
-                      </span>
+                      </button>
                     );
                   })}
                 </div>
@@ -349,19 +606,49 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial }: { vue: Vue
               <div className="champ-nc">
                 <span id="lab-lv">Champs de la livraison</span>
                 <div role="group" aria-labelledby="lab-lv" className="mesures">
-                  {vue.cultures.mesures.map((m) => (
-                    <span key={m} role="button" aria-disabled="true" aria-pressed={false} className="ck inactif">
-                      <span className="bx" />
-                      {m}
-                    </span>
-                  ))}
+                  {vue.cultures.mesures.map((m) => {
+                    const on = nc.mesures.includes(m);
+                    return (
+                      <button key={m} type="button" aria-pressed={on} className={classe("ck", on && "on")} onClick={() => setNc({ ...nc, mesures: basculer(nc.mesures, m) })}>
+                        <span className="bx">{on ? "✓" : ""}</span>
+                        {m}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-              <span className="bouton-ajouter inactif" aria-disabled="true">Ajouter la culture</span>
+              <button
+                type="button"
+                className="bouton-ajouter"
+                disabled={enCours}
+                onClick={() =>
+                  demarrer(async () => {
+                    const r = await creerCultureAction(nc);
+                    if (r.ok) {
+                      setErreurNc(null);
+                      setNc({ nom: "", couleur: vue.cultures.couleurProposee, mesures: [] });
+                      router.refresh();
+                    } else setErreurNc(r.erreurNom ?? r.message);
+                  })
+                }
+              >
+                Ajouter la culture
+              </button>
             </div>
           </div>
         )}
       </div>
+      {aSupprimer && (
+        <ConfirmerSuppression
+          question={aSupprimer.question}
+          supprimer={aSupprimer.supprimer}
+          fermer={() => setASupprimer(null)}
+          apres={() => {
+            setASupprimer(null);
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

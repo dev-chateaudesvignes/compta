@@ -401,9 +401,9 @@ describe("formulaire parcelle", () => {
     expect(l).toContain("Les Courrières");
   });
 
-  it("tout vide : 5 erreurs (maquette), propriétaire et fin de bail facultatifs", () => {
+  it("tout vide : 4 erreurs ; surface cadastre, propriétaire et fin de bail facultatifs (Nardis, 14/12)", () => {
     const e = erreursParcelle(VIDE);
-    expect(Object.keys(e).sort()).toEqual(["commune", "lieuDit", "section", "surfaceCadastre", "surfacePac"]);
+    expect(Object.keys(e).sort()).toEqual(["commune", "lieuDit", "section", "surfacePac"]);
     expect(e.surfacePac).toBe("La surface ne peut pas être vide ou à 0.");
     expect(bandeauErreursAdmin(5)).toBe("5 erreurs : corrigez les cases en rouge.");
     expect(bandeauErreursAdmin(1)).toBe("1 erreur : corrigez les cases en rouge.");
@@ -419,7 +419,7 @@ describe("formulaire parcelle", () => {
       nouveauLieuDit: "Indiquez le nom du lieu-dit.",
       section: "Cette section existe déjà.",
       surfacePac: "La surface ne peut pas être vide ou à 0.",
-      surfaceCadastre: "La surface ne peut pas être vide ou à 0.",
+      surfaceCadastre: "La surface ne peut pas être à 0.",
     });
   });
 
@@ -486,9 +486,10 @@ describe("formulaire champ", () => {
     expect(esp(o.find((x) => x.section === "ZC 22")!.surfacePac)).toBe("18,552");
   });
 
-  it("erreurs : tout vide (4), surface proposée retenue, surface tapée prioritaire", () => {
+  it("erreurs : tout vide (3, parcelles facultatives), surface proposée retenue, surface tapée prioritaire", () => {
     const vide = { nom: "", parcelles: [], campagnes: [], surfacePac: "" };
-    expect(Object.keys(erreursChamp(vide, ctx, null)).sort()).toEqual(["campagnes", "nom", "parcelles", "surfacePac"]);
+    expect(Object.keys(erreursChamp(vide, ctx, null)).sort()).toEqual(["campagnes", "nom", "surfacePac"]);
+    expect(erreursChamp({ nom: "Autre (soja)", parcelles: [], campagnes: ["k1617"], surfacePac: "11,35" }, ctx, null)).toEqual({});
     const s = { nom: "Nouveau", parcelles: ["pZC21"], campagnes: ["k1617"], surfacePac: "" };
     expect(erreursChamp(s, ctx, 0.478)).toEqual({});
     expect(surfaceRetenue(s, 0.478)).toBe(0.478);
