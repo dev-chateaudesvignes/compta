@@ -387,3 +387,61 @@ table.tableau-admin { border-collapse: collapse; width: 100%; font-size: 18px; }
 .bouton-fermer.petit { border-width: 2px; }
 .pied-gauche { display: flex; align-items: center; gap: 20px; }
 .bouton-supprimer-aide { font: inherit; font-size: 20px; font-weight: 700; min-height: 54px; padding: 4px 16px; border: 2px solid #a3231b; border-radius: 12px; background: #fff; color: #a3231b; cursor: pointer; }
+
+/* ---------- Formulaire Achat (maquettes NouvelAchat / ModifierAchat) ---------- */
+.formulaire-achat .cadre-facture { background: #fff; border: 2px solid #d5d9d2; border-radius: 16px; padding: 16px 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.formulaire-achat .onglets-lignes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding-left: 10px; border-bottom: 3px solid #1c2b22; margin-bottom: -14px; }
+.formulaire-achat .onglet-ligne { font: inherit; text-align: left; min-height: 60px; padding: 6px 18px; border: 2px solid #c9cec6; border-bottom: 0; border-radius: 12px 12px 0 0; background: #e8ebe5; color: #1c2b22; cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+.formulaire-achat .onglet-ligne.on { border: 3px solid #1c2b22; border-bottom: 0; background: #fff; top: 3px; }
+.formulaire-achat .titre-onglet { font-size: 19px; font-weight: 700; }
+.formulaire-achat .sous-onglet { font-size: 15px; color: #3f4e45; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.formulaire-achat .point-rouge { color: #b91c1c; }
+.formulaire-achat .onglet-ajouter { font: inherit; font-size: 19px; font-weight: 700; min-height: 60px; padding: 6px 18px; border: 2px dashed #1c2b22; border-bottom: 0; border-radius: 12px 12px 0 0; background: #fff; color: #1c2b22; cursor: pointer; }
+.formulaire-achat .cadre-ligne { background: #fff; border: 3px solid #1c2b22; border-top-width: 6px; border-radius: 0 16px 16px 16px; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.formulaire-achat .tete-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.formulaire-achat .tete-ligne h2 { margin: 0; font-size: 22px; font-weight: 700; min-width: 90px; }
+.formulaire-achat .segments { display: flex; flex-wrap: wrap; gap: 8px; }
+.formulaire-achat .seg { font: inherit; font-size: 19px; font-weight: 700; min-height: 48px; padding: 4px 18px; border: 2px solid #6a766e; border-radius: 12px; background: #fff; color: #1c2b22; cursor: pointer; }
+.formulaire-achat .seg.on { background: #1f5130; border-color: #1f5130; color: #fff; }
+.formulaire-achat .seg:focus-visible, .formulaire-achat .onglet-ligne:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+.formulaire-achat .bouton-supprimer-ligne { font: inherit; margin-left: auto; font-size: 17px; font-weight: 700; min-height: 44px; padding: 4px 14px; border: 2px solid #a3231b; border-radius: 10px; background: #fff; color: #a3231b; cursor: pointer; }
+.formulaire-achat .confirmer-dedans.pleine { flex-basis: 100%; }
+.formulaire-achat .famille-produit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.formulaire-achat .choix-produit { position: relative; }
+.formulaire-achat .bouton-produit { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left; }
+.formulaire-achat .bouton-produit.gris { color: #6a766e; font-weight: 400; }
+.formulaire-achat .menu-produits { position: absolute; top: 100%; left: 0; right: 0; z-index: 10; margin-top: 4px; background: #fff; border: 3px solid #1c2b22; border-radius: 12px; box-shadow: 0 10px 24px rgb(0 0 0 / 0.2); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.formulaire-achat .saisie.fin { font-weight: 400; }
+.formulaire-achat .liste-produits { max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.formulaire-achat .option-produit { font: inherit; font-size: 19px; text-align: left; min-height: 44px; padding: 4px 12px; border: 0; border-radius: 8px; background: #fff; color: #1c2b22; cursor: pointer; }
+.formulaire-achat .option-produit:hover, .formulaire-achat .option-produit:focus-visible { background: #eef2ec; }
+.formulaire-achat .option-produit.on { background: #e3efe5; font-weight: 700; }
+.formulaire-achat .aucun-produit { margin: 0; padding: 8px 12px; color: #3f4e45; }
+.formulaire-achat .bouton-nouveau-produit { font: inherit; font-size: 19px; font-weight: 700; min-height: 48px; padding: 4px 14px; border: 2px dashed #15803d; border-radius: 10px; background: #f0fdf4; color: #14532d; cursor: pointer; text-align: left; }
+.formulaire-achat .nouveau-produit { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 10px; background: #f0fdf4; border-radius: 10px; }
+.formulaire-achat .nouveau-produit .groupe { flex: 1 1 220px; }
+.formulaire-achat .info-nouveau { font-size: 18px; padding-bottom: 14px; }
+.formulaire-achat .bouton-creer-produit { font: inherit; font-size: 19px; font-weight: 700; min-height: 54px; padding: 4px 18px; border: 0; border-radius: 12px; background: #15803d; color: #fff; cursor: pointer; }
+.formulaire-achat .ligne-destination { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.formulaire-achat .bloc-usage { display: flex; flex-direction: column; gap: 10px; background: #f6f4ee; border-radius: 12px; padding: 12px 14px; }
+.formulaire-achat .bloc-usage.en-erreur { border: 3px solid #b91c1c; }
+.formulaire-achat .tete-usage { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.formulaire-achat .tete-usage .colonne { display: flex; flex-direction: column; }
+.formulaire-achat .lignes-usage { display: flex; flex-direction: column; gap: 8px; }
+.formulaire-achat .ligne-usage { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 4px 12px; border: 3px solid #c9cec6; border-radius: 12px; background: #fff; box-sizing: border-box; }
+.formulaire-achat .coche-culture { font: inherit; font-size: 19px; font-weight: 700; color: #1c2b22; background: none; border: 0; padding: 0; display: flex; align-items: center; gap: 12px; cursor: pointer; flex: 1; text-align: left; min-height: 46px; }
+.formulaire-achat .coche-culture .case { flex: none; width: 28px; height: 28px; box-sizing: border-box; border: 3px solid #1c2b22; border-radius: 7px; background: #fff; display: flex; align-items: center; justify-content: center; }
+.formulaire-achat .coche-culture .case.on { background: #1c2b22; }
+.formulaire-achat .saisie.part-usage { width: 130px; min-height: 44px; font-size: 19px; text-align: right; padding: 4px 10px; }
+.formulaire-achat .montant-usage { min-width: 120px; text-align: right; font-size: 19px; font-variant-numeric: tabular-nums; }
+.formulaire-achat .message-reste { font-size: 18px; font-weight: 700; }
+.formulaire-achat .message-reste.ok { color: #15803d; }
+.formulaire-achat .message-reste.ko { color: #a3231b; }
+.formulaire-achat .barre-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; background: #1f5130; color: #fff; border-radius: 14px; padding: 12px 20px; }
+.formulaire-achat .barre-total .colonne { display: flex; flex-direction: column; }
+.formulaire-achat .barre-total .formule { color: #dcefe0; }
+.formulaire-achat .texte-total { font-size: 20px; font-weight: 700; }
+.formulaire-achat .texte-total b { font-size: 28px; color: #facc15; }
+.formulaire-achat .controle-total { font-size: 20px; font-weight: 700; padding: 6px 14px; border-radius: 10px; background: #fff; color: #1c2b22; }
+.formulaire-achat .controle-total.ok { background: #dcfce7; color: #14532d; }
+.formulaire-achat .controle-total.ko { background: #fde2e2; color: #7f1d1d; }

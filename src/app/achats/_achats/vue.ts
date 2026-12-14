@@ -108,6 +108,10 @@ export type LigneVueAchat = {
   total: Aff;
   /** Libellé accessible du bouton ⋯ ; null = pas de menu (report de stock : ni modifiable ni supprimable ici). */
   libelleActions: string | null;
+  /** Lien « Modifier » (formulaire Modifier l'achat). */
+  hrefModifier: string;
+  /** Question de la confirmation « Supprimer ». */
+  questionSuppression: string;
 };
 
 const enEuros = (c: Cellule) => `${afficherNombre(c, EUR).texte} €`;
@@ -148,6 +152,8 @@ export function ligneVue({ facture: f, dontEur }: LigneListe, avecDont: boolean)
     dont: avecDont ? montantAff(dontEur) : null,
     total,
     libelleActions: f.estReport ? null : `Actions pour l'achat ${libelle.texte} ${quand} (${total.texte} €)`,
+    hrefModifier: `/achats/${encodeURIComponent(f.cle)}/modifier`,
+    questionSuppression: `Supprimer l'achat « ${libelle.texte} » ${quand} (${total.texte} €)${f.lignes.length > 1 ? `, ses ${f.lignes.length} lignes` : ""} et sa répartition par culture ?`,
   };
 }
 

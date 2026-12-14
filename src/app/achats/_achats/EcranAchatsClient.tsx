@@ -4,9 +4,12 @@
  * Le filtrage se fait dans le navigateur (sans relire Airtable ; la recherche s'applique au choix d'une proposition ou à Entrée) ; l'état est recopié
  * dans l'URL (?famille=…&vue=stock&q=…&tri=…) par `history.replaceState`, pour qu'un lien ou un rechargement le retrouve.
  */
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
 import { ChampRecherche } from "@/components/ChampRecherche";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
+import { supprimerAchatAction } from "../actions";
 import { FILTRE_PAR_DEFAUT, FAMILLES_INTRANTS, listerFactures, suggestionsFactures, texteNombreFactures, TRIS, type EcranAchats, type Tri } from "@/lib/calculs/achats";
 import {
   filtresVue,
@@ -56,6 +59,8 @@ export function EcranAchatsClient({
   const [tri, setTri] = useState<Tri>(triInitial);
   const [menu, setMenu] = useState<string | null>(null);
   const [onglet, setOnglet] = useState<Onglet>(ongletInitial);
+  const [aSupprimer, setASupprimer] = useState<{ id: string; question: string } | null>(null);
+  const router = useRouter();
 
   // Recopie dans l'URL (la campagne et les autres paramètres sont gardés).
   const majUrl = (f: string, q: string, t: Tri, o: Onglet = onglet) => {
@@ -191,8 +196,13 @@ export function EcranAchatsClient({
                               <BoutonActions libelle={l.libelleActions} ouvert={ouvert} basculer={() => setMenu(ouvert ? null : l.id)} />
                               {ouvert && (
                                 <span role="menu" className="menu-actions">
-                                  <EntreeModifier />
-                                  <EntreeSupprimer />
+                                  <EntreeModifier href={l.hrefModifier} />
+                                  <EntreeSupprimer
+                                    onClick={() => {
+                                      setMenu(null);
+                                      setASupprimer({ id: l.id, question: l.questionSuppression });
+                                    }}
+                                  />
                                 </span>
                               )}
                             </>
@@ -244,6 +254,17 @@ export function EcranAchatsClient({
           </section>
         )}
       </div>
+      {aSupprimer && (
+        <ConfirmerSuppression
+          question={aSupprimer.question}
+          supprimer={() => supprimerAchatAction(aSupprimer.id)}
+          fermer={() => setASupprimer(null)}
+          apres={() => {
+            setASupprimer(null);
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }

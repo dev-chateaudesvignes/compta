@@ -9,6 +9,30 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 14/12/2026 — Achat / stock : correction d'un achat passé, nouvel import
+- **Décision** :
+  - **Achat ou sortie passés modifiés ou supprimés** : on applique la règle de Guillaume (« valoriser le stock à chaque achat », mail du 14/12) jusqu'au bout : le stock du produit est rejoué dans l'ordre et les sorties suivantes prennent leur nouvelle valeur (leurs usages sont réécrits). C'est la « règle proposée » du 10/12 (« Prix moyen pondéré glissant », détails du rejeu). Elle sera codée avec le formulaire Usage, puisqu'aucune sortie n'est encore saisie dans l'app. L'historique importé (usages sans date ni quantité) n'est pas rejoué.
+  - **Nouvel import d'un lot déjà appliqué** : pas prévu. La limite (2) de « Formulaire Achat » est acceptée telle quelle.
+- **Par** : Nardis (renvoie au mail de Guillaume ; « on ne va pas réimporter ») ; application du mail aux corrections : agent (à valider)
+- **Pourquoi** : le mail décrit la valorisation à chaque achat, sans parler des corrections ; le rejeu est la seule façon de garder sa règle vraie après une correction.
+- **Impact** : formulaire Usage (à venir), `src/lib/calculs/stock.ts`, enregistrement d'un achat « Mis en stock » modifié ou supprimé.
+
+### 14/12/2026 — Formulaire Achat (Nouvel / Modifier / Supprimer)
+- **Décision** :
+  - **Pages** : `/achats/nouvel?campagne=…&famille=…` (la famille d'intrants de l'écran Achats est proposée sur la 1re ligne), `/achats/<Clé facture>/modifier` ; Modifier / Supprimer dans le menu ⋯ de l'écran Achats. Un **report de stock** n'est ni modifiable ni supprimable ici.
+  - **Clé** `AANN-A001` donnée par le serveur à l'enregistrement (décision du 10/12) ; toutes les lignes de la facture ont la même clé, la même date, le même fournisseur, n° et total imprimé.
+  - **Nouveau produit** : créé dans `Produits` à l'enregistrement (nom, famille de la ligne, unité de la famille) ; un nom qui existe déjà dans la famille (sans accents ni majuscules) reprend ce produit. Les produits ne sont jamais supprimés par l'app.
+  - **Stock produit** : toute ligne d'intrant avec un produit (mise en stock **ou** usage immédiat, comme l'import) est liée au Stock produit produit × campagne, créé s'il manque (clé « Produit-Année ») ; un Stock produit qui n'a plus ni ligne d'achat ni usage après une modification ou une suppression est supprimé.
+  - **Libellé** d'une ligne de catalogue = nom du produit ; le libellé d'import est gardé tant que le produit ne change pas. Les **lignes d'intrant enregistrées sans produit** (49 lignes d'historique : ristournes, épandages…) gardent leur libellé ; une nouvelle ligne doit avoir un produit. « Hors culture » n'est proposé que pour garder la famille d'une ligne importée. Une facture importée sans Fournisseur le garde vide tant que l'en-tête n'est pas changé.
+  - **Contrôles** : ceux du 27/11 ; **quantité 0 = vide**, quantité négative acceptée (retour avec un avoir).
+  - **Usages** : un par culture cochée dont la part ≠ 0 (Sorte selon le type, Famille de la ligne, Date de l'achat, Mode « Saisi » / « Prorata surfaces ») ; une ligne passée en « Mis en stock » (ou Bonus TSA) perd ses usages. Un usage importé **sans date reste sans date** tant que la date de l'achat ne change pas, et un changement de mode seul n'est pas écrit : enregistrer un achat importé sans rien toucher n'écrit rien (testé).
+  - **Écriture en plusieurs requêtes, rejouable** : produits → Stock produit → lignes → usages → lignes retirées (usages d'abord) → Stock produit vides. Si une requête échoue, la clé est renvoyée et un nouveau clic termine la même facture sans doublon (les lignes d'un essai interrompu, inconnues du formulaire, sont supprimées et recréées une fois).
+  - **Suppression** : toute la facture (usages, lignes, Stock produit devenus vides), confirmation « Oui, supprimer / Non, garder ».
+  - **Limites connues** : (1) modifier ou supprimer un achat « Mis en stock » ne revalorise pas les sorties de stock déjà faites (règle « à trancher » du 10/12, Prix moyen pondéré glissant) ; (2) ajouter une ligne à une facture importée (`AANN-NNN`) est possible, mais un nouvel import du même lot s'arrêterait alors sur la clé en double (arrêt sans écriture) : ne concerne que 25/26.
+- **Par** : agent (à valider)
+- **Pourquoi** : maquettes `NouvelAchat` / `ModifierAchat` ; décisions des 27/11 (Achats, erreurs), 02/12 (montant produit + taxes), 10/12 (saisie d'une culture à la main, clé `AANN-A001`) ; conventions d'import (CLAUDE.md §4) ; CLAUDE.md §7 (écritures en plusieurs requêtes, rien d'orphelin).
+- **Impact** : `src/lib/formulaires/achat.ts` (+ 15 tests), `src/lib/donnees/formulaire-achat.ts`, `src/app/achats/actions.ts`, `nouvel/`, `[cle]/modifier/`, `_formulaire/`, `_achats/` (menu ⋯ actif), `page.tsx` (« + Nouvel achat »), `tests/e2e/achats-ecriture.spec.ts` (7 tests, base de test ; achats, produits et Stock produit de test commencent par « TEST-AUTO »), `achats.spec.ts`, `securite.spec.ts`. Contrôlé sur la base de test : après les tests, CA 24/25 102 587,70 et résultat 6 758,48 inchangés.
+
 ### 14/12/2026 — Formulaires Vente et Aide PAC
 - **Décision** :
   - **Pages** : `/ventes/nouvelle?campagne=…&culture=…`, `/ventes/<id>/modifier`, `/ventes/aide-pac/nouvelle?campagne=…`, `/ventes/aide-pac/<N° aide PAC>/modifier`. Écran de fin avec récapitulatif, comme la maquette.
@@ -119,6 +143,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Impact** : `src/lib/calculs/stock.ts`, formulaires Nouvel achat / Nouvel usage, Nouvelle campagne. La formule Airtable `Stock produit.Prix moyen pondéré` (moyenne sur la campagne) n'est plus la référence de l'app (gardée pour l'historique ; proposition de changement de structure à faire si besoin). Historique importé non recalculé. **À trancher** : que deviennent les sorties suivantes quand on modifie ou supprime un achat ou un usage passé.
 - **Détails du rejeu** (agent, à valider) : le même jour, entrées avant sorties ; mouvement sans date à la fin, disponible « à vérifier » ; avoir ou coût sans quantité = change la valeur restante, pas la quantité (sans stock à ce moment : « coût sans stock », absorbé par l'entrée suivante) ; une sortie qui vide le stock emporte toute la valeur restante ; sortie au-delà du disponible signalée ; quantité reportée modifiée → valeur = quantité × (valeur restante ÷ quantité restante). **Règle proposée** pour un achat ou une sortie passés modifiés ou supprimés : rejouer le stock du produit, montrer « X sorties changent de valeur », puis réécrire leurs usages (chaque culture garde sa quantité, valeur au centime, reste sur la dernière) ; refusé si la campagne est close. L'historique importé (usages sans date ni quantité) ne peut pas être rejoué.
 - **Remplace** : « Prix moyen pondéré = (stock reporté + achats) ÷ (quantités) » (04/12, réponses n° 1) et « un prix moyen unique par campagne » (27/11, Achats), pour l'app.
+  → « À trancher » tranché le 14/12/2026 (voir « Achat / stock : correction d'un achat passé, nouvel import »)
 
 ### 10/12/2026 — Formulaire Achat : saisie d'une culture à la main
 - **Décision** : décision du 27/11 confirmée : dès qu'une culture est saisie à la main, les autres cultures cochées passent à 0 ; « Reste à répartir » affiché. (L'aide PAC garde le prorata du reste, décision du 10/12.)

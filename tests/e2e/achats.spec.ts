@@ -154,12 +154,10 @@ test.describe("Achats 2024 / 2025", () => {
     await pasDePlantage(page, erreurs);
   });
 
-  test("titre, campagne, onglet actif du menu, bouton Nouvel achat inactif", async ({ page }) => {
+  test("titre, campagne, onglet actif du menu, bouton Nouvel achat", async ({ page }) => {
     await expect(page.getByRole("button", { name: "Campagne" })).toHaveText(/2024 \/ 2025/);
     await expect(menuPrincipal(page).getByRole("link", { name: "Achats" })).toHaveAttribute("aria-current", "page");
-    const nouvel = page.locator('main [aria-disabled="true"]').filter({ hasText: /Nouvel achat/ });
-    await expect(nouvel).toHaveCount(1);
-    await expect(nouvel).toBeVisible();
+    await expect(page.getByRole("link", { name: /Nouvel achat/ })).toHaveAttribute("href", "/achats/nouvel?campagne=2024-2025");
   });
 
   test("filtres de gauche : Tous, 16 familles d'intrants, Travaux, Frais généraux, avec leur montant ; pas de Hors culture", async ({ page }) => {
@@ -357,7 +355,7 @@ test.describe("Achats 2024 / 2025", () => {
     await expect(lignes(tableauFactures(page)).filter({ hasText: /à vérifier/ })).toHaveCount(0);
   });
 
-  test("menu ⋯ : Modifier et Supprimer inactifs, un seul ouvert, se ferme au clic ailleurs", async ({ page }) => {
+  test("menu ⋯ : Modifier et Supprimer, un seul ouvert, se ferme au clic ailleurs", async ({ page }) => {
     const rangees = lignes(tableauFactures(page));
     const bouton = boutonActions(rangees.nth(0));
     await expect(bouton).toHaveAttribute("aria-label", /NP 14\.36\.0.*31\/12\/2025/);
@@ -367,7 +365,8 @@ test.describe("Achats 2024 / 2025", () => {
     const menu = page.getByRole("menu");
     await expect(menu).toHaveCount(1);
     await expect(menu.getByRole("menuitem")).toHaveText([/^\s*Modifier\s*$/, /^\s*Supprimer\s*$/]);
-    for (const item of await menu.getByRole("menuitem").all()) await expect(item).toHaveAttribute("aria-disabled", "true");
+    // Modifier = lien vers le formulaire ; Supprimer ouvre la confirmation (testée dans achats-ecriture.spec.ts).
+    await expect(menu.getByRole("menuitem", { name: "Modifier" })).toHaveAttribute("href", /^\/achats\/2425-\d{3}\/modifier$/);
 
     await cliquerAilleurs(page);
     await expect(page.getByRole("menu")).toHaveCount(0);

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Moulin } from "@/components/Moulin";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
@@ -31,9 +32,15 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/achats">["s
       <main className="contenu">
         <div className="entete-ligne">
           <h1>Achats — campagne {courante?.nom ?? ""}</h1>
-          <span className="bouton-nouveau inactif" aria-disabled="true">
-            <span aria-hidden="true" className="plus">+</span> Nouvel achat
-          </span>
+          {campagneSlug ? (
+            <Link href={`/achats/nouvel?campagne=${campagneSlug}${un(params.famille) ? `&famille=${encodeURIComponent(un(params.famille)!)}` : ""}`} className="bouton-nouveau">
+              <span aria-hidden="true" className="plus">+</span> Nouvel achat
+            </Link>
+          ) : (
+            <span className="bouton-nouveau inactif" aria-disabled="true">
+              <span aria-hidden="true" className="plus">+</span> Nouvel achat
+            </span>
+          )}
         </div>
         <EcranAchatsClient
           // Nouvelle campagne = nouvel état (filtre, recherche, menu).

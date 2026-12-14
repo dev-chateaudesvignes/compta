@@ -69,3 +69,23 @@ export async function nettoyerVentes(): Promise<number> {
   }
   return ids.length;
 }
+
+async function supprimer(table: string, ids: readonly string[]): Promise<void> {
+  for (let i = 0; i < ids.length; i += 10) {
+    const q = ids.slice(i, i + 10).map((id) => `records[]=${id}`).join("&");
+    await appel(`${encodeURIComponent(table)}?${q}`, { method: "DELETE" });
+  }
+}
+
+/**
+ * Supprime les achats de test (fournisseur commençant par TEST-AUTO), leurs usages, et les produits / Stock produit
+ * de test (nom ou clé commençant par TEST-AUTO).
+ */
+export async function nettoyerAchats(): Promise<number> {
+  const achats = await lister("Achats", `LEFT({Fournisseur}, 9)="TEST-AUTO"`);
+  await supprimer("Usages", achats.flatMap((a) => (a.fields["Usages"] as string[] | undefined) ?? []));
+  await supprimer("Achats", achats.map((a) => a.id));
+  await supprimer("Stock produit", (await lister("Stock produit", `LEFT({Clé}, 9)="TEST-AUTO"`)).map((r) => r.id));
+  await supprimer("Produits", (await lister("Produits", `LEFT({Nom}, 9)="TEST-AUTO"`)).map((r) => r.id));
+  return achats.length;
+}
