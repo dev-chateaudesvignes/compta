@@ -5,17 +5,6 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
 
 ## Ouvertes
 
-5. **Écarts avec les FARM : les combler par des valeurs fictives [ECARTS] ?** (02/12/2026, MAJ 04/12 — regroupe les n° 5, 10 et 13)
-   Détail chiffré par campagne dans `ecarts.md`. Trois sous-questions :
-   - **Ventes de grain** : les contrats (Prix Moyens Réalisés) ne tombent pas sur l'encaissé du FARM (ex. 22/23 : blé −242,81 €, orge H −368,05 €). Que sont ces écarts (complément de prix, réfactions, séchage, frais coop) ?
-   - **Ventes sans contrat dans « Prix Moyens Réalisés »** (MAJ 07/12/2026, imports 13/14 à 18/19) : blé 2014 (43,4 t, +6 447,02 €), blé 2016 (20,427 t, +2 398,23 €), orge de printemps 2016 (tout : 3 162,04 €), maïs 2014 (tout : 5 415,05 €), maïs 2019 (tout : 479,94 €). Contrats manquants dans le fichier, ou ventes hors contrat (marché, autre acheteur) ?
-   - **Orge d'hiver 2024 : −694,32 €** (ex-n° 10) — contrats 13 801,30 € (24,728 t × 148 + 25 t × 180 + 31,342 t × 180) contre 13 106,98 € encaissés : vente manquante, prix faux, réfaction ?
-   - **Factures 21-22 ≠ FARM 21-22** : semences (−257,50 € dans le FARM), report Slider oublié, +65,37 € sur le colza.
-   - **Factures 22-23 ≠ FARM 22-23** (ex-n° 13) : Unibore compté sur l'orge, Lambdastar colza 54,57 au lieu de 73,83, sacs TSA sur le blé, part tournesol de l'entretien jachère oubliée, clause gasoil 927,46 € au lieu de 912,79 € (+14,67 €). La facture fait-elle foi ?
-   - **Autres années** (détail dans `ecarts.md`) : 20/21 divers à répartir +20,20 € non expliqué ; 18/19 Metcostar (le FARM compte toute la facture alors que 2,5 l restent en stock) ; 15/16 et 14/15 : complément TSA de 96,73 € présent dans deux fichiers (compté une fois, en 14/15).
-   - **Et surtout** : veut-on des lignes fictives marquées **[ECARTS]** pour que la base retombe exactement sur chaque FARM, culture par culture ?
-   _Import : ventes recalées par des lignes « AJUSTEMENT IMPORT » ; pour le reste, la facture fait foi et l'écart est documenté._
-
 11. **Achats « hors culture »** (02/12/2026, MAJ 04/12)
     Exclus du résultat dans le FARM. 23/24 : Praixone 47,61 €, Premazor Turbo 516,54 €, Nimrod 45,99 €. 22/23 : Garlon Star 125,03 €, Praixone 47,61 € ; frais généraux colonne « Invests » : motoculture 310,43 €, pulvérisateur dorsal 209,60 €. À quoi servent-ils (cour, bâtiments, autre activité, matériel) ? Faut-il les garder dans l'app ?
     Années plus anciennes (imports du 07/12/2026), aussi hors résultat comme le FARM : frais juridiques 15/16 (notaire 1 700 € puis −108,10 €, Juriconseils 1 230 €) ; Jardival Motoculture 2 999,17 € (16/17) ; ordinateur DELL 814,68 € (17/18) ; achats de phytos rendus (Abak, Absolu, Axéo, Primus 15/16), cyanamide, sel, Garlon, Agave.
@@ -30,6 +19,7 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
     Conséquence : tonnage livré à 0, pas de rendement, prix unitaire calculé sur la quantité vendue, et le total livré de la campagne est faux.
     Les bons existent-ils ailleurs (papier, extranet de la coopérative) ? Sinon : saisir une livraison globale par culture, marquée [ECARTS], égale à la quantité vendue (ou au volume du FARM), pour avoir un tonnage et un rendement ?
     _En attendant : pas de livraison importée ; noté dans les anomalies (`ecarts.md`)._
+    **Réponse du client (14/12/2026)** : n'a pas compris la question (« on a les volumes mais pas les BL ? ») ; veut un historique de rendements sans trous. → À reformuler en asynchrone : proposer une livraison globale par culture (quantité vendue ou volume du FARM), notée comme reconstituée.
 
 18. **Petit matériel (colonne « Invests ») : charge de la campagne ou hors résultat ?** (04/12/2026, import 20/21)
     Les FARM ne le traitent pas pareil : en 20/21, 605,88 € (Trading EU, Amazon EU, bétonnière, Gosto) sont dans les charges fixes (« Petits investissements »), donc dans le résultat ; en 22/23, 520,03 € (motoculture, pulvérisateur dorsal) sont hors résultat. Pour l'app : un achat de petit matériel compte-t-il dans le compte d'exploitation (réparti en divers frais généraux) ou reste-t-il hors culture ? Y a-t-il un seuil (au-delà : investissement, compta officielle) ?
@@ -56,6 +46,18 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
     _En attendant : parts gardées telles que dans la base ; l'écran « Modifier l'aide PAC » les montre comme saisies à la main._
 
 ## Tranchées
+
+5. **Écarts avec les FARM : les combler par des valeurs fictives [ECARTS] ?** (02/12/2026, MAJ 04/12 — regroupe les n° 5, 10 et 13)
+   Détail chiffré par campagne dans `ecarts.md`. Trois sous-questions :
+   - **Ventes de grain** : les contrats (Prix Moyens Réalisés) ne tombent pas sur l'encaissé du FARM (ex. 22/23 : blé −242,81 €, orge H −368,05 €). Que sont ces écarts (complément de prix, réfactions, séchage, frais coop) ?
+   - **Ventes sans contrat dans « Prix Moyens Réalisés »** (MAJ 07/12/2026, imports 13/14 à 18/19) : blé 2014 (43,4 t, +6 447,02 €), blé 2016 (20,427 t, +2 398,23 €), orge de printemps 2016 (tout : 3 162,04 €), maïs 2014 (tout : 5 415,05 €), maïs 2019 (tout : 479,94 €). Contrats manquants dans le fichier, ou ventes hors contrat (marché, autre acheteur) ?
+   - **Orge d'hiver 2024 : −694,32 €** (ex-n° 10) — contrats 13 801,30 € (24,728 t × 148 + 25 t × 180 + 31,342 t × 180) contre 13 106,98 € encaissés : vente manquante, prix faux, réfaction ?
+   - **Factures 21-22 ≠ FARM 21-22** : semences (−257,50 € dans le FARM), report Slider oublié, +65,37 € sur le colza.
+   - **Factures 22-23 ≠ FARM 22-23** (ex-n° 13) : Unibore compté sur l'orge, Lambdastar colza 54,57 au lieu de 73,83, sacs TSA sur le blé, part tournesol de l'entretien jachère oubliée, clause gasoil 927,46 € au lieu de 912,79 € (+14,67 €). La facture fait-elle foi ?
+   - **Autres années** (détail dans `ecarts.md`) : 20/21 divers à répartir +20,20 € non expliqué ; 18/19 Metcostar (le FARM compte toute la facture alors que 2,5 l restent en stock) ; 15/16 et 14/15 : complément TSA de 96,73 € présent dans deux fichiers (compté une fois, en 14/15).
+   - **Et surtout** : veut-on des lignes fictives marquées **[ECARTS]** pour que la base retombe exactement sur chaque FARM, culture par culture ?
+   _Import : ventes recalées par des lignes « AJUSTEMENT IMPORT » ; pour le reste, la facture fait foi et l'écart est documenté._
+   — **tranché le 14/12/2026 (client)** : pas besoin de combler des écarts de quelques dizaines d'euros ; pas de lignes [ECARTS], écarts gardés dans `ecarts.md` (voir `decisions.md`, « Historique arrêté à 13/14 ; petits écarts au FARM non comblés »).
 
 2. **Prix moyen : unique par campagne ou glissant ?** (27/11/2026) — **tranché le 10/12/2026 (Nardis)** : glissant, coût moyen pondéré recalculé après chaque achat, chaque utilisation valorisée au prix moyen du moment (voir `decisions.md`, « Prix moyen pondéré glissant »).
 

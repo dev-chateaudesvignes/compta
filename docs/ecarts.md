@@ -3,7 +3,7 @@
 
 _Liste tenue à chaque import de campagne (MAJ 07/12/2026 : 18/19 à 13/14, puis 25/26). « Base » = ce que calcule Airtable (Synthèse / Campagnes) ; « FARM » = fichier FARM de la campagne. Écart = base − FARM. MAJ 04/12/2026._
 
-**Question en cours (client)** : faut-il combler les écarts par des lignes fictives marquées **[ECARTS]** pour que la base retombe exactement sur chaque FARM, culture par culture ? Aujourd'hui, seules les ventes de grain sont recalées (lignes « AJUSTEMENT IMPORT »). Si oui : les lignes AJUSTEMENT IMPORT deviennent des lignes [ECARTS], et on en ajoute pour les autres écarts ci-dessous ; si non : les écarts restent documentés ici.
+**Question close le 14/12/2026 (client : pas besoin de combler quelques dizaines d'euros ; aucune ligne [ECARTS])** — ancienne question : faut-il combler les écarts par des lignes fictives marquées **[ECARTS]** pour que la base retombe exactement sur chaque FARM, culture par culture ? Aujourd'hui, seules les ventes de grain sont recalées (lignes « AJUSTEMENT IMPORT »). Si oui : les lignes AJUSTEMENT IMPORT deviennent des lignes [ECARTS], et on en ajoute pour les autres écarts ci-dessous ; si non : les écarts restent documentés ici.
 
 ## 1. Écarts de montants
 

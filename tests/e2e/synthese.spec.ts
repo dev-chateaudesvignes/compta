@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { nombreFr } from "./outils";
 
 // Non-régression (CLAUDE.md §7) : la Synthèse 24/25 donne les chiffres du FARM,
-// CA 102 587,70 → 102 588 et résultat 6 758,50 → 6 759 (Synthèse arrondie à l'euro).
+// CA 102 587,70 → 102 588 et résultat 6 758,48 → 6 758 (Synthèse arrondie à l'euro).
 
 /** Cellule « Total » (2e colonne) de la ligne de tableau dont la 1re cellule est `libelle`. */
 function total(page: Page, libelle: string) {
@@ -24,8 +24,8 @@ test.describe("Synthèse 2024 / 2025", () => {
     await expect(total(page, "Total chiffre d'affaires")).toHaveText(nombreFr("102 588", { entier: true }));
   });
 
-  test("résultat avant impôts = 6 759 (FARM 6 758,50)", async ({ page }) => {
-    await expect(total(page, "Résultat avant impôts")).toHaveText(nombreFr("6 759", { entier: true }));
+  test("résultat avant impôts = 6 758 (FARM 6 758,48)", async ({ page }) => {
+    await expect(total(page, "Résultat avant impôts")).toHaveText(nombreFr("6 758", { entier: true }));
   });
 
   test("aucune cellule « à vérifier »", async ({ page }) => {

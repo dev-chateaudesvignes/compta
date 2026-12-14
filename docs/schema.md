@@ -260,11 +260,11 @@ Import : 167 achats (2425-001 → 167), 455 usages.
 | | Blé | Orge H | Colza | Maïs | Jachère | Total |
 |---|---|---|---|---|---|---|
 | Intrants | 17 261,87 | 11 569,33 | 15 644,79 | 5 991,20 | 161,29 | 50 628,48 ✔ |
-| Prestations | 8 385,06 | 6 060,33 | 6 245,84 | 3 292,15 | 137,50 | 24 120,88 + Bonus TSA 1 518,45 ✔ |
+| Prestations | 8 385,06 | 6 060,33 | 6 245,85 | 3 292,16 | 137,50 | 24 120,90 + Bonus TSA 1 518,45 ✔ (24 120,88 avant le 10/12) |
 | Frais généraux | 6 597,92 | 4 790,97 | 4 546,40 | 2 042,38 | 1 583,72 | 19 561,39 ✔ |
-| Résultat | −2 399,80 | 7 054,08 | 7 423,77 | −3 258,93 | −542,17 | **6 758,50** (FARM 6 758,48) |
+| Résultat | −2 399,80 | 7 054,08 | 7 423,76 | −3 258,94 | −542,17 | **6 758,48** (= FARM ; 6 758,50 avant la correction des centimes du 10/12/2026) |
 
-Écarts : Stockholm 178,50 € porté sur blé (facture, **gardé sur le blé — décision 02/12**) alors que le FARM le met sur maïs → blé −178,49 / maïs +178,45 vs FARM ; quelques centimes d'arrondi de prorata (Clause gasoil, Quad antilimace : 0,01 € non réparti, comme le FARM).
+Écarts : Stockholm 178,50 € porté sur blé (facture, **gardé sur le blé — décision 02/12**) alors que le FARM le met sur maïs → blé −178,49 / maïs +178,45 vs FARM ; quelques centimes d'arrondi de prorata (Clause gasoil, Quad antilimace : 0,01 € non réparti, comme le FARM → corrigé le 10/12/2026 : centime mis sur la dernière culture, Maïs et Colza).
 
 ## Budgets `tblZEM9YLqhscQddg` — un budget prévisionnel = un onglet
 

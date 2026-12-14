@@ -9,6 +9,49 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 14/12/2026 — Historique arrêté à 13/14 ; petits écarts au FARM non comblés
+- **Décision** :
+  - **L'import de l'historique s'arrête à la campagne 2013 / 2014** (pas d'import 2008 → 2013, fichiers xls). Le stock d'ouverture 13/14 reste celui des reports de Factures 13-14, pris tel quel (1 638,10 €).
+  - **Les petits écarts entre les factures et les FARM (quelques dizaines d'euros) ne sont pas comblés** : pas de lignes fictives [ECARTS] ; ils restent documentés dans `ecarts.md`. Les lignes « AJUSTEMENT IMPORT » des ventes de grain et les montants déjà repris des FARM (grêle, fermages, MSA, Bonus TSA…) restent en place.
+- **Par** : client (Guillaume, mail en réponse à celui de Nardis du 07/12/2026), reporté par Nardis le 14/12
+- **Pourquoi** : 13/14 suffit pour l'historique ; écarts trop faibles pour justifier des écritures sans pièce.
+- **Impact** : fin de la phase d'import historique (seule 25/26 continue) ; `questions-client.md` n° 5 passée dans « Tranchées » ; `ecarts.md` (question en tête close). Écart le plus gros encore non comblé : 21/22, −208,87 € (semences, report Slider, colza).
+- **Écarté** : importer jusqu'à 2008 ; lignes [ECARTS] pour retomber au centime sur chaque FARM.
+
+### 10/12/2026 — Écran Admin : règles d'affichage, de contrôle et de suppression
+- **Décision** :
+  - **Suppressions bloquées** (raison affichée) : parcelle liée à un champ de **n'importe quelle campagne** (« Rattachée au champ X » ou « … d'une autre campagne ») ; champ présent dans l'assolement **ou** ayant des livraisons ; ligne d'assolement ayant des livraisons ; culture utilisée dans l'assolement ou la Synthèse (pas de bouton Supprimer sur les cultures, comme la maquette).
+  - **Doublons refusés** : nom de champ déjà pris dans une campagne cochée ; section de parcelle existante. Surface négative ou illisible refusée.
+  - **Contrôle des surfaces** de l'assolement : tolérance 0,005 ha ; erreurs par ligne (champ, culture, surface, doublon). 24/25 : 63,98 ha, écart 0 ; 25/26 : 75,33 ha, écart 0.
+  - **Tris** : lieux-dits et champs par ordre alphabétique (lieu-dit par défaut = le premier) ; assolement par ordre des cultures puis surface décroissante.
+  - **Formats** : surfaces de parcelle à 3 décimales (4 si la donnée en a 4, ex. ZH 10 = 3,0466) ; surface proposée d'un champ arrondie à 4 décimales ; cadastre absent « — ». Colonne « Campagnes » d'un champ = campagnes où un champ du même nom existe, en plages.
+  - **Nouvelle culture** : première couleur libre de la palette, ordre après la dernière culture (avant la Jachère, 99), « Affichée » et « Se livre » cochés ; 9 mesures de livraison (décision du 02/12 ; la maquette en avait 6) ; pas de « Modifier » des mesures pour une culture qui ne se livre pas.
+  - **Partage d'une parcelle** entre champs : calculé sur la campagne affichée.
+  - **Écran** : onglet et lieu-dit recopiés dans l'URL (`onglet`, `lieu`) ; changer de campagne ramène sur Parcellaire (comme les autres écrans). Colonne Campagnes d'un champ : une pastille par plage. Assolement affiché en lecture (mêmes colonnes que la maquette) ; raison d'un « Retirer » impossible en infobulle. Tant qu'il n'y a pas de base de test, tout ce qui écrit est visible mais inactif.
+- **Par** : agent (à valider)
+- **Pourquoi** : maquettes `Admin`, `NouvelleParcelle`, `NouveauChamp` ; règle « un champ = une ligne par campagne » (02/12) ; ne rien laisser d'orphelin (CLAUDE.md §7).
+- **Impact** : `src/lib/calculs/admin.ts`, écran `/admin`, formulaires Parcelle / Champ / Culture.
+- **À trancher** : formulaires Nouveau / Modifier champ : la maquette permet de cocher plusieurs campagnes, la décision du 27/11 dit « créé pour la campagne affichée ». Parcelles obligatoires sur un champ (maquette) alors que « Autre (soja 2026) » n'en a pas ; surface cadastre obligatoire alors que 5 parcelles n'en ont pas.
+
+### 10/12/2026 — Écran Usages : règles d'affichage et de calcul
+- **Décision** :
+  - Une ligne = un achat (« Saisi avec l'achat ») ou un N° sortie (« Sortie de stock »), coupée par sorte (intrants / travaux / frais généraux) ; € par culture + Total ; ligne « Total par culture » = somme des lignes affichées. Onglet par défaut : Intrants (maquette). Totaux contrôlés égaux à la Synthèse sur 13 campagnes (24/25 : 50 628,48 ; 24 120,90 ; 19 561,39).
+  - **Ligne « Saisi avec l'achat » : pas de Supprimer**, seulement « Modifier l'achat » (règle du 27/11 « un usage saisi avec un achat se modifie depuis l'achat » ; la maquette proposait Supprimer, qui aurait laissé un reste à répartir sur l'achat). Usages d'un Report stock et lignes « à vérifier » : pas de menu.
+  - Date d'une ligne saisie avec l'achat = date de l'achat (les usages importés n'ont pas de date).
+  - Usage d'une ligne Report stock : origine « Report de stock <campagne d'où vient le stock> » (en 24/25 : « Report de stock 23/24 ») au lieu de « Saisi avec l'achat » (Nardis, 10/12).
+  - Onglets de sorte = boutons filtrés dans le navigateur (comme la maquette) ; onglet, recherche et tri recopiés dans l'URL (`sorte`, `q`, `tri`), remis à zéro au changement de campagne. Ligne « Total par culture » : 0,00 pour une culture vide.
+  - Base modifiée à la main : usage sans Achat ni Stock produit → ligne « à vérifier » sans action ; sorte inconnue → onglet « À vérifier » (seulement s'il y en a) ; usage lié à une autre campagne compté nulle part (listé à part).
+  - Formulaire sortie de stock : % proposés **entiers** au prorata des cultures cochées (reste sur la dernière), montants au centime ; part négative refusée ; sortie datée dans le passé : disponible = maximum qui ne fait dépasser aucune sortie suivante ; N° de sortie `S-<année de récolte>-NNNN`.
+- **Par** : agent (à valider)
+- **Pourquoi** : maquette `Usages.dc.html`, `NouvelUsage.dc.html` ; décisions du 27/11 et du 10/12.
+- **Impact** : `src/lib/calculs/usages.ts`, écran `/usages`, formulaires Nouvel / Modifier usage.
+
+### 10/12/2026 — 24/25 : centimes non répartis corrigés
+- **Décision** : les 0,01 € non répartis de Clause gasoil (`2425-167`) et Quad antilimace (`2425-096`) sont mis sur la dernière culture : usage n° 455 (Maïs) 53,77 → 53,78 € ; usage n° 130 (Colza) 81,78 → 81,79 €. Écrit dans la base de travail le 10/12 (journal `logs/correction_centimes_2425_2026-12-10.json`), relu : Reste à répartir = 0 sur les deux achats. **Résultat 24/25 = 6 758,48** (= FARM ; 6 758,50 avant) : valeur de non-régression mise à jour dans CLAUDE.md §6-§7 et les tests. Les mentions « 6 758,50 » des entrées précédentes datent d'avant cette correction.
+- **Par** : Nardis
+- **Pourquoi** : `Reste à répartir` = 0 attendu sur tous les achats ; l'écran Achats les affichait « à vérifier ».
+- **Impact** : Usages `recMX8UXOa7xucrMY`, `recExHIZYDSHPUAWF` ; `docs/schema.md` (24/25) ; `src/lib/calculs/*.test.ts`, `tests/e2e/synthese.spec.ts`, `achats.spec.ts`.
+
 ### 10/12/2026 — Prix moyen pondéré glissant
 - **Décision** : le stock est valorisé au **coût moyen pondéré recalculé après chaque entrée**. Chaque sortie est valorisée au prix moyen du moment. Exemple de Nardis : 100 kg achetés 200 € → 2 €/kg ; sortie de 50 kg = 100 € ; achat de 100 kg à 300 € → 150 kg valant 400 € → 2,67 €/kg ; sortie de 50 kg = 133,33 €. L'app rejoue les mouvements dans l'ordre (report d'ouverture, achats « Mis en stock » au montant produit + taxes, sorties) ; disponible et valeur = état après le dernier mouvement. Report proposé à la nouvelle campagne = quantité et valeur restantes au 30/06 (pour les campagnes importées : `Stock au 30/06` de la base, pris tel quel).
 - **Par** : Nardis (réponse à la question client n° 2)

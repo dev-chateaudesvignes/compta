@@ -177,7 +177,7 @@ const texteAVerif: Texte = { valeur: null, aVerifier: true };
 const cts = (x: number) => Math.sign(x) * Math.round(Math.abs(x) * 100);
 
 /** Minuscules sans accents, pour la recherche. */
-const normaliser = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+export const normaliser = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 // ---------- Groupes (filtres de gauche) ----------
 

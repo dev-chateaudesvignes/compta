@@ -98,7 +98,7 @@ export const ACHATS_2425: [string, string, string | null, string, string, number
   ["2425-093", "Décompactage 12,8 ha", "2024-09-14", "Travaux", "Travail du sol", 691.2, null, null, 0, null],
   ["2425-094", "Travaux d’Automne", "2025-12-21", "Travaux", "Travail du sol", 3528, null, null, 0, null],
   ["2425-095", "Semis interculture", "2025-12-21", "Travaux", "Autres travaux", 448.8, null, null, 0, null],
-  ["2425-096", "Quad antilimace", "2025-12-21", "Travaux", "Autres travaux", 753.5, null, null, 0.01, null],
+  ["2425-096", "Quad antilimace", "2025-12-21", "Travaux", "Autres travaux", 753.5, null, null, 0, null],
   ["2425-097", "Travaux de Printemps", "2025-05-20", "Travaux", "Travail du sol", 3528, null, null, 0, null],
   ["2425-098", "Entretien bouts de champs", "2025-05-20", "Travaux", "Travaux divers à répartir", 225, null, null, 0, null],
   ["2425-099", "Travaux de Printemps", "2025-09-08", "Travaux", "Travail du sol", 4704, null, null, 0, null],
@@ -169,7 +169,7 @@ export const ACHATS_2425: [string, string, string | null, string, string, number
   ["2425-164", "credit agricole", "2025-11-24", "Frais généraux", "Divers frais généraux", 17.71, null, null, 0, null],
   ["2425-165", "Latitude AVOIR", "2026-05-20", "Frais généraux", "Centre comptable", -381.6, null, null, 0, null],
   ["2425-166", "Bonus TSA", null, "Travaux", "Bonus TSA", 1518.45, null, null, 1518.45, null],
-  ["2425-167", "Clause gasoil", null, "Travaux", "Clause gasoil", 473.3, null, null, 0.01, null],
+  ["2425-167", "Clause gasoil", null, "Travaux", "Clause gasoil", 473.3, null, null, 0, null],
   ["2425-R31", "Lambdastar 2 l (report 23/24)", "2024-07-01", "Report stock", "Insecticides", 127.51, 2, "Mis en stock", 0, "Lambdastar"],
 ];
 
@@ -380,5 +380,5 @@ export const PRORATA_2425: [string, string, Record<string, number>][] = [
   ["2425-163", "Frais généraux", { Blé: 133.18, "Orge d'hiver": 96.71, Colza: 91.77, Maïs: 41.23, Jachère: 31.96 }],
   ["2425-164", "Frais généraux", { Blé: 5.97, "Orge d'hiver": 4.34, Colza: 4.12, Maïs: 1.85, Jachère: 1.43 }],
   ["2425-165", "Frais généraux", { Blé: -128.71, "Orge d'hiver": -93.46, Colza: -88.69, Maïs: -39.84, Jachère: -30.9 }],
-  ["2425-167", "Travaux", { Blé: 173.7, "Orge d'hiver": 126.13, Colza: 119.69, Maïs: 53.77 }],
+  ["2425-167", "Travaux", { Blé: 173.7, "Orge d'hiver": 126.13, Colza: 119.69, Maïs: 53.78 }],
 ];

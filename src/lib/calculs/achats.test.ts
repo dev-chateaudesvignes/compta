@@ -83,7 +83,7 @@ describe("écran Achats 2024 / 2025 (base de travail)", () => {
     expect(r2(g("Engrais").totalEur.valeur)).toBe(16395.81);
     expect(r2(g("Désherbants").totalEur.valeur)).toBe(5595.47);
     expect(r2(g("Désherbants").reportEur.valeur)).toBe(2495.84);
-    expect(r2(g("Travaux").totalEur.valeur)).toBe(25639.35); // Synthèse 24 120,88 + Bonus TSA 1 518,45 + 2 × 0,01 non répartis
+    expect(r2(g("Travaux").totalEur.valeur)).toBe(25639.35); // Synthèse 24 120,90 + Bonus TSA 1 518,45 (centimes répartis le 10/12)
     expect(r2(g("Frais généraux").totalEur.valeur)).toBe(19561.39); // = Synthèse
     expect(r2(ecran.tous.totalEur.valeur)).toBe(96443.05);
     expect(r2(ecran.tous.reportEur.valeur)).toBe(5081.45); // = Campagnes.Stock d'ouverture (€)
@@ -96,10 +96,10 @@ describe("écran Achats 2024 / 2025 (base de travail)", () => {
     expect(r2(achete + (ecran.tous.reportEur.valeur ?? 0) - 5695.28)).toBe(50628.48);
   });
 
-  it("reste à répartir : seules Clause gasoil et Quad antilimace (0,01 €, comme le FARM) ; Bonus TSA normal", () => {
-    expect(ecran.nbResteARepartir).toBe(2);
+  it("reste à répartir : aucun reste anormal (centimes de Clause gasoil et Quad antilimace corrigés le 10/12) ; Bonus TSA normal", () => {
+    expect(ecran.nbResteARepartir).toBe(0);
     const anormales = ecran.factures.flatMap((f) => f.lignes).filter((l) => l.resteAnormal);
-    expect(anormales.map((l) => l.source.cleFacture).sort()).toEqual(["2425-096", "2425-167"]);
+    expect(anormales.map((l) => l.source.cleFacture).sort()).toEqual([]);
     const tsa = ecran.factures.find((f) => f.cle === "2425-166")!;
     expect(tsa.lignes[0].resteARepartirEur.valeur).toBe(1518.45);
     expect(tsa.aVerifier).toBe(false);

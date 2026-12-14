@@ -19,8 +19,8 @@ const PAGES: { page: Page; libelle: string; href: string; pret: boolean }[] = [
   { page: "livraisons", libelle: "Livraisons", href: "/livraisons", pret: true },
   { page: "ventes", libelle: "Ventes", href: "/ventes", pret: true },
   { page: "achats", libelle: "Achats", href: "/achats", pret: true },
-  { page: "usages", libelle: "Usages", href: "/usages", pret: false },
-  { page: "admin", libelle: "Admin", href: "/admin", pret: false },
+  { page: "usages", libelle: "Usages", href: "/usages", pret: true },
+  { page: "admin", libelle: "Admin", href: "/admin", pret: true },
 ];
 
 export function BarreHaut({ active, campagnes, courante }: { active: Page; campagnes: Choix[]; courante?: string }) {

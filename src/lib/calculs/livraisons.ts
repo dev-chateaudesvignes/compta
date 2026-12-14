@@ -177,7 +177,8 @@ export function dateFr(iso: Texte): Texte {
   return m ? texte(`${m[3]}/${m[2]}/${m[1]}`) : texteAVerif;
 }
 
-const parOrdre = (a: CultureCalc, b: CultureCalc) =>
+/** Ordre des cultures : `Cultures.Ordre` (sans ordre à la fin), puis nom. */
+export const parOrdre = (a: { ordre?: number; nom?: string }, b: { ordre?: number; nom?: string }) =>
   (a.ordre ?? 999) - (b.ordre ?? 999) || (a.nom ?? "").localeCompare(b.nom ?? "", "fr");
 
 /** Tri du tableau : date croissante (sans date à la fin), puis n° de bon. */

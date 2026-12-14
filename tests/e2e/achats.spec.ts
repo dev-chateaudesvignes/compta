@@ -43,7 +43,7 @@ const GROUPES_2425: Groupes = {
     ["Oligos", "458,00"], ["CaO-MgO / analyse terre", "3 350,25"], ["Divers à répartir", "278,10"], ["Divers", "855,49"],
     ["Assurance grêle", "1 852,92"],
   ],
-  // Travaux : Synthèse 24 120,88 + Bonus TSA 1 518,45 + 2 × 0,01 non répartis. Frais généraux = Synthèse.
+  // Travaux : Synthèse 24 120,90 + Bonus TSA 1 518,45 (centimes répartis depuis le 10/12). Frais généraux = Synthèse.
   autres: [["Travaux", "25 639,35"], ["Frais généraux", "19 561,39"]],
 };
 
@@ -299,18 +299,12 @@ test.describe("Achats 2024 / 2025", () => {
     await expect(lignes(tableauStock(page)).getByRole("cell").first()).toHaveText(/Rien en stock au 30 juin/);
   });
 
-  test("restes à répartir de 0,01 € (Quad antilimace, Clause gasoil) « à vérifier » ; Bonus TSA normal", async ({ page }) => {
+  test("aucun reste à répartir « à vérifier » (centimes corrigés le 10/12) ; Bonus TSA normal", async ({ page }) => {
     await choisirFiltre(page, "Travaux");
-    const rangees = lignes(tableauFactures(page));
-    const signalees = rangees.filter({ hasText: /à vérifier/ });
-    await expect(signalees).toHaveCount(2);
-    expect((await textes(signalees.locator("td:nth-child(2)"))).sort()).toEqual(["Clause gasoil", "Quad antilimace"]);
-    for (const l of await signalees.all()) await expect(l.getByRole("cell").nth(2)).toContainText(/Reste à répartir\s*:\s*0,01\s*€/);
+    await expect(lignes(tableauFactures(page)).filter({ hasText: /à vérifier/ })).toHaveCount(0);
     await expect(ligneDe(tableauFactures(page), "Bonus TSA")).not.toContainText(/à vérifier/);
-
-    // Rien d'autre à vérifier sur la campagne.
     await choisirFiltre(page, "Tous les achats");
-    await expect(lignes(tableauFactures(page)).filter({ hasText: /à vérifier/ })).toHaveCount(2);
+    await expect(lignes(tableauFactures(page)).filter({ hasText: /à vérifier/ })).toHaveCount(0);
   });
 
   test("menu ⋯ : Modifier et Supprimer inactifs, un seul ouvert, se ferme au clic ailleurs", async ({ page }) => {

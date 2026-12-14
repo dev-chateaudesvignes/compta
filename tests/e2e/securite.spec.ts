@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // CLAUDE.md §7 « Sécurité » : pages refusées sans session ; aucun appel Airtable ni secret côté navigateur.
 
-const PAGES = ["/", "/livraisons", "/ventes", "/achats"];
+const PAGES = ["/", "/livraisons", "/ventes", "/achats", "/usages", "/admin"];
 
 test.describe("sans session", () => {
   test.use({ storageState: { cookies: [], origins: [] } });

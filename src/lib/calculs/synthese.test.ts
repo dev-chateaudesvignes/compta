@@ -32,7 +32,7 @@ const D = {
   travailDuSol: v(4316.0, 3134.0, 3665.2, 1630.8, 0),
   autresTravaux: v(405.57, 266.15, 81.79, 562.8, 137.5),
   travauxDiversARepartir: v(986.51, 716.34, 679.77, 305.37, 0),
-  clauseGasoil: v(173.7, 126.13, 119.69, 53.77, 0),
+  clauseGasoil: v(173.7, 126.13, 119.69, 53.78, 0),
   recolte: v(2503.28, 1817.72, 1699.4, 739.4, 0),
   msa: v(1046.28, 759.74, 720.96, 323.87, 251.15),
   fermagesBaux: v(4039.09, 2932.93, 2783.19, 1250.28, 969.53),
@@ -104,11 +104,11 @@ describe("compte d'exploitation 2024 / 2025 (FARM 24-25)", () => {
     const tsa = trouver(compte, "Autres travaux Bonus TSA");
     expect(tsa.total.valeur).toBe(1518.45);
     expect(tsa.cultures.every((c) => c.valeur === null)).toBe(true);
-    expect(trouver(compte, "Total prestations").total.valeur).toBeCloseTo(24120.89 + 1518.45, 2);
+    expect(trouver(compte, "Total prestations").total.valeur).toBeCloseTo(24120.9 + 1518.45, 2);
   });
 
-  it("résultat total = 6 758,50 (résultat des cultures − Bonus TSA)", () => {
-    expect(trouver(compte, "Résultat avant impôts", "Résultat avant impôts").total.valeur).toBeCloseTo(6758.5, 1);
+  it("résultat total = 6 758,48 (résultat des cultures − Bonus TSA ; = FARM depuis la correction des centimes du 10/12)", () => {
+    expect(trouver(compte, "Résultat avant impôts", "Résultat avant impôts").total.valeur).toBeCloseTo(6758.48, 2);
   });
 
   it("rendement et prix : pas de total ; surface et tonnage : sommés", () => {
@@ -119,7 +119,7 @@ describe("compte d'exploitation 2024 / 2025 (FARM 24-25)", () => {
   });
 
   it("par ha et % du CA de la colonne Total", () => {
-    const res = 6758.5;
+    const res = 6758.48;
     expect(trouver(compte, "Résultat par ha").total.valeur).toBeCloseTo(res / 63.98, 1);
     const pct = compte.blocs.find((b) => b.titre === "Résultat avant impôts")!.lignes[2];
     expect(pct.total.valeur).toBeCloseTo((100 * res) / 102587.7, 2);
