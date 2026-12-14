@@ -1,3 +1,4 @@
+import { Moulin } from "@/components/Moulin";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { exigerSession } from "@/lib/auth/session";
@@ -8,7 +9,7 @@ import { alertesEcran, lireOnglet, lireTri } from "./_usages/vue";
 
 export default function PageUsages({ searchParams }: PageProps<"/usages">) {
   return (
-    <Suspense>
+    <Suspense fallback={<Moulin />}>
       <Contenu searchParams={searchParams} />
     </Suspense>
   );

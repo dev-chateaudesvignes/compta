@@ -1,12 +1,13 @@
 "use client";
 /**
- * Partie interactive de l'écran Usages : onglet de sorte, recherche, tri, menu ⋯.
- * Le filtrage se fait dans le navigateur (instantané pendant la frappe, sans relire Airtable) ; l'état est recopié
+ * Partie interactive de l'écran Usages : onglet de sorte, recherche (menu déroulant de libellés proposés), tri, menu ⋯.
+ * Le filtrage se fait dans le navigateur (sans relire Airtable ; la recherche s'applique au choix d'une proposition ou à Entrée) ; l'état est recopié
  * dans l'URL (?sorte=…&q=…&tri=…) par `history.replaceState`, pour qu'un lien ou un rechargement le retrouve.
  */
 import { useState } from "react";
+import { ChampRecherche } from "@/components/ChampRecherche";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
-import { listerUsages, ongletsUsages, ONGLET_PAR_DEFAUT, TRIS_USAGES, type EcranUsages, type TriUsages } from "@/lib/calculs/usages";
+import { listerUsages, ongletsUsages, suggestionsRecherche, ONGLET_PAR_DEFAUT, TRIS_USAGES, type EcranUsages, type TriUsages } from "@/lib/calculs/usages";
 import { lignesVue, messageVide, slugOnglet, totalVue, TRI_PAR_DEFAUT, type MontantVue } from "./vue";
 
 const classe = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
@@ -45,6 +46,11 @@ export function EcranUsagesClient({
   const onglets = ongletsUsages(ecran);
   const liste = listerUsages(ecran, { onglet, recherche, tri });
   const lignes = lignesVue(liste.lignes);
+  const lignesOnglet = listerUsages(ecran, { onglet }).lignes;
+  const chercher = (q: string) => {
+    setRecherche(q);
+    majUrl(onglet, q, tri);
+  };
 
   return (
     <>
@@ -77,19 +83,13 @@ export function EcranUsagesClient({
           <span>{liste.nombre}</span>
         </div>
         <div className="recherche-tri">
-          <div className="champ-recherche">
-            <label htmlFor="q">Rechercher</label>
-            <input
-              id="q"
-              type="search"
-              placeholder="Libellé…"
-              value={recherche}
-              onChange={(e) => {
-                setRecherche(e.target.value);
-                majUrl(onglet, e.target.value, tri);
-              }}
-            />
-          </div>
+          <ChampRecherche
+            id="q"
+            placeholder="Libellé…"
+            recherche={recherche}
+            appliquer={chercher}
+            proposer={(saisie) => suggestionsRecherche(lignesOnglet, saisie)}
+          />
           <div className="champ-tri">
             <label htmlFor="tri">Trier par</label>
             <select

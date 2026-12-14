@@ -1,3 +1,5 @@
+import { Moulin } from "@/components/Moulin";
+import Link from "next/link";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { OngletsCulture } from "@/components/OngletsCulture";
@@ -11,7 +13,7 @@ import { ligneVue, ongletSansCulture, SLUG_SANS_CULTURE, type LigneVueVente } fr
 
 export default function PageVentes({ searchParams }: PageProps<"/ventes">) {
   return (
-    <Suspense>
+    <Suspense fallback={<Moulin />}>
       <Contenu searchParams={searchParams} />
     </Suspense>
   );
@@ -51,12 +53,15 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/ventes">["s
         <div className="entete-ligne">
           <h1>Ventes — campagne {courante?.nom ?? ""}</h1>
           <div className="boutons-entete">
-            <span className="bouton-nouveau secondaire inactif" aria-disabled="true">
+            <Link href={`/ventes/aide-pac/nouvelle${campagneSlug ? `?campagne=${campagneSlug}` : ""}`} className="bouton-nouveau secondaire">
               <span aria-hidden="true" className="plus">+</span> Aides PAC
-            </span>
-            <span className="bouton-nouveau inactif" aria-disabled="true">
+            </Link>
+            <Link
+              href={`/ventes/nouvelle?${campagneSlug ? `campagne=${campagneSlug}&` : ""}${cur && cur.slug !== SLUG_SANS_CULTURE ? `culture=${cur.slug}` : ""}`}
+              className="bouton-nouveau"
+            >
               <span aria-hidden="true" className="plus">+</span> Nouvelle vente
-            </span>
+            </Link>
           </div>
         </div>
 

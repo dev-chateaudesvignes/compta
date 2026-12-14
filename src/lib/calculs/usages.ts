@@ -36,6 +36,7 @@
  * Données imparfaites (convention de livraisons.ts) : une valeur « à vérifier » donne `{ valeur: null, aVerifier:
  * true }` et rend « à vérifier » les totaux qui en dépendent. Un lien vide n'est jamais supposé rempli. Rien ne plante.
  */
+import { proposerTextes } from "./recherche";
 import {
   A_VERIFIER,
   culturesAchat,
@@ -621,6 +622,15 @@ export function listerUsages(
     totalParCulture: t.parCulture,
     totalEur: t.totalEur,
   };
+}
+
+/** Propositions du menu déroulant de la recherche : libellés des lignes données (l'onglet choisi), voir `proposerTextes`. */
+export function suggestionsRecherche(lignes: readonly LigneUsage[], saisie: string, n?: number): string[] {
+  return proposerTextes(
+    lignes.map((l) => (l.libelle.aVerifier ? null : l.libelle.valeur)),
+    saisie,
+    n,
+  );
 }
 
 export type AffichageUsage = {

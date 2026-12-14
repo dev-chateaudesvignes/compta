@@ -178,17 +178,14 @@ test.describe("Ventes 2024 / 2025", () => {
     await pasDePlantage(page, erreurs);
   });
 
-  test("titre, campagne, onglet actif du menu, boutons Nouvelle vente / Aides PAC inactifs", async ({ page }) => {
+  test("titre, campagne, onglet actif du menu, boutons Nouvelle vente / Aides PAC", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/2025/);
     await expect(page.getByRole("button", { name: "Campagne" })).toHaveText(/2024 \/ 2025/);
     await expect(page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Ventes" }))
       .toHaveAttribute("aria-current", "page");
-    // Tant que les formulaires n'existent pas : visibles, mais inactifs.
-    for (const nom of [/Nouvelle vente/, /^\W*Aides PAC\s*$/]) {
-      const bouton = page.locator('main [aria-disabled="true"]').filter({ hasText: nom });
-      await expect(bouton, `bouton ${nom} inactif`).toHaveCount(1);
-      await expect(bouton).toBeVisible();
-    }
+    // Liens vers les formulaires (campagne et onglet gardés).
+    await expect(page.getByRole("link", { name: /Nouvelle vente/ })).toHaveAttribute("href", "/ventes/nouvelle?campagne=2024-2025&culture=ble");
+    await expect(page.getByRole("link", { name: /^\W*Aides PAC\s*$/ })).toHaveAttribute("href", "/ventes/aide-pac/nouvelle?campagne=2024-2025");
   });
 
   test("onglets : cultures dans l'ordre, Jachère comprise, Blé ouvert par défaut", async ({ page }) => {
@@ -241,7 +238,7 @@ test.describe("Ventes 2024 / 2025", () => {
     await expect(lignes(tableauVentes(page)).filter({ hasText: G })).toHaveCount(0);
   });
 
-  test("menu ⋯ d'une vente : Modifier et Supprimer (inactifs), se ferme au clic ailleurs", async ({ page }) => {
+  test("menu ⋯ d'une vente : Modifier et Supprimer, se ferme au clic ailleurs", async ({ page }) => {
     const bouton = boutonActions(page, 0);
     await expect(bouton).toHaveAttribute("aria-label", /10\/10\/2025/);
     await expect(bouton).toHaveAttribute("aria-expanded", "false");
@@ -250,8 +247,8 @@ test.describe("Ventes 2024 / 2025", () => {
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
     await expect(menu.getByRole("menuitem")).toHaveText([/^\s*Modifier\s*$/, /Supprimer/]);
-    // Pas de formulaire ni de base de test : les actions d'écriture ne font rien.
-    for (const item of await menu.getByRole("menuitem").all()) await expect(item).toHaveAttribute("aria-disabled", "true");
+    // Modifier = lien vers le formulaire ; Supprimer ouvre la confirmation (testée dans ventes-ecriture.spec.ts).
+    await expect(menu.getByRole("menuitem", { name: "Modifier" })).toHaveAttribute("href", /^\/ventes\/rec[A-Za-z0-9]{14}\/modifier$/);
 
     await cliquerAilleurs(page);
     await expect(page.getByRole("menu")).toHaveCount(0);

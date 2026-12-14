@@ -1,14 +1,15 @@
+import { Moulin } from "@/components/Moulin";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { exigerSession } from "@/lib/auth/session";
 import { chargerAchats } from "@/lib/donnees/achats";
 import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
 import { EcranAchatsClient } from "./_achats/EcranAchatsClient";
-import { allegerEcran, lireFiltre, lireTri, stockVue } from "./_achats/vue";
+import { allegerEcran, lireFiltre, lireOnglet, lireTri, stockVue } from "./_achats/vue";
 
 export default function PageAchats({ searchParams }: PageProps<"/achats">) {
   return (
-    <Suspense>
+    <Suspense fallback={<Moulin />}>
       <Contenu searchParams={searchParams} />
     </Suspense>
   );
@@ -42,6 +43,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/achats">["s
           filtreInitial={lireFiltre(ecran, un(params.famille))}
           rechercheInitiale={un(params.q) ?? ""}
           triInitial={lireTri(un(params.tri))}
+          ongletInitial={lireOnglet(un(params.vue))}
         />
       </main>
     </div>

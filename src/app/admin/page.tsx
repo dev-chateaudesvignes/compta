@@ -1,3 +1,4 @@
+import { Moulin } from "@/components/Moulin";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { exigerSession } from "@/lib/auth/session";
@@ -8,7 +9,7 @@ import { lireLieuDit, lireOnglet, vueAdmin } from "./_admin/vue";
 
 export default function PageAdmin({ searchParams }: PageProps<"/admin">) {
   return (
-    <Suspense>
+    <Suspense fallback={<Moulin />}>
       <Contenu searchParams={searchParams} />
     </Suspense>
   );

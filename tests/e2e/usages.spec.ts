@@ -81,6 +81,11 @@ const lignesUsages = (page: Page) =>
 const ligneTotal = (page: Page) =>
   lignes(tableau(page)).filter({ has: page.getByRole("cell", { name: "Total par culture", exact: true }) });
 const recherche = (page: Page) => page.getByLabel("Rechercher");
+/** Tape le texte puis Entrée : la liste n'est filtrée qu'à la validation (menu déroulant de propositions). */
+async function chercher(page: Page, texte: string) {
+  await recherche(page).fill(texte);
+  await recherche(page).press("Enter");
+}
 const tri = (page: Page) => page.getByLabel("Trier par");
 const boutonActions = (l: Locator) => l.getByRole("button", { name: /^Actions pour l'usage/ });
 
@@ -227,7 +232,7 @@ test.describe("Usages 2024 / 2025", () => {
   test("Bonus TSA absent (ni ligne, ni recherche) ; aucune ligne Hors culture", async ({ page }) => {
     await choisirOnglet(page, "Tous les usages");
     await expect(page.getByText(/Bonus TSA/i)).toHaveCount(0);
-    await recherche(page).fill("bonus");
+    await chercher(page, "bonus");
     await expect(tableau(page)).toHaveCount(0);
     await expect(page.getByText("Aucun usage ne correspond à la recherche.")).toBeVisible();
     await expect(page.getByText(/Hors culture/i)).toHaveCount(0);
@@ -235,27 +240,44 @@ test.describe("Usages 2024 / 2025", () => {
 
   test("recherche sans accents ni majuscules ; Total par culture = lignes affichées ; aucun résultat", async ({ page }) => {
     await choisirOnglet(page, "Tous les usages");
-    await recherche(page).fill("FEVRE");
+    await chercher(page, "FEVRE");
     expect(await libelles(page)).toEqual(["Orfèvre ( 20 l -10 l)=10 l", "Orfèvre 4,5 l"]);
     await expect(compteur(page)).toHaveText(nombreUsages(2));
     // Ligne Total : une culture sans usage affiche 0,00 (pas « — »).
     await verifierTotal(page, { nom: "orfèvre", nb: 2, total: "302,01", parCulture: ["0,00", "302,01", "0,00", "0,00", "0,00"] });
 
-    await recherche(page).fill("  wanaka ");
+    await chercher(page, "  wanaka ");
     await expect(lignesUsages(page)).toHaveCount(4);
     await verifierTotal(page, { nom: "wanaka", nb: 4, total: "751,52", parCulture: ["306,63", "189,92", "239,51", "15,46", "0,00"] });
 
-    await recherche(page).fill("zzz");
+    await chercher(page, "zzz");
     await expect(tableau(page)).toHaveCount(0);
     await expect(page.getByText("Aucun usage ne correspond à la recherche.")).toBeVisible();
     await expect(compteur(page)).toHaveText(nombreUsages(0));
 
-    await recherche(page).fill("");
+    await chercher(page, "");
     await expect(lignesUsages(page)).toHaveCount(152);
   });
 
+  test("menu déroulant : propositions de l'onglet, la frappe ne filtre pas, un clic filtre", async ({ page }) => {
+    await choisirOnglet(page, "Frais généraux");
+    const avant = await lignesUsages(page).count();
+    await recherche(page).fill("ms");
+    const menu = page.getByRole("listbox", { name: "Propositions" });
+    const options = await textes(menu.getByRole("option"));
+    console.log("PROPOSITIONS", options);
+    expect(options.length).toBeGreaterThan(0);
+    expect(options.length).toBeLessThanOrEqual(3);
+    expect(options).toContain("MSA");
+    await expect(lignesUsages(page), "pas de filtrage pendant la frappe").toHaveCount(avant);
+    await menu.getByRole("option", { name: "MSA", exact: true }).click();
+    await expect(recherche(page)).toHaveValue("MSA");
+    expect((await libelles(page)).every((l) => /^MSA( Gu)?$/.test(l))).toBe(true);
+    await expect(menu).toHaveCount(0);
+  });
+
   test("la recherche s'applique dans l'onglet choisi et reste quand on change d'onglet", async ({ page }) => {
-    await recherche(page).fill("msa");
+    await chercher(page, "msa");
     await expect(page.getByText("Aucun usage ne correspond à la recherche.")).toBeVisible();
     await choisirOnglet(page, "Frais généraux");
     await expect(recherche(page)).toHaveValue("msa");
@@ -363,7 +385,7 @@ test.describe("Usages 2024 / 2025", () => {
 
   test("onglet, recherche et tri gardés dans l'URL avec la campagne ; rechargement", async ({ page }) => {
     await choisirOnglet(page, "Frais généraux");
-    await recherche(page).fill("orange");
+    await chercher(page, "orange");
     await tri(page).selectOption({ label: "Montant (plus grand d’abord)" });
     await expect(page).toHaveURL(/[?&]campagne=2024-2025(&|$)/);
     const avant = await libelles(page);
@@ -461,7 +483,7 @@ test.describe("navigation vers Usages", () => {
     const erreurs = surveillerErreurs(page);
     await page.goto(URL_2425);
     await choisirOnglet(page, "Travaux agricoles");
-    await recherche(page).fill("binage");
+    await chercher(page, "binage");
     await page.getByRole("button", { name: "Campagne" }).click();
     await page.getByRole("listbox", { name: "Campagnes" }).getByRole("option", { name: "2023 / 2024" }).click();
     await expect(page).toHaveURL(/\/usages\?campagne=2023-2024$/);

@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "gen:fields": "tsx --env-file=.env.local scripts/airtable/gen-fields.mts",
     "verifier:lecture": "tsx --conditions=react-server --env-file=.env.local scripts/airtable/verifier-lecture.mts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "bugs": "tsx --env-file=.env.local scripts/bugs/signalements.mts"
   },
   "dependencies": {
     "jose": "6.2.15",

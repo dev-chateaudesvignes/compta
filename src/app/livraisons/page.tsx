@@ -1,3 +1,5 @@
+import { Moulin } from "@/components/Moulin";
+import Link from "next/link";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { OngletsCulture } from "@/components/OngletsCulture";
@@ -23,7 +25,7 @@ const ROUGE = "#A3231B";
 
 export default function PageLivraisons({ searchParams }: PageProps<"/livraisons">) {
   return (
-    <Suspense>
+    <Suspense fallback={<Moulin />}>
       <Contenu searchParams={searchParams} />
     </Suspense>
   );
@@ -77,9 +79,12 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/livraisons"
       <main className="contenu">
         <div className="entete-ligne">
           <h1>Livraisons {annee}</h1>
-          <span className="bouton-nouveau inactif" aria-disabled="true">
+          <Link
+            href={`/livraisons/nouvelle?${campagneSlug ? `campagne=${campagneSlug}&` : ""}${cur && cur.slug !== SLUG_SANS_CULTURE ? `culture=${cur.slug}` : ""}`}
+            className="bouton-nouveau"
+          >
             <span aria-hidden="true" className="plus">+</span> Nouvelle livraison
-          </span>
+          </Link>
         </div>
 
         <OngletsCulture onglets={onglets} courant={cur} lien={lien} />

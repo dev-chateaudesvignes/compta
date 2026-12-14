@@ -9,6 +9,7 @@ CLAUDE.md
 # Dépendances / build Next.js
 node_modules/
 .next/
+.next-test/
 out/
 *.tsbuildinfo
 next-env.d.ts

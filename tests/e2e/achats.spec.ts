@@ -78,7 +78,22 @@ async function choisirFiltre(page: Page, nom: string) {
 
 const tableauFactures = (page: Page) => tableauAvec(page, "Total facture (€)");
 const tableauStock = (page: Page) => tableauAvec(page, "Date achat");
+/** Compteur « N factures » du titre de la liste (l'onglet Factures le répète). */
+const compteurFactures = (page: Page) => page.locator(".liste-achats .titre-liste > span");
+/** Onglets Factures / Stock (familles d'intrants seulement). */
+const onglet = (page: Page, nom: "Factures" | "Stock") =>
+  page.getByRole("group", { name: "Choisir l'affichage" }).getByRole("button").filter({ has: page.getByText(nom, { exact: true }) });
+async function voirStock(page: Page) {
+  await onglet(page, "Stock").click();
+  await expect(onglet(page, "Stock")).toHaveAttribute("aria-pressed", "true");
+  await expect(tableauFactures(page)).toHaveCount(0);
+}
 const recherche = (page: Page) => page.getByLabel("Rechercher");
+/** Tape le texte puis Entrée : la liste n'est filtrée qu'à la validation (menu déroulant de propositions). */
+async function chercher(page: Page, texte: string) {
+  await recherche(page).fill(texte);
+  await recherche(page).press("Enter");
+}
 const tri = (page: Page) => page.getByLabel("Trier par");
 
 /** [libellé, montant] de chaque bouton de filtre, dans l'ordre de l'écran. */
@@ -161,7 +176,7 @@ test.describe("Achats 2024 / 2025", () => {
     await expect(filtre(page, "Engrais")).toHaveAttribute("aria-pressed", "true");
     await expect(panneauFiltres(page).locator('button[aria-pressed="true"]')).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 2, name: "Factures : Engrais" })).toBeVisible();
-    await expect(page.getByText(nombreFactures(7))).toBeVisible();
+    await expect(compteurFactures(page)).toHaveText(nombreFactures(7));
     const entetes = await textes(tableauFactures(page).getByRole("columnheader"));
     expect(entetes).toEqual(["Date", "Facture", "Contenu", "Dont engrais (€)", "Total facture (€)", "Actions"]);
     await verifierFactures(tableauFactures(page), ENGRAIS_2425);
@@ -172,7 +187,7 @@ test.describe("Achats 2024 / 2025", () => {
   test("Tous les achats : 168 factures, pas de colonne Dont ni de stock ; sans date à la fin", async ({ page }) => {
     await choisirFiltre(page, "Tous les achats");
     await expect(page.getByRole("heading", { level: 2, name: "Toutes les factures" })).toBeVisible();
-    await expect(page.getByText(nombreFactures(168))).toBeVisible();
+    await expect(compteurFactures(page)).toHaveText(nombreFactures(168));
     await expect(lignes(tableauFactures(page))).toHaveCount(168);
     expect(await textes(tableauFactures(page).getByRole("columnheader"))).toEqual(["Date", "Facture", "Contenu", "Total facture (€)", "Actions"]);
     await expect(tableauStock(page)).toHaveCount(0);
@@ -185,7 +200,7 @@ test.describe("Achats 2024 / 2025", () => {
     await choisirFiltre(page, "Travaux");
     await expect(page.getByRole("heading", { level: 2, name: "Factures : Travaux" })).toBeVisible();
     await expect(lignes(tableauFactures(page))).toHaveCount(17);
-    await expect(page.getByText(nombreFactures(17))).toBeVisible();
+    await expect(compteurFactures(page)).toHaveText(nombreFactures(17));
     await expect(tableauStock(page)).toHaveCount(0);
     await expect(lignes(tableauFactures(page)).locator("td:nth-child(3) .pill2", { hasText: T })).toHaveCount(17);
 
@@ -214,28 +229,54 @@ test.describe("Achats 2024 / 2025", () => {
 
   test("recherche sans accents ni majuscules ; aucun résultat : message, pas de tableau", async ({ page }) => {
     await choisirFiltre(page, "Tous les achats");
-    await recherche(page).fill("UREE");
+    await chercher(page, "UREE");
     expect(await libelles(page)).toEqual([URÉE]);
-    await expect(page.getByText(nombreFactures(1))).toBeVisible();
+    await expect(compteurFactures(page)).toHaveText(nombreFactures(1));
 
     // Recherche sur toute la campagne filtrée : achat et report du même produit.
-    await recherche(page).fill("  lambdastar ");
+    await chercher(page, "  lambdastar ");
     expect(await libelles(page)).toEqual(["Lambdastar 2 + 2 = 4 l", "Lambdastar 2 l (report 23/24)"]);
 
-    await recherche(page).fill("wanaka");
+    await chercher(page, "wanaka");
     await expect(lignes(tableauFactures(page))).toHaveCount(4);
 
-    await recherche(page).fill("zzz");
+    await chercher(page, "zzz");
     await expect(tableauFactures(page)).toHaveCount(0);
     await expect(page.getByText("Aucun achat ne correspond à la recherche.")).toBeVisible();
-    await expect(page.getByText(nombreFactures(0))).toBeVisible();
+    await expect(compteurFactures(page)).toHaveText(nombreFactures(0));
 
-    await recherche(page).fill("");
+    await chercher(page, "");
     await expect(lignes(tableauFactures(page))).toHaveCount(168);
   });
 
+  test("menu déroulant : la frappe ne filtre pas, une proposition choisie filtre ; Échap ferme", async ({ page }) => {
+    await choisirFiltre(page, "Engrais");
+    await recherche(page).fill("ur");
+    const menu = page.getByRole("listbox", { name: "Propositions" });
+    await expect(menu.getByRole("option")).toHaveText([URÉE]);
+    await expect(lignes(tableauFactures(page)), "pas de filtrage pendant la frappe").toHaveCount(7);
+    await recherche(page).press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(recherche(page), "Échap ne vide pas le champ").toHaveValue("ur");
+    // Flèche bas : rouvre le menu, puis choisit la proposition.
+    await recherche(page).press("ArrowDown");
+    await expect(menu).toBeVisible();
+    await recherche(page).press("ArrowDown");
+    await recherche(page).press("Enter");
+    await expect(recherche(page)).toHaveValue(URÉE);
+    expect(await libelles(page)).toEqual([URÉE]);
+    await expect(menu).toHaveCount(0);
+    // Champ vidé : toute la liste revient sans valider.
+    await recherche(page).fill("");
+    await expect(lignes(tableauFactures(page))).toHaveCount(7);
+    // Clic sur une proposition.
+    await recherche(page).fill("tsp");
+    await menu.getByRole("option", { name: "TSP Big Bag 6 T" }).click();
+    expect(await libelles(page)).toEqual(["TSP Big Bag 6 T"]);
+  });
+
   test("la recherche s'applique dans la famille choisie et reste quand on change de famille", async ({ page }) => {
-    await recherche(page).fill("urée");
+    await chercher(page, "urée");
     expect(await libelles(page)).toEqual([URÉE]);
     await choisirFiltre(page, "Désherbants");
     await expect(recherche(page)).toHaveValue("urée");
@@ -274,6 +315,12 @@ test.describe("Achats 2024 / 2025", () => {
   });
 
   test("tableau « Stock : Engrais » au 30 juin : Urée 46, 3 000 kg", async ({ page }) => {
+    await choisirFiltre(page, "Engrais");
+    // Onglet Factures par défaut : le stock est derrière l'onglet Stock.
+    await expect(onglet(page, "Factures")).toHaveAttribute("aria-pressed", "true");
+    await expect(tableauStock(page)).toHaveCount(0);
+    await voirStock(page);
+    await expect(page).toHaveURL(/[?&]vue=stock/);
     await expect(page.getByRole("heading", { level: 2, name: "Stock : Engrais" })).toBeVisible();
     expect(await textes(tableauStock(page).getByRole("columnheader"))).toEqual(["Produit", "Date achat", "Acheté (€)", "En stock au 30 juin"]);
     await expect(lignes(tableauStock(page))).toHaveCount(1);
@@ -283,6 +330,7 @@ test.describe("Achats 2024 / 2025", () => {
 
   test("stock d'autres familles : produit seulement reporté, report + achat, famille sans stock", async ({ page }) => {
     await choisirFiltre(page, "Désherbants");
+    await voirStock(page);
     await expect(page.getByRole("heading", { level: 2, name: "Stock : Désherbants" })).toBeVisible();
     await verifierStock(page, ["Avadex 480", "report 23/24", "1 132,78", "7 l"]);
     const noms = await textes(lignes(tableauStock(page)).locator("td:first-child"));
@@ -295,6 +343,8 @@ test.describe("Achats 2024 / 2025", () => {
     await verifierStock(page, ["Agave", "31/03/2025", "851,00", "37 l"]);
 
     await choisirFiltre(page, "Assurance grêle");
+    // L'onglet Stock reste choisi d'une famille d'intrants à l'autre.
+    await expect(onglet(page, "Stock")).toHaveAttribute("aria-pressed", "true");
     await expect(lignes(tableauStock(page))).toHaveCount(1);
     await expect(lignes(tableauStock(page)).getByRole("cell").first()).toHaveText(/Rien en stock au 30 juin/);
   });
@@ -338,7 +388,7 @@ test.describe("Achats 2024 / 2025", () => {
 
   test("filtre, recherche et tri gardés dans l'URL avec la campagne ; rechargement", async ({ page }) => {
     await choisirFiltre(page, "Fongicides");
-    await recherche(page).fill("pack");
+    await chercher(page, "pack");
     await tri(page).selectOption({ label: "Montant (plus grand d’abord)" });
     await expect(page).toHaveURL(/[?&]campagne=2024-2025(&|$)/);
     const avant = await libelles(page);
@@ -387,6 +437,7 @@ test.describe("Achats 2025 / 2026", () => {
     ]);
     await expect(boutonActions(ligneDe(tableauFactures(page), "Urée 46 3000 kgs"))).toHaveCount(0);
 
+    await voirStock(page);
     await expect(tableauStock(page).getByRole("columnheader").last()).toHaveText("En stock au 30 juin");
     expect(await textes(lignes(tableauStock(page)).locator("td:first-child"))).toEqual(["Ammonitrate 33,5", "Sulfonitrate 26/31", "Urée 46"]);
     await verifierStock(page, ["Urée 46", "30/11/2025", "8 383,00", "1 810 kg"]);
@@ -416,9 +467,10 @@ test.describe("campagne sans achat (2026 / 2027, « En cours », vide)", () => {
     await expect(filtre(page, "Engrais")).toHaveAttribute("aria-pressed", "true");
     await expect(filtre(page, "Hors culture")).toHaveCount(0);
     await expect(tableauFactures(page)).toHaveCount(0);
-    await expect(page.getByText(nombreFactures(0))).toBeVisible();
+    await expect(compteurFactures(page)).toHaveText(nombreFactures(0));
     await expect(page.getByText("Aucun achat pour cette famille sur la campagne.")).toBeVisible();
     // Campagne en cours : la dernière colonne du stock est le disponible, pas le 30 juin.
+    await voirStock(page);
     await expect(tableauStock(page).getByRole("columnheader").last()).toHaveText("Disponible");
     await expect(lignes(tableauStock(page)).getByRole("cell").first()).toHaveText(/Rien en stock/);
 

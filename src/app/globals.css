@@ -288,3 +288,102 @@ table.tableau-admin { border-collapse: collapse; width: 100%; font-size: 18px; }
 .ck { font-size: 18px; font-weight: 700; color: #1c2b22; min-height: 48px; box-sizing: border-box; padding: 4px 10px; border: 2px solid #c9cec6; border-radius: 10px; background: #fff; display: flex; align-items: center; gap: 10px; text-align: left; }
 .bx { flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 3px solid #1c2b22; border-radius: 6px; background: #fff; }
 .bouton-ajouter { align-self: flex-start; font-size: 21px; font-weight: 700; min-height: 56px; box-sizing: border-box; padding: 6px 26px; border-radius: 14px; background: #15803d; color: #fff; box-shadow: 0 4px 0 #0b4f25; display: inline-flex; align-items: center; }
+
+/* ---------- Chargement (src/app/loading.tsx) ---------- */
+.chargement { flex: 1; min-height: 60vh; display: flex; align-items: center; justify-content: center; }
+.chargement .ailes { transform-origin: 60px 52px; animation: tourner-moulin 2.4s linear infinite; }
+@keyframes tourner-moulin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .chargement .ailes { animation-duration: 8s; } }
+.onglets-achats .ctab { --c: #1f5130; }
+
+/* ---------- Formulaires (maquettes Nouvelle… / Modifier… .dc.html) ---------- */
+.entete-formulaire { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.entete-formulaire h1 { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700; }
+.campagne-formulaire { margin: 4px 0 0; font-size: 19px; font-weight: 700; color: #14532d; }
+.annuler { font-size: 20px; font-weight: 700; color: #1c2b22; text-decoration: underline; text-underline-offset: 4px; min-height: 54px; display: inline-flex; align-items: center; gap: 8px; }
+.annuler:hover { color: #1f4d2c; }
+.bandeau-erreur { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #fde2e2; border: 3px solid #b91c1c; border-radius: 12px; font-size: 20px; font-weight: 700; color: #7f1d1d; }
+.cadre-formulaire { background: #fff; border: 4px solid #c9cec6; border-radius: 16px; padding: 18px 22px; display: flex; flex-direction: column; gap: 18px; }
+.formulaire .groupe { display: flex; flex-direction: column; gap: 4px; }
+.formulaire .etiquette { font-size: 19px; font-weight: 700; }
+.formulaire .facultatif { font-weight: 400; color: #3f4e45; }
+.choix-cultures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.bouton-culture { font: inherit; font-size: 20px; font-weight: 700; color: #1c2b22; min-height: 60px; padding: 6px 10px; border: 3px solid #c9cec6; border-radius: 14px; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.bouton-culture:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+.pastille-culture { display: inline-block; width: 18px; height: 18px; border-radius: 5px; flex: none; }
+.champ-liste { max-width: 520px; }
+.saisie { font: inherit; font-size: 22px; font-weight: 700; color: #1c2b22; min-height: 54px; padding: 6px 14px; border: 2px solid #6a766e; border-radius: 10px; background: #fff; box-sizing: border-box; width: 100%; min-width: 0; }
+.saisie::placeholder { color: #6a766e; font-weight: 400; }
+.saisie:focus { outline: 3px solid #facc15; outline-offset: 1px; border-color: #1c2b22; }
+.saisie.en-erreur { border: 3px solid #b91c1c; background: #fef2f2; }
+.saisie.observations { font-weight: 400; resize: vertical; }
+.grille-champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px 18px; }
+.saisie-unite { display: flex; align-items: center; gap: 8px; }
+.unite { font-size: 19px; font-weight: 700; color: #3f4e45; min-width: 34px; }
+.formule { font-size: 15px; color: #3f4e45; }
+.message-erreur { margin: 0; font-size: 17px; font-weight: 700; color: #b91c1c; }
+.pied-formulaire { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.enregistrer { font: inherit; font-size: 23px; font-weight: 700; min-height: 62px; padding: 8px 34px; border: 0; border-radius: 14px; background: #15803d; color: #fff; cursor: pointer; box-shadow: 0 4px 0 #0b4f25; display: inline-flex; align-items: center; gap: 10px; text-decoration: none; box-sizing: border-box; }
+.enregistrer:disabled { opacity: 0.6; cursor: wait; }
+.enregistrer.secondaire { background: #fff; color: #1c2b22; border: 3px solid #1c2b22; box-shadow: none; }
+.fait { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 0; text-align: center; }
+.rond-fait { width: 96px; height: 96px; border-radius: 50%; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center; }
+.fait h2 { margin: 0; font-size: 40px; }
+.recap { margin: 0; background: #fff; border: 2px solid #d5d9d2; border-radius: 16px; padding: 14px 26px; font-size: 21px; display: flex; flex-direction: column; gap: 6px; text-align: left; min-width: 520px; }
+.recap div { display: flex; justify-content: space-between; gap: 30px; }
+.recap dt { color: #4a5a50; }
+.recap dd { margin: 0; font-weight: 700; }
+.boutons-fait { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.fenetre-confirmer { border-color: #b91c1c; }
+.bouton-supprimer { font: inherit; font-size: 20px; font-weight: 700; min-height: 54px; padding: 4px 24px; border: 0; border-radius: 14px; background: #b91c1c; color: #fff; cursor: pointer; }
+.bouton-supprimer:disabled, .bouton-fermer:disabled { opacity: 0.6; cursor: wait; }
+/* Champ Rechercher en menu déroulant (src/components/ChampRecherche.tsx) */
+.recherche-boite { position: relative; display: flex; }
+.recherche-boite input { flex: 1; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.recherche-loupe { flex: none; width: 58px; min-height: 50px; border: 2px solid #6a766e; border-left: 0; border-radius: 0 10px 10px 0; background: #1f5130; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.recherche-menu { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 6px 0; list-style: none; background: #fff; border: 2px solid #6a766e; border-radius: 10px; box-shadow: 0 8px 20px rgb(0 0 0 / 0.15); }
+.recherche-option { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 16px; font-size: 19px; cursor: pointer; color: #1c2b22; }
+.recherche-option svg { flex: none; color: #6a766e; }
+.recherche-option.actif { background: #eef2ec; }
+
+/* ---------- Formulaires Vente et Aide PAC ---------- */
+.formulaire .etroit { max-width: 1000px; width: 100%; box-sizing: border-box; }
+.formulaire .facultatif.petit { font-size: 16px; }
+.choix-types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bouton-type { justify-content: flex-start; padding: 6px 14px; }
+.bouton-type.choisi { border-color: #1c2b22; background: #f1f4ef; }
+.case-type { flex: none; width: 30px; height: 30px; box-sizing: border-box; border: 3px solid #1c2b22; border-radius: 7px; background: #fff; display: flex; align-items: center; justify-content: center; }
+.bouton-type.choisi .case-type { background: #15803d; }
+.choix-cultures.cinq { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bouton-culture:disabled { opacity: 0.4; cursor: not-allowed; }
+.date-courte { max-width: 320px; }
+.deux-colonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.bloc-net { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; background: #f1f4ef; border-radius: 12px; padding: 12px 16px; }
+.bloc-net .colonne { display: flex; flex-direction: column; }
+.bloc-net .colonne.droite { align-items: flex-end; font-size: 19px; }
+.bloc-net .ligne-net { display: flex; align-items: baseline; gap: 14px; }
+.bloc-net .ligne-net b { font-size: 30px; }
+.titre-repartition { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.titre-repartition h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.bouton-recalculer { font: inherit; font-size: 18px; font-weight: 700; min-height: 46px; padding: 4px 16px; border: 2px solid #1c2b22; border-radius: 12px; background: #fff; color: #1c2b22; cursor: pointer; }
+.tableau-repartition { border-collapse: collapse; width: 100%; font-size: 19px; }
+.tableau-repartition th { text-align: left; padding: 8px 12px; border-bottom: 2px solid #1c2b22; }
+.tableau-repartition td { padding: 8px 12px; border-bottom: 1px solid #e3e6e0; }
+.tableau-repartition .nb { text-align: right; }
+.tableau-repartition .b { font-weight: 700; }
+.tableau-repartition .total td { font-weight: 700; border-bottom: 0; }
+.tableau-repartition .nom-culture { display: inline-flex; align-items: center; gap: 10px; }
+.saisie.part { width: 180px; text-align: right; min-height: 48px; font-size: 20px; }
+.reste { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; font-size: 20px; }
+.reste b { font-size: 24px; }
+.reste.ok { background: #e3efe5; }
+.reste.ok b { color: #15803d; }
+.reste.ko { background: #fde2e2; }
+.reste.ko b { color: #b91c1c; }
+.reste.en-erreur { border: 3px solid #b91c1c; }
+.confirmer-dedans { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; background: #fde2e2; border-radius: 12px; font-size: 19px; font-weight: 700; color: #7f1d1d; }
+.bouton-supprimer.petit, .bouton-fermer.petit { font-size: 18px; min-height: 46px; padding: 4px 18px; border-radius: 12px; }
+.bouton-supprimer.petit { background: #a3231b; }
+.bouton-fermer.petit { border-width: 2px; }
+.pied-gauche { display: flex; align-items: center; gap: 20px; }
+.bouton-supprimer-aide { font: inherit; font-size: 20px; font-weight: 700; min-height: 54px; padding: 4px 16px; border: 2px solid #a3231b; border-radius: 12px; background: #fff; color: #a3231b; cursor: pointer; }

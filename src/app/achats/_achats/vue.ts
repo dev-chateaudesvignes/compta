@@ -52,6 +52,15 @@ export function filtresVue(e: EcranAchats): FiltresVue {
   };
 }
 
+// ---------- Onglets Factures / Stock (familles d'intrants) ----------
+
+export type Onglet = "factures" | "stock";
+
+/** Paramètre d'URL `vue` → onglet ; valeur inconnue = Factures. */
+export const lireOnglet = (v: string | undefined): Onglet => (v === "stock" ? "stock" : "factures");
+
+export const texteNombreProduits = (n: number) => `${n} produit${n > 1 ? "s" : ""}`;
+
 /** Paramètres d'URL → filtre (clé de groupe) et tri ; valeur inconnue = défaut de la maquette. */
 export function lireFiltre(e: EcranAchats, slug: string | undefined): string {
   if (slug === TOUS) return TOUS;

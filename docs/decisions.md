@@ -9,6 +9,66 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 14/12/2026 — Formulaires Vente et Aide PAC
+- **Décision** :
+  - **Pages** : `/ventes/nouvelle?campagne=…&culture=…`, `/ventes/<id>/modifier`, `/ventes/aide-pac/nouvelle?campagne=…`, `/ventes/aide-pac/<N° aide PAC>/modifier`. Écran de fin avec récapitulatif, comme la maquette.
+  - **Vente** : cultures proposées = lignes Synthèse de la campagne avec une surface PAC > 0 (+ la ligne actuelle d'une vente modifiée) ; Jachère grisée pour la vente de grain (venir de l'onglet Jachère ouvre sur « Paille / foin »). Contrôles : obligatoires du 27/11 ; **montant brut négatif accepté** (≠ 0 : ajustements, ristournes) ; quantité négative, nombre illisible, date impossible refusés ; taxes et cotisations libres. **Passer d'une vente de grain à un autre type efface la quantité.** Une vente de grain **enregistrée sans quantité** (ajustement d'import, ristourne) peut être modifiée en restant sans quantité. En modification, seuls les champs qui changent sont écrits ; une part d'aide PAC ouverte par `/ventes/<id>/modifier` renvoie vers son aide.
+  - **Aide PAC** : une part (vente « Aides PAC ») par culture ; **une part à 0 n'est pas enregistrée** (et est supprimée en modification) ; deux parts pour la même culture : la première est gardée, l'autre supprimée. **N° donné à l'enregistrement** : `PAC-<année de récolte>-<plus grand n de toute la table + 1>`. Écriture en plusieurs requêtes **rejouable** : si une requête échoue, le message dit de cliquer de nouveau sur « Enregistrer », ce qui termine la même aide (même n°) sans doublon. Suppression dans l'écran de l'aide, confirmation dans la page comme la maquette ; elle enlève toutes les parts de ce n°. Les parts liées à une ligne hors de la campagne ne sont pas touchées en modification.
+  - **Tests** : ventes et aides de test datées du **02/01/2001** (le formulaire n'a pas de Note où écrire [TEST-AUTO]), supprimées avant et après (`tests/e2e/ventes-ecriture.spec.ts`).
+- **Par** : agent (à valider)
+- **Pourquoi** : maquettes `NouvelleVente`, `ModifierVente`, `NouvelleAidePAC`, `ModifierAidePAC` ; règles des 27/11, 02/12 et 10/12 ; l'historique importé contient des ventes de grain négatives et sans quantité ; CLAUDE.md §7 (écritures en plusieurs requêtes jamais laissées à moitié).
+- **Impact** : `src/lib/formulaires/vente.ts` (+ tests), `src/lib/donnees/formulaire-vente.ts`, `src/app/ventes/actions.ts`, `nouvelle/`, `[id]/modifier/`, `aide-pac/`, `_formulaire/`, `_ventes/` (menus actifs), `src/lib/airtable/client.ts` (écriture par lots de 10), `tests/e2e/ventes-ecriture.spec.ts`, `ventes.spec.ts` (boutons désormais actifs). Contrôlé sur la base de test : aide PAC 24/25 relue = 14 531,84 € au prorata ; après les tests, CA 24/25 102 587,70 et résultat 6 758,48 inchangés.
+
+### 14/12/2026 — Bug tracker : erreurs de l'app et agents testeur / correcteur
+- **Décision** : la base Airtable « farm_bug_tracker » (table **Signalements** : Message, Contexte, Détails, Source auto / signalé, Environnement prod / test, Statut Nouveau / En cours / Résolu, Issue GitHub) sert de bug tracker.
+  - **L'app y envoie ses erreurs serveur** : chaque `logError` crée un signalement Source « auto » (Environnement « prod » sur la production Vercel, « test » ailleurs). Jamais depuis le navigateur ni pendant les tests unitaires ; rien sans `BUG_TOKEN` / `BUG_BASE_ID` ; la même erreur n'est renvoyée qu'après 10 minutes, et un signalement encore ouvert identique (même message, même contexte) n'est jamais recréé. Envoi en tâche de fond (`after` de Next) : il ne bloque ni ne fait échouer l'écran.
+  - **Deux agents Claude Code** (`.claude/agents/`) : **testeur** (lance tous les tests sur la base de test, essaie les écrans comme un utilisateur maladroit, enregistre chaque problème, ne touche pas au code) et **correcteur** (prend les « Nouveau », reproduit, corrige au plus juste avec un test, passe à « Résolu » avec une note ; renvoie à Nardis en « [À TRANCHER] » tout ce qui demande une règle métier ; ne commite pas, n'écrit pas dans `decisions.md`).
+  - Outil commun : `npm run bugs -- lister | creer | statut` (`scripts/bugs/signalements.mts`, `src/lib/bugs/signalements.ts`).
+  - Pas de bouton « Signaler un problème » dans l'app pour l'instant.
+- **Par** : Nardis (bug tracker, deux agents, pas de bouton) ; agent (à valider) pour l'anti-doublon, le délai de 10 minutes, prod / test et le fonctionnement des agents
+- **Pourquoi** : suivre les bugs sans GitHub côté client ; recette continue (CLAUDE.md §7).
+- **Impact** : `src/lib/logger.ts`, `src/lib/bugs/`, `scripts/bugs/`, `package.json` (`bugs`), `.claude/agents/`, `.env.example` ; variables `BUG_TOKEN` et `BUG_BASE_ID` à ajouter dans Vercel. CLAUDE.md §1 (« Roadmap et bugs : GitHub Issues ») : le champ « Issue GitHub » du signalement fait le lien quand un bug devient une issue.
+
+### 14/12/2026 — Formulaire Livraison (Nouvelle / Modifier / Supprimer)
+- **Décision** :
+  - **Pages** : `/livraisons/nouvelle?campagne=…&culture=…` (culture de l'onglet d'où l'on vient, date du jour en France) et `/livraisons/<id>/modifier`. Après l'enregistrement : écran « Livraison enregistrée / modifiée » avec récapitulatif, comme la maquette.
+  - **Cultures proposées** : celles qui ont une ligne Synthèse dans la campagne et « Se livre » cochée (+ la culture actuelle d'une livraison modifiée). Changer de culture vide le champ. Liste « Champ » = lignes d'assolement de la culture (règle du 10/12).
+  - **Contrôles** (en plus des obligatoires du 27/11) : n° de bon **unique toutes campagnes** (« Ce n° de bon est déjà enregistré (livraison du …) ») ; nombre illisible, négatif, ou pourcentage > 100 refusés ; date impossible refusée ; champ d'une autre culture refusé. Bandeau : texte de la maquette quand toutes les erreurs sont des cases vides ou à 0, sinon « N cases sont à corriger ».
+  - **Écriture** : seuls les champs affichés pour la culture sont écrits ; en modification, **seuls les champs qui changent** sont envoyés (une mesure remplie à la main mais non prévue pour la culture n'est jamais effacée). Poids net, poids calibré et orgettes laissés vides = valeur proposée. Une seule requête par enregistrement : jamais de base à moitié écrite.
+  - **Double clic** : bouton désactivé pendant l'envoi ; la règle du n° unique empêche aussi un doublon. Une **création** n'est pas relancée automatiquement après une coupure ou une erreur 5xx (elle a pu être écrite) : message « L'enregistrement n'a pas marché, rien n'a été changé… » ; seul le 429 est relancé.
+  - **Suppression** : depuis le menu « ⋯ », confirmation « Oui, supprimer / Non, garder » (focus sur « Non, garder ») ; aucune suppression bloquée (rien ne dépend d'une livraison).
+- **Par** : agent (à valider)
+- **Pourquoi** : maquettes `NouvelleLivraison` / `ModifierLivraison` ; le n° BL est la clé d'import (unique) ; « Modifier → seuls les champs modifiés changent » (recette §7).
+- **Impact** : `src/lib/formulaires/livraison.ts` (+ tests), `src/lib/donnees/formulaire-livraison.ts`, `src/app/livraisons/actions.ts`, `nouvelle/`, `[id]/modifier/`, `_formulaire/`, `src/components/ConfirmerSuppression.tsx`, `MenuActions.tsx` (entrées actives avec `href` / `onClick`), `src/lib/airtable/client.ts` (`creerBrut`, `modifierBrut`, `supprimerBrut`), `tests/e2e/livraisons-ecriture.spec.ts`.
+
+### 14/12/2026 — Tests sur la base de test
+- **Décision** : la base de test « Farm TEST » (copie de la base de travail, **mêmes IDs** de tables et de champs) est en place ; variable `AIRTABLE_BASE_ID_TEST` (renommée depuis `AIRTABLE_TEST_ID` dans `.env.local`). **Tous les tests Playwright tournent désormais sur la base de test** : Playwright démarre son propre serveur de dev sur le port **3100** (`NEXT_DIST_DIR=.next-test`, `AIRTABLE_BASE_ID` = base de test), à côté du `npm run dev` habituel (3000, base de travail) ; la config refuse de tourner si la base de test manque ou vaut la base de travail. Les tests d'écriture relisent la base de test directement (`tests/e2e/airtable-test.ts`, même garde-fou), nomment leurs enregistrements `TEST-AUTO-…` (+ `[TEST-AUTO]` en observations) et les suppriment avant et après.
+- **Par** : agent (à valider)
+- **Pourquoi** : CLAUDE.md §7 (recette uniquement sur la base de test) ; Next refuse deux `next dev` dans le même dossier de build.
+- **Impact** : `playwright.config.ts`, `next.config.ts` (`distDir`), `.gitignore`, `eslint.config.mjs` (`.next-test/`), `tsconfig.json` (réécrit par Next : chemins `.next-test/types`), `.env.example`.
+- **Remplace** : « tests e2e en lecture seule sur la base de travail tant qu'il n'y a pas de base de test » (10/12, « Organisation du dev »).
+
+### 14/12/2026 — Recherche en menu déroulant (Achats, Usages)
+- **Décision** : le champ « Rechercher » d'Achats et d'Usages marche comme Google ou YouTube. Pendant la frappe, un menu déroulant sous le champ propose jusqu'à 3 libellés de la famille ou de l'onglet choisi (mêmes règles que les propositions du 14/12 : début du libellé ou d'un mot, les 3 plus fréquents, de A à Z). **La liste n'est plus filtrée pendant la frappe** : elle l'est quand on choisit une proposition (clic, ou flèches + Entrée), qu'on appuie sur Entrée ou sur la loupe ; la recherche validée garde la règle « contient le texte » (libellé, n° de facture, lignes pour Achats ; libellé, famille, N° sortie pour Usages). Vider le champ ré-affiche tout de suite toute la liste. Échap ferme le menu sans vider le champ.
+- **Par** : Nardis ; détails (Entrée, loupe, Échap, champ vidé) : agent (à valider)
+- **Pourquoi** : les boutons sous le champ n'étaient pas intuitifs ; filtrer à chaque lettre (« p » = tout ce qui contient un p) gênait.
+- **Impact** : `src/components/ChampRecherche.tsx`, `src/lib/calculs/recherche.ts` (`proposerTextes`, `normaliser`), `suggestionsFactures` (achats.ts), `suggestionsRecherche` (usages.ts), écrans Achats et Usages, `globals.css`, tests e2e Achats et Usages.
+- **Remplace** : « Écran Usages : 3 libellés proposés sous la recherche » (14/12) et la recherche « pendant la frappe » de « Écran Achats : règles d'affichage » (10/12).
+
+### 14/12/2026 — Écran Usages : 3 libellés proposés sous la recherche
+- **Décision** : pendant la frappe dans « Rechercher », jusqu'à 3 boutons proposent un libellé de l'onglet choisi qui commence par le texte tapé (début du libellé ou d'un mot, sans accents ni majuscules). Ce sont les 3 plus fréquents (à égalité : ordre alphabétique), affichés de A à Z. Un clic remplit la recherche. Rien si le champ est vide ou s'il contient déjà exactement un libellé ; un libellé « à vérifier » n'est jamais proposé.
+- **Par** : Nardis (demande) ; détails : agent (à valider)
+- **Pourquoi** : retrouver plus vite les usages courants en tapant peu.
+- **Impact** : `src/lib/calculs/usages.ts` (`suggestionsRecherche`, testé), `src/app/usages/_usages/EcranUsagesClient.tsx`, `globals.css`.
+- **Écarté** : `<datalist>` du navigateur (nombre et ordre des propositions non maîtrisés, petites cibles).
+→ remplacée le 14/12/2026 (voir « Recherche en menu déroulant (Achats, Usages) »)
+
+### 14/12/2026 — Écran Achats : onglets Factures / Stock
+- **Décision** : pour une famille d'intrants, deux onglets « Factures » (« N factures ») et « Stock » (« N produits » ou « Rien en stock… ») au-dessus de la partie droite, au lieu des deux tableaux l'un sous l'autre. Factures par défaut. L'onglet est recopié dans l'URL (`vue=stock`) et reste choisi quand on passe d'une famille d'intrants à une autre. Pour Tous les achats, Travaux, Frais généraux et Hors culture, il n'y a pas d'onglets, seulement les factures.
+- **Par** : Nardis (demande) ; détails : agent (à valider)
+- **Pourquoi** : un écran = une chose à regarder ; le stock était caché sous de longues listes de factures.
+- **Impact** : `src/app/achats/` (`page.tsx`, `_achats/EcranAchatsClient.tsx`, `_achats/vue.ts`), `globals.css`, `tests/e2e/achats.spec.ts`. Écart voulu à la maquette `Achats.dc.html` (tableaux empilés).
+
 ### 14/12/2026 — Historique arrêté à 13/14 ; petits écarts au FARM non comblés
 - **Décision** :
   - **L'import de l'historique s'arrête à la campagne 2013 / 2014** (pas d'import 2008 → 2013, fichiers xls). Le stock d'ouverture 13/14 reste celui des reports de Factures 13-14, pris tel quel (1 638,10 €).
@@ -84,6 +144,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Par** : agent (à valider)
 - **Pourquoi** : maquette `Achats.dc.html` ; décisions du 04/12 (report) et du 10/12 (écrans validés).
 - **Impact** : `src/lib/calculs/achats.ts`, `stock.ts`, `src/app/achats/`, `src/lib/donnees/achats.ts`, `tests/e2e/achats.spec.ts`.
+→ en partie remplacée le 14/12/2026 (recherche « pendant la frappe » : voir « Recherche en menu déroulant (Achats, Usages) »)
 
 ### 10/12/2026 — Écran Ventes : règles d'affichage et de calcul
 - **Décision** :
@@ -114,6 +175,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Par** : Nardis (organisation) ; agent, validée par Nardis le 10/12, pour l'outillage : `@playwright/test` en devDependency, `scripts/capture.mjs` (capture d'une page connectée : `node --env-file=.env.local scripts/capture.mjs "<chemin>" <sortie.png>`), tests e2e en **lecture seule** sur la base de travail tant qu'il n'y a pas de base de test (aucun clic sur Nouvelle / Modifier / Supprimer). Playwright : `tests/e2e/`, `npm run test:e2e`, Chromium seul, `workers: 1` (limite Airtable de 5 requêtes/s), session dans `playwright/.auth/` et résultats dans `test-results/` (hors git) ; une erreur JS dans le navigateur fait échouer le test ; le test de sécurité cherche les secrets de `.env.local` dans le HTML et le JS envoyés au navigateur.
 - **Pourquoi** : `support.js` (moteur des maquettes) n'est pas fourni, les maquettes ne s'ouvrent pas : la fidélité se vérifie par captures de l'app comparées au gabarit.
 - **Impact** : `package.json`, `scripts/capture.mjs`, `tests/e2e/`.
+→ point « tests e2e en lecture seule sur la base de travail » remplacé le 14/12/2026 (voir « Tests sur la base de test »).
 
 ### 10/12/2026 — Écran Livraisons : règles d'affichage
 - **Décision** :

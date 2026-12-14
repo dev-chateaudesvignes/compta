@@ -1,0 +1,71 @@
+/**
+ * Accès DIRECT à la base de test pour les tests d'écriture : relire ce que l'app a écrit, et nettoyer.
+ * Refuse de tourner si AIRTABLE_BASE_ID_TEST manque ou vaut la base de travail (CLAUDE.md §7).
+ * Les enregistrements créés par les tests portent « TEST-AUTO » (n° de bon) et « [TEST-AUTO] » (observations).
+ */
+const API = "https://api.airtable.com/v0";
+
+function config() {
+  const token = process.env.AIRTABLE_TOKEN;
+  const base = process.env.AIRTABLE_BASE_ID_TEST;
+  if (!token || !base || base === process.env.AIRTABLE_BASE_ID)
+    throw new Error("Base de test absente ou égale à la base de travail : écriture refusée.");
+  return { token, base };
+}
+
+export type Enr = { id: string; fields: Record<string, unknown> };
+
+async function appel(chemin: string, init: RequestInit = {}): Promise<unknown> {
+  const { token, base } = config();
+  const res = await fetch(`${API}/${base}/${chemin}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error(`Airtable ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+/** Enregistrements d'une table (noms de champs lisibles) filtrés par une formule. */
+export async function lister(table: string, formule: string): Promise<Enr[]> {
+  const out: Enr[] = [];
+  let offset: string | undefined;
+  do {
+    const r = (await appel(`${encodeURIComponent(table)}/listRecords`, {
+      method: "POST",
+      body: JSON.stringify({ filterByFormula: formule, pageSize: 100, ...(offset && { offset }) }),
+    })) as { records: Enr[]; offset?: string };
+    out.push(...r.records);
+    offset = r.offset;
+  } while (offset);
+  return out;
+}
+
+export async function compter(table: string, formule = "TRUE()"): Promise<number> {
+  return (await lister(table, formule)).length;
+}
+
+/** Supprime les livraisons de test (n° de bon commençant par TEST-AUTO). */
+export async function nettoyerLivraisons(): Promise<number> {
+  const ids = (await lister("Livraisons", `LEFT({N° BL}, 9)="TEST-AUTO"`)).map((r) => r.id);
+  for (let i = 0; i < ids.length; i += 10) {
+    const q = ids.slice(i, i + 10).map((id) => `records[]=${id}`).join("&");
+    await appel(`Livraisons?${q}`, { method: "DELETE" });
+  }
+  return ids.length;
+}
+
+/**
+ * Date qui marque les ventes et aides PAC créées par les tests (aucune vente réelle à cette date) :
+ * le formulaire Vente n'a pas de champ Note où écrire [TEST-AUTO].
+ */
+export const DATE_TEST = "2001-01-02";
+
+/** Supprime les ventes de test (date DATE_TEST). */
+export async function nettoyerVentes(): Promise<number> {
+  const ids = (await lister("Ventes", `IS_SAME({Date}, "${DATE_TEST}", "day")`)).map((r) => r.id);
+  for (let i = 0; i < ids.length; i += 10) {
+    const q = ids.slice(i, i + 10).map((id) => `records[]=${id}`).join("&");
+    await appel(`Ventes?${q}`, { method: "DELETE" });
+  }
+  return ids.length;
+}

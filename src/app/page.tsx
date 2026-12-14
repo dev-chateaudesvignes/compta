@@ -1,3 +1,4 @@
+import { Moulin } from "@/components/Moulin";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { lireParIds } from "@/lib/airtable/acces";
@@ -10,7 +11,7 @@ import { TableauSynthese } from "./_synthese/TableauSynthese";
 
 export default function PageSynthese({ searchParams }: PageProps<"/">) {
   return (
-    <Suspense>
+    <Suspense fallback={<Moulin />}>
       <Contenu searchParams={searchParams} />
     </Suspense>
   );

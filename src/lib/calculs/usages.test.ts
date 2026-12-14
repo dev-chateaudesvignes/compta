@@ -17,6 +17,7 @@ import {
   produitsEnStock,
   repartirSortie,
   simulerSortie,
+  suggestionsRecherche,
   sortiePourFormulaire,
   TOUS,
   usagesDeLaSortie,
@@ -936,5 +937,26 @@ describe("origine des usages d'un report de stock", () => {
     expect(origineReport("2024 / 2025")).toBe("Report de stock 23/24");
     expect(origineReport(undefined)).toBe("Report de stock");
     expect(origineReport("à vérifier")).toBe("Report de stock");
+  });
+});
+
+describe("suggestionsRecherche (champ Rechercher de l'écran Usages)", () => {
+  const ligne = (lib: string | null, aVerifier = false) =>
+    ({ libelle: { valeur: lib, aVerifier } }) as unknown as Parameters<typeof suggestionsRecherche>[0][number];
+  const lignes = [
+    ...["Urée 46", "Urée 46", "Urée 46", "Ultimate", "Ultimate", "Ulysse", "Uranus", "Sulfonitrate urée"].map((l) => ligne(l)),
+    ligne("Uzzz", true),
+    ligne(null),
+  ];
+
+  it("vide → rien", () => expect(suggestionsRecherche(lignes, "  ")).toEqual([]));
+  it("les 3 plus fréquents qui commencent par le texte (début ou mot), rendus de A à Z", () => {
+    // Urée 46 (3), Ultimate (2), puis à égalité (1) : Sulfonitrate urée, Ulysse, Uranus → ordre alphabétique.
+    expect(suggestionsRecherche(lignes, "u")).toEqual(["Sulfonitrate urée", "Ultimate", "Urée 46"]);
+    expect(suggestionsRecherche(lignes, "UREE")).toEqual(["Sulfonitrate urée", "Urée 46"]);
+  });
+  it("libellé « à vérifier » jamais proposé ; recherche égale à un libellé → rien", () => {
+    expect(suggestionsRecherche(lignes, "uz")).toEqual([]);
+    expect(suggestionsRecherche(lignes, "urée 46")).toEqual([]);
   });
 });

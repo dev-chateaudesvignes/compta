@@ -28,6 +28,7 @@
  * `{ valeur: null, aVerifier: true }` et rend « à vérifier » les totaux qui en dépendent. Rien ne plante.
  * Un achat sans date est normal (historique, décision « Pas de fausse date » du 07/12).
  */
+import { normaliser, proposerTextes } from "./recherche";
 import { dateFr, estAVerifier, nombre, somme, type Cellule, type ChampsAVerifier, type Texte } from "./livraisons";
 import { auCentime, montantLigne } from "./stock";
 
@@ -176,8 +177,8 @@ const texte = (valeur: string | null | undefined): Texte => ({ valeur: valeur ||
 const texteAVerif: Texte = { valeur: null, aVerifier: true };
 const cts = (x: number) => Math.sign(x) * Math.round(Math.abs(x) * 100);
 
-/** Minuscules sans accents, pour la recherche. */
-export const normaliser = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/** Minuscules sans accents, pour la recherche (défini dans recherche.ts). */
+export { normaliser };
 
 // ---------- Groupes (filtres de gauche) ----------
 
@@ -470,6 +471,15 @@ export function correspond(f: Facture, recherche: string): boolean {
   if (!q) return true;
   const textes = [f.libelle.valeur, f.numeroFacture, ...f.lignes.map((l) => l.libelle.valeur)];
   return textes.some((t) => t && normaliser(t).includes(q));
+}
+
+/** Propositions du menu déroulant de la recherche : libellés des factures données (la famille choisie). */
+export function suggestionsFactures(factures: readonly Facture[], saisie: string, n?: number): string[] {
+  return proposerTextes(
+    factures.map((f) => (f.libelle.aVerifier ? null : f.libelle.valeur)),
+    saisie,
+    n,
+  );
 }
 
 export type LigneListe = {

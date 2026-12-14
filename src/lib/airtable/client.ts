@@ -31,7 +31,12 @@ function config(): { token: string; base: string } {
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function appeler(chemin: string, init: RequestInit): Promise<unknown> {
+/**
+ * `rejouable` = la requête peut être relancée sans risque après une coupure ou une erreur 5xx
+ * (lecture, modification, suppression). Une CRÉATION ne l'est pas : si Airtable l'a déjà écrite
+ * avant de répondre, la relancer ferait un doublon ; seul le 429 (rien d'écrit) est relancé.
+ */
+async function appeler(chemin: string, init: RequestInit, rejouable = true): Promise<unknown> {
   const { token, base } = config();
   const url = `${API}/${base}/${chemin}`;
   for (let essai = 1; ; essai++) {
@@ -43,12 +48,12 @@ async function appeler(chemin: string, init: RequestInit): Promise<unknown> {
         cache: "no-store",
       });
     } catch (e) {
-      if (essai >= ESSAIS) throw new AirtableError(`Réseau : ${(e as Error).message}`);
+      if (essai >= ESSAIS || !rejouable) throw new AirtableError(`Réseau : ${(e as Error).message}`);
       await pause(500 * 2 ** essai);
       continue;
     }
     if (res.ok) return res.json();
-    if ((res.status === 429 || res.status >= 500) && essai < ESSAIS) {
+    if ((res.status === 429 || (res.status >= 500 && rejouable)) && essai < ESSAIS) {
       await pause(res.status === 429 ? 30_000 / ESSAIS * essai : 500 * 2 ** essai);
       continue;
     }
@@ -110,4 +115,106 @@ export async function listerParIds(
     ),
   );
   return pages.flat();
+}
+
+// ---------- Écriture (champs par ID, valeurs déjà validées par le schéma d'écriture) ----------
+
+/** Champs à écrire : ID de champ → valeur (null = vider le champ). */
+export type ChampsEcrits = Record<string, unknown>;
+
+const idValide = (id: string) => /^rec[A-Za-z0-9]{14}$/.test(id);
+
+/** Crée un enregistrement ; renvoie son ID. `typecast` jamais activé : une option inconnue est une erreur. */
+export async function creerBrut(table: TableKey, champs: ChampsEcrits): Promise<string> {
+  try {
+    const r = (await appeler(
+      TABLES[table].id,
+      { method: "POST", body: JSON.stringify({ records: [{ fields: champs }], returnFieldsByFieldId: true }) },
+      false,
+    )) as { records: EnregistrementBrut[] };
+    return r.records[0].id;
+  } catch (e) {
+    logError("airtable.creer", e, { table, champs: Object.keys(champs) });
+    throw e;
+  }
+}
+
+/** Met à jour les seuls champs fournis (PATCH). */
+export async function modifierBrut(table: TableKey, id: string, champs: ChampsEcrits): Promise<void> {
+  if (!idValide(id)) throw new AirtableError(`ID d'enregistrement invalide : ${id}`);
+  if (Object.keys(champs).length === 0) return;
+  try {
+    await appeler(`${TABLES[table].id}/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ fields: champs, returnFieldsByFieldId: true }),
+    });
+  } catch (e) {
+    logError("airtable.modifier", e, { table, id, champs: Object.keys(champs) });
+    throw e;
+  }
+}
+
+/** Supprime un enregistrement (déjà supprimé : 404, signalé à l'appelant). */
+export async function supprimerBrut(table: TableKey, id: string): Promise<void> {
+  if (!idValide(id)) throw new AirtableError(`ID d'enregistrement invalide : ${id}`);
+  try {
+    await appeler(`${TABLES[table].id}/${id}`, { method: "DELETE" });
+  } catch (e) {
+    logError("airtable.supprimer", e, { table, id });
+    throw e;
+  }
+}
+
+// ---------- Écriture par lots (10 enregistrements par requête, limite Airtable) ----------
+
+const paquets = <T>(xs: readonly T[]) => Array.from({ length: Math.ceil(xs.length / 10) }, (_, i) => xs.slice(i * 10, i * 10 + 10));
+
+/** Crée plusieurs enregistrements ; renvoie leurs IDs dans l'ordre. Chaque paquet de 10 est écrit en tout ou rien. */
+export async function creerPlusieursBrut(table: TableKey, lignes: readonly ChampsEcrits[]): Promise<string[]> {
+  const ids: string[] = [];
+  try {
+    for (const p of paquets(lignes)) {
+      const r = (await appeler(
+        TABLES[table].id,
+        { method: "POST", body: JSON.stringify({ records: p.map((fields) => ({ fields })), returnFieldsByFieldId: true }) },
+        false,
+      )) as { records: EnregistrementBrut[] };
+      ids.push(...r.records.map((x) => x.id));
+    }
+  } catch (e) {
+    logError("airtable.creerPlusieurs", e, { table, nombre: lignes.length, dejaCrees: ids.length });
+    throw e;
+  }
+  return ids;
+}
+
+/** Met à jour plusieurs enregistrements (seuls les champs fournis). */
+export async function modifierPlusieursBrut(table: TableKey, lignes: readonly { id: string; champs: ChampsEcrits }[]): Promise<void> {
+  const invalide = lignes.find((l) => !idValide(l.id));
+  if (invalide) throw new AirtableError(`ID d'enregistrement invalide : ${invalide.id}`);
+  try {
+    for (const p of paquets(lignes)) {
+      await appeler(TABLES[table].id, {
+        method: "PATCH",
+        body: JSON.stringify({ records: p.map((l) => ({ id: l.id, fields: l.champs })), returnFieldsByFieldId: true }),
+      });
+    }
+  } catch (e) {
+    logError("airtable.modifierPlusieurs", e, { table, nombre: lignes.length });
+    throw e;
+  }
+}
+
+/** Supprime plusieurs enregistrements. */
+export async function supprimerPlusieursBrut(table: TableKey, ids: readonly string[]): Promise<void> {
+  const invalide = ids.find((id) => !idValide(id));
+  if (invalide) throw new AirtableError(`ID d'enregistrement invalide : ${invalide}`);
+  try {
+    for (const p of paquets(ids)) {
+      await appeler(`${TABLES[table].id}?${p.map((id) => `records[]=${id}`).join("&")}`, { method: "DELETE" });
+    }
+  } catch (e) {
+    logError("airtable.supprimerPlusieurs", e, { table, nombre: ids.length });
+    throw e;
+  }
 }

@@ -1,5 +1,8 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
+import { supprimerVenteAction } from "../actions";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
 import { COLONNES, type CelluleVente, type LigneVueVente } from "./vue";
 
@@ -21,9 +24,10 @@ function Cellule({ v, classe, couleur }: { v: CelluleVente; classe: string; coul
   );
 }
 
-// Modifier / Supprimer : inactifs tant que les formulaires n'existent pas (MenuActions).
 export function TableauVentes({ lignes, couleur }: { lignes: LigneVueVente[]; couleur: string }) {
+  const router = useRouter();
   const [menu, setMenu] = useState<string | null>(null);
+  const [aSupprimer, setASupprimer] = useState<LigneVueVente | null>(null);
 
   return (
     <div>
@@ -49,8 +53,8 @@ export function TableauVentes({ lignes, couleur }: { lignes: LigneVueVente[]; co
                   <BoutonActions libelle={l.libelleActions} ouvert={ouvert} basculer={() => setMenu(ouvert ? null : l.id)} />
                   {ouvert && (
                     <span role="menu" className="menu-actions">
-                      <EntreeModifier libelle={l.libelleModifier} />
-                      {l.supprimable && <EntreeSupprimer />}
+                      <EntreeModifier libelle={l.libelleModifier} href={l.hrefModifier ?? undefined} />
+                      {l.supprimable && <EntreeSupprimer onClick={() => { setASupprimer(l); setMenu(null); }} />}
                     </span>
                   )}
                 </td>
@@ -59,6 +63,14 @@ export function TableauVentes({ lignes, couleur }: { lignes: LigneVueVente[]; co
           })}
         </tbody>
       </table>
+      {aSupprimer && (
+        <ConfirmerSuppression
+          question={aSupprimer.questionSuppression}
+          supprimer={() => supprimerVenteAction(aSupprimer.id)}
+          fermer={() => setASupprimer(null)}
+          apres={() => { setASupprimer(null); router.refresh(); }}
+        />
+      )}
     </div>
   );
 }

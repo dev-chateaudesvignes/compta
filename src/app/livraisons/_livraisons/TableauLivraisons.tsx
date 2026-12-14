@@ -1,12 +1,19 @@
 "use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
+import { supprimerLivraisonAction } from "../actions";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, ICONE, VoileMenu } from "@/components/MenuActions";
 import { COLONNES, type Aff, type LigneVue } from "./vue";
 
-// Modifier / Supprimer / Nouvelle livraison : inactifs tant que le formulaire n'existe pas (MenuActions).
+const lienModifier = (l: LigneVue) => `/livraisons/${l.id}/modifier`;
+
 export function TableauLivraisons({ lignes, culture, couleur }: { lignes: LigneVue[]; culture: Aff; couleur: string }) {
+  const router = useRouter();
   const [menu, setMenu] = useState<string | null>(null);
   const [detail, setDetail] = useState<LigneVue | null>(null);
+  const [aSupprimer, setASupprimer] = useState<LigneVue | null>(null);
 
   return (
     <div>
@@ -37,8 +44,8 @@ export function TableauLivraisons({ lignes, culture, couleur }: { lignes: LigneV
                         <svg {...ICONE}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
                         Voir le détail
                       </button>
-                      <EntreeModifier />
-                      <EntreeSupprimer />
+                      <EntreeModifier href={lienModifier(l)} />
+                      <EntreeSupprimer onClick={() => { setASupprimer(l); setMenu(null); }} />
                     </span>
                   )}
                 </td>
@@ -48,6 +55,14 @@ export function TableauLivraisons({ lignes, culture, couleur }: { lignes: LigneV
         </tbody>
       </table>
       {detail && <FenetreDetail ligne={detail} culture={culture} couleur={couleur} fermer={() => setDetail(null)} />}
+      {aSupprimer && (
+        <ConfirmerSuppression
+          question={`Supprimer la livraison du ${aSupprimer.date.texte} (bon n° ${aSupprimer.bon.texte}) ?`}
+          supprimer={() => supprimerLivraisonAction(aSupprimer.id)}
+          fermer={() => setASupprimer(null)}
+          apres={() => { setASupprimer(null); router.refresh(); }}
+        />
+      )}
     </div>
   );
 }
@@ -84,7 +99,7 @@ function FenetreDetail({ ligne, culture, couleur, fermer }: { ligne: LigneVue; c
         </dl>
         <div className="boutons-detail">
           <button type="button" onClick={fermer} className="bouton-fermer">Fermer</button>
-          <span className="bouton-modifier inactif" aria-disabled="true">Modifier</span>
+          <Link href={lienModifier(ligne)} className="bouton-modifier">Modifier</Link>
         </div>
       </div>
     </div>

@@ -17,7 +17,11 @@ export type LigneVueVente = {
   cellules: CelluleVente[];
   /** « Modifier » ou « Modifier l'aide PAC ». */
   libelleModifier: string;
+  /** Formulaire de la vente ou de l'aide PAC ; null si l'aide n'a pas de n° lisible (« à vérifier »). */
+  hrefModifier: string | null;
   supprimable: boolean;
+  /** Question de la confirmation de suppression. */
+  questionSuppression: string;
 };
 
 export const COLONNES = [
@@ -65,7 +69,14 @@ export function ligneVue(l: LigneVente): LigneVueVente {
       cel(part, part.etat === "normal" ? l.largeurBarrePct : null),
     ],
     libelleModifier: l.action.modifier === "aide-pac" ? "Modifier l'aide PAC" : "Modifier",
+    hrefModifier:
+      l.action.modifier === "vente"
+        ? `/ventes/${l.id}/modifier`
+        : l.numeroAidePac.valeur && /^PAC-\d{4}-\d+$/.test(l.numeroAidePac.valeur)
+          ? `/ventes/aide-pac/${l.numeroAidePac.valeur}/modifier`
+          : null,
     supprimable: l.action.supprimable,
+    questionSuppression: `Supprimer la vente ${quand} (${type}, ${net.texte}${net.etat === "normal" ? " net" : ""}) ?`,
   };
 }
 

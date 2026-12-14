@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // CLAUDE.md §7 « Sécurité » : pages refusées sans session ; aucun appel Airtable ni secret côté navigateur.
 
-const PAGES = ["/", "/livraisons", "/ventes", "/achats", "/usages", "/admin"];
+const PAGES = ["/", "/livraisons", "/livraisons/nouvelle", "/ventes", "/ventes/nouvelle", "/ventes/aide-pac/nouvelle", "/achats", "/usages", "/admin"];
 
 test.describe("sans session", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -47,7 +47,7 @@ test.describe("avec session", () => {
       expect(versAirtable, "requêtes du navigateur vers airtable.com").toEqual([]);
 
       // Les valeurs ne sont jamais affichées : seul un booléen sort du test.
-      const secrets = [process.env.AIRTABLE_TOKEN, process.env.AIRTABLE_BASE_ID, process.env.SESSION_SECRET, process.env.APP_PASSWORD]
+      const secrets = [process.env.AIRTABLE_TOKEN, process.env.AIRTABLE_BASE_ID, process.env.AIRTABLE_BASE_ID_TEST, process.env.BUG_TOKEN, process.env.BUG_BASE_ID, process.env.SESSION_SECRET, process.env.APP_PASSWORD]
         .filter((s): s is string => !!s && s.length >= 8);
       expect(secrets.length, "secrets lus dans .env.local").toBeGreaterThan(0);
       const fuite = [html, ...scripts].some((code) => secrets.some((s) => code.includes(s)));
