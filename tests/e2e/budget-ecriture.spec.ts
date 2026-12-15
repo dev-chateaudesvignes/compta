@@ -4,6 +4,7 @@ import { lister, supprimer } from "./airtable-test";
 // Compte prévisionnel relu dans la BASE DE TEST (CLAUDE.md §7). Seuls les budgets créés ici sont supprimés à la fin.
 let avant: string[] = [];
 const nouveaux = async (t: string) => (await lister(t, "TRUE()")).filter((r) => !avant.includes(r.id));
+const figee = (v: { fields: Record<string, unknown> }) => String(v.fields["Clé"]).endsWith("-figé");
 
 test.beforeAll(async () => {
   avant = [...(await lister("Budgets", "TRUE()")), ...(await lister("Budget valeurs", "TRUE()"))].map((r) => r.id);
@@ -35,7 +36,7 @@ test("créer, enregistrer, copier, vider, supprimer : relu dans Airtable", async
   const [ble] = await lister("Synthèse", `{Clé}="Blé-2027"`);
   expect(b.fields["Campagne"]).toEqual([campagne.id]);
   const lues = async (id: string) =>
-    (await nouveaux("Budget valeurs")).filter((v) => (v.fields["Budget"] as string[])[0] === id).map((v) => [v.fields["Synthèse"], v.fields["Poste"], v.fields["Valeur"]]).sort((x, y) => String(x[1]).localeCompare(String(y[1])));
+    (await nouveaux("Budget valeurs")).filter((v) => !figee(v) && (v.fields["Budget"] as string[])[0] === id).map((v) => [v.fields["Synthèse"], v.fields["Poste"], v.fields["Valeur"]]).sort((x, y) => String(x[1]).localeCompare(String(y[1])));
   expect(await lues(b.id)).toEqual([[undefined, "Bonus TSA", -12.34], [[ble.id], "Rendement (t/ha)", 7.5]]);
 
   await nouveau.click();
@@ -52,5 +53,10 @@ test("créer, enregistrer, copier, vider, supprimer : relu dans Airtable", async
   await page.getByRole("button", { name: "Oui, supprimer" }).click();
   await expect(page.getByRole("tab")).toHaveCount(deja + 1, { timeout: 30_000 });
   expect(await nouveaux("Budgets")).toHaveLength(1);
-  expect(await nouveaux("Budget valeurs")).toHaveLength(2);
+  const restent = await nouveaux("Budget valeurs");
+  expect(restent.filter((v) => !figee(v))).toHaveLength(2);
+  expect(restent.every((v) => (v.fields["Budget"] as string[])[0] === b.id)).toBe(true);
+  // Figé : la surface relue est celle de la Synthèse, et rien n'est à actualiser.
+  expect(restent.find((v) => v.fields["Clé"] === `${b.id}-${ble.id}-Surface-figé`)?.fields["Valeur"]).toBeCloseTo(ble.fields["Surface PAC (ha)"] as number, 2);
+  await expect(page.getByRole("button", { name: "Actualiser les prix et les charges" })).toHaveCount(0);
 });

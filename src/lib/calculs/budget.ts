@@ -3,7 +3,8 @@
  * valeurs grises. TypeScript pur.
  *
  * Règles (decisions.md, 27/11, 28/11 et 15/12/2026) :
- * - valeur grise = celle de la campagne, sinon celle de la campagne précédente (même culture) ;
+ * - valeur grise = campagne précédente, même culture : rendement et prix tels quels, montants par hectare × surface de
+ *   cette année. Les comptes de la campagne elle-même, incomplets, ne comptent pas ;
  * - surface = celle de l'assolement ; tonnage = surface × rendement ; ventes de grain = tonnage × prix ;
  * - Bonus TSA : colonne Total seulement ; totaux, marge, résultat et « par ha » toujours calculés.
  */
@@ -91,7 +92,6 @@ function valeurDe(c: Source | undefined, cle: CleMontant): number | undefined {
 }
 
 export function baseBudget(o: {
-  campagne: CampagneTsa;
   cultures: readonly Source[];
   precedente?: CampagneTsa;
   culturesPrecedentes: readonly Source[];
@@ -100,12 +100,15 @@ export function baseBudget(o: {
   const cultures = o.cultures.filter(aDesDonnees);
   for (const c of cultures) {
     const avant = o.culturesPrecedentes.find((p) => (c.culture ? p.culture === c.culture : !!c.nomCulture && p.nomCulture === c.nomCulture));
+    const [s, sAvant] = [valeurDe(c, "surfacePacHa"), valeurDe(avant, "surfacePacHa")];
+    const rapport = s && sAvant ? s / sAvant : undefined; // surface inconnue : rien de proposé
     for (const [poste, cle] of Object.entries(PAR_CULTURE)) {
-      const v = valeurDe(c, cle) ?? valeurDe(avant, cle);
-      if (v !== undefined) grises[cleCase(c.id, poste as Poste)] = v;
+      const v = valeurDe(avant, cle);
+      const facteur = cle === "rendementTHa" || cle === "prixUnitaireEurT" ? 1 : rapport;
+      if (v !== undefined && facteur !== undefined) grises[cleCase(c.id, poste as Poste)] = v * facteur;
     }
   }
-  const tsa = o.campagne.bonusTsaNonReparti || o.precedente?.bonusTsaNonReparti;
+  const tsa = o.precedente?.bonusTsaNonReparti; // hors culture : pas lié à une surface
   if (tsa) grises[CASE_TSA] = tsa;
   return {
     colonnes: cultures.map((c) => ({
@@ -118,6 +121,36 @@ export function baseBudget(o: {
     })),
     grises,
   };
+}
+
+// ---------- Budget figé ----------
+
+/** Surfaces et valeurs grises gardées avec un budget enregistré ; surface absente = « à vérifier ». Clés : cases. */
+export type Fige = { surfaces: Record<string, number>; grises: Record<string, number> };
+
+const arrondi = (x: number) => Math.round(x * 100) / 100;
+
+/** Ce qui est gardé : arrondi comme à l'écran, sans les zéros. */
+export function figer(base: BaseBudget): Fige {
+  return {
+    surfaces: Object.fromEntries(base.colonnes.flatMap((c) => (c.aVerifier.length ? [] : [[c.id, arrondi(c.surfacePacHa ?? 0)]]))),
+    grises: Object.fromEntries(Object.entries(base.grises).flatMap(([cle, v]) => (arrondi(v) ? [[cle, arrondi(v)]] : []))),
+  };
+}
+
+/** Base d'un budget figé ; `colonnes` : toutes les cultures de la campagne (nom, couleur, ordre). */
+export function baseFigee(fige: Fige, colonnes: readonly ColonneBudget[]): BaseBudget {
+  return {
+    colonnes: colonnes.filter((c) => c.id in fige.surfaces).map((c) => ({ ...c, surfacePacHa: fige.surfaces[c.id], aVerifier: [] })),
+    grises: fige.grises,
+  };
+}
+
+/** Les comptes ont-ils changé depuis que le budget est figé ? */
+export function aActualiser(fige: Fige, base: BaseBudget): boolean {
+  const actuel = figer(base);
+  const differe = (a: Record<string, number>, b: Record<string, number>) => [...new Set([...Object.keys(a), ...Object.keys(b)])].some((k) => a[k] !== b[k]);
+  return differe(fige.surfaces, actuel.surfaces) || differe(fige.grises, actuel.grises);
 }
 
 // ---------- Tableau ----------

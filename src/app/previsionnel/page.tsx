@@ -24,7 +24,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/previsionne
   // Sans campagne choisie : celle « En cours », pas la dernière récoltée comme le compte réel.
   const courante = choisie ? parDefaut : (toutes.find((c) => c.statut === "En cours") ?? parDefaut);
   if (!courante?.nom) return null;
-  const { base, budgets } = await chargerPrevisionnel(courante, toutes);
+  const { base, colonnes, precedente, budgets } = await chargerPrevisionnel(courante, toutes);
   const campagne = slugCampagne(courante.nom);
 
   return (
@@ -42,7 +42,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/previsionne
           </div>
           <ChoixCompte actif="previsionnel" campagne={choisie ? campagne : undefined} />
         </div>
-        <EcranBudgets campagne={campagne} base={base} budgets={budgets} />
+        <EcranBudgets campagne={campagne} nom={courante.nom} precedente={precedente} base={base} colonnes={colonnes} budgets={budgets} />
       </main>
     </div>
   );

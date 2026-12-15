@@ -2,7 +2,7 @@
 /** Budgets prévisionnels : créer, enregistrer, supprimer. Chaque action vérifie la session et relit la base. */
 import { z } from "zod";
 import { exigerSession } from "@/lib/auth/session";
-import { creerBudget, enregistrerBudget, lireBudget, supprimerBudget } from "@/lib/donnees/budget";
+import { actualiserBudget, creerBudget, enregistrerBudget, lireBudget, supprimerBudget } from "@/lib/donnees/budget";
 import { chargerCampagnes, slugCampagne } from "@/lib/donnees/campagnes";
 import { saisieBudgetSchema, validerBudget, type ErreursBudget } from "@/lib/formulaires/budget";
 import { logError } from "@/lib/logger";
@@ -47,16 +47,34 @@ export async function enregistrerBudgetAction(brut: z.input<typeof entree>): Pro
   try {
     const budget = await lireBudget(e.data.id);
     if (!budget) return { ok: false, erreurs: {}, bandeau: MSG_DISPARU };
-    const campagne = (await chargerCampagnes()).find((c) => c.id === budget.campagne);
+    const toutes = await chargerCampagnes();
+    const campagne = toutes.find((c) => c.id === budget.campagne);
     if (!campagne) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
     const r = validerBudget(e.data.saisie, campagne.synthese);
     if (!r.ok) return r;
     ecritureCommencee = true;
-    await enregistrerBudget(budget, r.valeurs);
+    await enregistrerBudget(budget, r.valeurs, campagne, toutes);
     return { ok: true };
   } catch (err) {
     logError("budget.enregistrer", err, { id: e.data.id });
     return { ok: false, erreurs: {}, bandeau: ecritureCommencee ? MSG_PARTIEL : MSG_PANNE };
+  }
+}
+
+export async function actualiserBudgetAction(id: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  await exigerSession();
+  if (!recId.safeParse(id).success) return { ok: false, message: MSG_PANNE };
+  try {
+    const budget = await lireBudget(id);
+    if (!budget) return { ok: false, message: MSG_DISPARU };
+    const toutes = await chargerCampagnes();
+    const campagne = toutes.find((c) => c.id === budget.campagne);
+    if (!campagne) return { ok: false, message: MSG_PANNE };
+    await actualiserBudget(budget, campagne, toutes);
+    return { ok: true };
+  } catch (err) {
+    logError("budget.actualiser", err, { id });
+    return { ok: false, message: "L'actualisation s'est arrêtée en route. Cliquez de nouveau sur « Oui, actualiser » pour la terminer." };
   }
 }
 

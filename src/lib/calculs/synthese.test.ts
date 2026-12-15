@@ -165,8 +165,9 @@ describe("données imparfaites", () => {
   });
 });
 
+/** 2024 / 2025 sert aussi de campagne précédente, mêmes surfaces. */
 describe("compte prévisionnel à partir des chiffres 2024 / 2025", () => {
-  const base = baseBudget({ campagne: CAMPAGNE, cultures: COLS, culturesPrecedentes: [] });
+  const base = baseBudget({ cultures: COLS, precedente: CAMPAGNE, culturesPrecedentes: COLS });
   const val = (b: ReturnType<typeof construireBudget>, libelle: string) => trouver(b, libelle).total.valeur;
 
   it("rien de tapé : mêmes totaux que le FARM", () => {

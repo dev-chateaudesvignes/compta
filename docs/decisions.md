@@ -9,11 +9,40 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 15/12/2026 — Budget prévisionnel : valeurs grises par hectare
+- **Décision** : les valeurs grises du premier budget viennent **de la campagne précédente** :
+  - montants (recettes hors grain, intrants, prestations, frais généraux) = montant ÷ surface de l'an dernier × surface de cette année, culture par culture ;
+  - rendement et prix : ceux de l'an dernier ; Bonus TSA : montant de l'an dernier, sans surface ;
+  - les achats de la campagne en cours ne sont jamais pris en compte ; une culture absente l'an dernier part de zéro.
+  Les budgets suivants copient les valeurs tapées du précédent. Le calcul est écrit en petit sous le nom du budget.
+- **Par** : Nardis
+- **Pourquoi** : le montant total de l'an dernier était faux dès que la surface changeait (orge 21 → 6,05 ha), et le premier achat de l'année remplaçait la dépense de toute l'année (V-10).
+- **Impact** : `src/lib/calculs/budget.ts` (`baseBudget`), `src/lib/donnees/budget.ts`, `src/app/previsionnel/`. Remplace la « valeur grise de départ » du 27/11 et la précision 3 de « Compte d'exploitation prévisionnel : développé ».
+- **Écarté** : premier budget vide (une centaine de cases à taper, résultat trop beau tant qu'il n'est pas complet) ; le plus grand des deux montants.
+
+### 15/12/2026 — Livraison sur plusieurs champs, assolement par lieu-dit
+- **Décision** : une livraison reste rattachée à un seul champ ; plusieurs champs seulement si le besoin se confirme (K-18). Pas d'assolement par lieu-dit (K-19).
+- **Par** : Nardis
+- **Pourquoi** : pas de besoin confirmé.
+- **Impact** : aucun ; la décision du 02/12 (un champ par livraison) est gardée.
+
+### 15/12/2026 — Budget prévisionnel figé, avec « Actualiser »
+- **Décision** :
+  - **Budget figé (V-02)** : un budget est figé quand il est saisi. Le bouton « Actualiser les prix et les charges » le remet à jour.
+  - **Fermer ou recharger la page (V-05)** avec une saisie non enregistrée : le navigateur avertit.
+- **Par** : Nardis. Agent (à valider) :
+  - le budget se fige à son **premier enregistrement** ; avant, il suit les comptes ;
+  - sont gardés : surfaces, rendements, prix et charges proposés, arrondis à 2 décimales ;
+  - « Actualiser » les remplace par ceux du jour, après confirmation, sans toucher aux valeurs tapées ; le bouton n'apparaît que si les comptes ont changé.
+- **Pourquoi** : historique des prévisions ; un ancien budget changeait tout seul avec les achats.
+- **Impact** : Budget valeurs, sans changement de structure : les lignes gardées ont une `Clé` finissant par `-figé` ; la surface a la clé `…-Surface-figé` et un `Poste` vide. Environ 100 lignes de plus par budget enregistré (forfait Airtable à vérifier). `src/lib/calculs/budget.ts`, `src/lib/donnees/budget.ts`, `src/app/previsionnel/` ; tests `budget.spec.ts`, `prevision.spec.ts`.
+
 ### 15/12/2026 — Compte d'exploitation prévisionnel : développé
 - **Décision** : développé maintenant, avant la mise en ligne (remplace « plus tard » de « Demandes du client revues »), d'après les décisions des 27/11 et 28/11. Précisions :
   1. **Page** `/previsionnel`, ouverte depuis la Synthèse. Sans campagne choisie : la campagne « En cours ».
   2. **Nouveau budget = copie des valeurs tapées du dernier** (demande du client) : modifier ou supprimer un budget ne change pas les autres. Les valeurs copiées restent en gris tant qu'elles ne sont pas retouchées.
   3. **Valeur grise** : celle de la campagne, sinon celle de la campagne précédente, **sans la ramener à la surface** (règle du 27/11 telle quelle).
+     → remplacée le 15/12/2026 (voir « Budget prévisionnel : valeurs grises par hectare »)
   4. **Prix gris** = ventes ÷ quantité **vendue**, pas ÷ quantité livrée : le blé 2026, vendu à moitié, donne 200 €/t au lieu de 97,51 €/t.
   5. **Bonus TSA** : saisi dans la colonne Total seulement.
   6. Seules les cases modifiées sont envoyées ; une case vidée redevient grise. Un 2e budget le même jour s'appelle « Budget du jj/mm/aaaa (2) ».
@@ -22,6 +51,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Pourquoi** : 7 à 10 prévisions par an, avec leur historique.
 - **Impact** : Budgets, Budget valeurs (aucun changement de structure) ; `src/app/previsionnel/`, `src/lib/calculs/budget.ts`, `src/lib/formulaires/budget.ts`, `src/lib/donnees/budget.ts`, `TableauSynthese.tsx` ; tests `budget.test.ts`, `tests/recette/budget.spec.ts`, `tests/e2e/budget-ecriture.spec.ts`.
 - **Limite** : seules les valeurs tapées sont enregistrées. Les valeurs grises d'un ancien budget suivent donc les comptes de la campagne au fil des saisies.
+  → limite levée le 15/12/2026 (voir « Budget prévisionnel figé, avec « Actualiser » »)
 
 ### 15/12/2026 — Demandes du client revues : usage, prévision, pièces jointes
 - **Décision** :
@@ -746,6 +776,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - Onglet **supprimable** (« Supprimer ce budget » + confirmation « Oui, supprimer / Non, garder ») ; impossible de supprimer le dernier.
 - **Toutes les lignes de détail sont saisissables**, préremplies **en gris** ; une valeur tapée s'affiche en noir et remplace la grise. Totaux, marge brute, résultat, /ha = toujours calculés.
 - Valeur grise de départ : celle de la campagne en cours ; s'il n'y en a pas, celle de la campagne précédente. Ensuite (côté appli) : valeurs du budget précédent.
+  → remplacée le 15/12/2026 (voir « Budget prévisionnel : valeurs grises par hectare »)
 - Bloc Infos : on saisit **rendement et prix unitaire** (la surface vient de l'assolement, non modifiable) ; **tonnage = surface × rendement** et **ventes nettes de grain = tonnage × prix** sont calculés.
 
 ### 27/11/2026 — Livraisons

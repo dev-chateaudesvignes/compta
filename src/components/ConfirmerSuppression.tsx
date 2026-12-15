@@ -13,9 +13,13 @@ type Props = {
   fermer: () => void;
   /** Après la suppression (ex. router.refresh()). */
   apres: () => void;
+  /** Autre action à confirmer (« Suppression » par défaut). */
+  libelles?: { oui: string; non: string; enCours: string };
 };
 
-export function ConfirmerSuppression({ question, supprimer, fermer, apres }: Props) {
+const SUPPRESSION = { oui: "Oui, supprimer", non: "Non, garder", enCours: "Suppression…" };
+
+export function ConfirmerSuppression({ question, supprimer, fermer, apres, libelles = SUPPRESSION }: Props) {
   const garder = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
@@ -36,14 +40,14 @@ export function ConfirmerSuppression({ question, supprimer, fermer, apres }: Pro
 
   return (
     <div className="fond-detail">
-      <button type="button" tabIndex={-1} aria-label="Non, garder" className="voile-detail" onClick={() => !enCours && fermer()} />
+      <button type="button" tabIndex={-1} aria-label={libelles.non} className="voile-detail" onClick={() => !enCours && fermer()} />
       <div role="alertdialog" aria-modal="true" aria-labelledby="conf-q" className="fenetre-detail fenetre-confirmer">
         <h2 id="conf-q">{question}</h2>
         {message && <p role="alert" className="message-erreur">{message}</p>}
         <div className="boutons-detail">
-          <button type="button" ref={garder} onClick={fermer} disabled={enCours} className="bouton-fermer">Non, garder</button>
-          <button type="button" onClick={oui} disabled={enCours} aria-busy={enCours} className="bouton-supprimer">
-            {enCours ? "Suppression…" : "Oui, supprimer"}
+          <button type="button" ref={garder} onClick={fermer} disabled={enCours} className="bouton-fermer">{libelles.non}</button>
+          <button type="button" onClick={oui} disabled={enCours} aria-busy={enCours} className={libelles === SUPPRESSION ? "bouton-supprimer" : "enregistrer"}>
+            {enCours ? libelles.enCours : libelles.oui}
           </button>
         </div>
       </div>

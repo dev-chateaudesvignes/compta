@@ -20,12 +20,14 @@ async function enregistre(page: Page) {
   await enregistrer(page).click();
   await expect(page.getByRole("status")).toContainText("Budget enregistré");
 }
+/** Lignes de Budget valeurs : tapées, ou gardées avec le budget figé (clé finissant par « -figé »). */
+const lignes = async (figees = false) => (await table("Budget valeurs")).filter((v) => String(v.fields["Clé"] ?? "").endsWith("-figé") === figees);
 /** Valeurs en base d'un budget : « Clé Synthèse|Poste » → valeur. */
 async function valeurs(nom: string) {
   const b = await trouver("Budgets", "Nom", nom);
   const s = new Map((await table("Synthèse")).map((x) => [x.id, x.fields["Clé"]]));
   return Object.fromEntries(
-    (await table("Budget valeurs"))
+    (await lignes())
       .filter((v) => (v.fields["Budget"] as string[])?.[0] === b.id)
       .map((v) => [`${s.get((v.fields["Synthèse"] as string[])?.[0]) ?? "Total"}|${v.fields["Poste"]}`, v.fields["Valeur"]]),
   );
@@ -111,7 +113,9 @@ test("K-10 nouveau budget = copie du précédent, modifiable sans changer l'anci
   await page.getByRole("button", { name: "Oui, supprimer" }).click();
   await expect(onglets(page)).toHaveCount(1);
   expect(await table("Budgets")).toHaveLength(1);
-  expect(await table("Budget valeurs")).toHaveLength(1);
+  expect(await lignes()).toHaveLength(1);
+  const reste = (await table("Budgets"))[0].id;
+  expect((await lignes(true)).every((v) => (v.fields["Budget"] as string[])[0] === reste)).toBe(true);
   await expect(page.getByRole("button", { name: "Supprimer ce budget" })).toHaveCount(0);
 });
 
@@ -127,7 +131,7 @@ test("K-10 erreurs : case rouge dans un bloc replié, rien n'est écrit", async 
   await expect(bandeau(page)).toContainText("2 erreurs");
   await expect(page.getByText("Pas de point : écrivez 12,5.")).toBeVisible();
   await expect(page.getByText("Indiquez le nom du budget.")).toBeVisible();
-  expect(await table("Budget valeurs")).toHaveLength(0);
+  expect(await lignes()).toHaveLength(0);
 });
 
 test("K-10 pannes : création et enregistrement coupés, 2e clic : rien en double, rien de perdu", async ({ page }) => {
@@ -143,7 +147,7 @@ test("K-10 pannes : création et enregistrement coupés, 2e clic : rien en doubl
   await expect(bandeau(page)).toContainText("arrêté en route");
   await fautes([]);
   await enregistre(page);
-  expect(await table("Budget valeurs")).toHaveLength(n);
+  expect(await lignes()).toHaveLength(n);
 
   for (const [t, apres] of [["Budgets", 0], ["Budget valeurs", 1]] as const) {
     const avant = (await table("Budgets")).length;
@@ -154,7 +158,7 @@ test("K-10 pannes : création et enregistrement coupés, 2e clic : rien en doubl
     await bouton(page).click();
     await expect(onglets(page)).toHaveCount(avant + 1);
     expect(await table("Budgets")).toHaveLength(avant + 1);
-    expect(await table("Budget valeurs")).toHaveLength(n * (avant + 1));
+    expect(await lignes()).toHaveLength(n * (avant + 1));
   }
 });
 
@@ -180,4 +184,80 @@ test("K-10 base modifiée à la main, campagnes anciennes, téléphone : aucun p
   await page.setViewportSize({ width: 390, height: 844 });
   await ouvrir(page, PAGE);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(2);
+});
+
+const resultat = (page: Page) => page.locator("tr", { hasText: "Résultat avant impôts" }).last().locator("td").nth(1).innerText();
+
+test("V-02 budget figé au premier enregistrement ; « Actualiser » reprend les prix et charges du jour, garde les valeurs tapées", async ({ page }) => {
+  await ouvrir(page, PAGE);
+  await creer(page);
+  await c(page, "Rendement (t/ha) – Blé").fill("7");
+  await enregistre(page);
+  const actualiser = page.getByRole("button", { name: "Actualiser les prix et les charges" });
+  await expect(actualiser).toHaveCount(0);
+  const avant = await resultat(page);
+  const ble = await trouver("Synthèse", "Clé", "Blé-2027");
+  await aLaMain("Synthèse", { "Surface PAC (ha)": 31.62 }, ble.id); // le double de 2025 / 2026
+  const ble26 = await trouver("Synthèse", "Clé", "Blé-2026");
+  await aLaMain("Synthèse", { Engrais: 5000, "Ventes nettes de grain (€)": 11000 }, ble26.id); // 220 €/t au lieu de 200
+
+  await ouvrir(page, PAGE);
+  expect(await resultat(page)).toBe(avant);
+  // Enregistrer de nouveau ne change pas ce qui est figé.
+  await c(page, "Rendement (t/ha) – Colza").fill("3");
+  await enregistre(page);
+  await expect(c(page, "Prix unitaire (€/t) – Blé")).toHaveAttribute("placeholder", "200,00");
+
+  await actualiser.click();
+  await page.getByRole("button", { name: "Non, garder" }).last().click();
+  await expect(c(page, "Prix unitaire (€/t) – Blé")).toHaveAttribute("placeholder", "200,00");
+  await actualiser.click();
+  await page.getByRole("button", { name: "Oui, actualiser" }).click();
+  await expect(c(page, "Prix unitaire (€/t) – Blé")).toHaveAttribute("placeholder", "220,00");
+  await expect(c(page, "Rendement (t/ha) – Blé")).toHaveValue("7");
+  await expect(page.locator("tr", { hasText: "Surface PAC" }).locator("td").nth(2)).toHaveText("31,62");
+  await deplier(page, "Intrants");
+  await expect(c(page, "Engrais – Blé")).toHaveAttribute("placeholder", /10\s000/);
+  await expect(actualiser).toHaveCount(0);
+  const cles = (await lignes(true)).map((v) => v.fields["Clé"]);
+  expect(new Set(cles).size).toBe(cles.length);
+});
+
+test("V-02 figer ou actualiser coupé en route, 2e clic : complet, sans doublon", async ({ page }) => {
+  await ouvrir(page, PAGE);
+  await creer(page);
+  const avant = await resultat(page);
+  await fautes([{ method: "POST", table: "Budget valeurs", apres: 3, mode: "ecrit-puis-500", fois: 9 }]);
+  await enregistrer(page).click();
+  await expect(bandeau(page)).toContainText("arrêté en route");
+  await fautes([]);
+  await ouvrir(page, PAGE);
+  expect(await resultat(page), "à moitié figé : encore les comptes du jour").toBe(avant);
+  await enregistre(page);
+  const ble = await trouver("Synthèse", "Clé", "Blé-2026");
+  await aLaMain("Synthèse", { Engrais: 12345, Fongicides: 77, Insecticides: 88 }, ble.id);
+  await ouvrir(page, PAGE);
+  await page.getByRole("button", { name: "Actualiser les prix et les charges" }).click();
+  await fautes([{ method: "PATCH", table: "Budget valeurs", mode: "500", fois: 9 }]);
+  await page.getByRole("button", { name: "Oui, actualiser" }).click();
+  await expect(page.getByRole("alertdialog").getByRole("alert")).toContainText("arrêtée en route", { timeout: 30_000 });
+  await fautes([]);
+  await page.getByRole("button", { name: "Oui, actualiser" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Actualiser les prix et les charges" })).toHaveCount(0);
+  const cles = (await lignes(true)).map((v) => v.fields["Clé"]);
+  expect(new Set(cles).size).toBe(cles.length);
+});
+
+test("V-10 charges de l'an dernier ramenées à la surface, achats en cours ignorés, calcul affiché", async ({ page }) => {
+  const orge = await trouver("Synthèse", "Clé", "Orge d'hiver-2027");
+  await aLaMain("Synthèse", { Engrais: 500 }, orge.id); // premier achat de l'année
+  await ouvrir(page, PAGE);
+  await creer(page);
+  await deplier(page, "Intrants");
+  await expect(c(page, "Engrais – Orge d'hiver")).toHaveAttribute("placeholder", /^1\s399$/); // 4 855,90 ÷ 21 × 6,05
+  await expect(c(page, "Engrais – Blé")).toHaveAttribute("placeholder", /^8\s559$/); // 4 262,20 ÷ 15,81 × 31,75
+  await expect(page.getByText("Montants en gris = montant 2025 / 2026 ÷ surface 2025 / 2026 × surface 2026 / 2027")).toBeVisible();
+  // Même marge à l'hectare que l'an dernier sur l'orge : 16 346,94 € ÷ 21 ha.
+  await expect(page.locator("tr", { hasText: "Intrants par ha" }).locator("td").nth(3)).toHaveText("778");
 });

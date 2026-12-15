@@ -4,24 +4,32 @@
  * modifications non enregistrées sont gardées par budget, même en changeant d'onglet ou de campagne.
  */
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { TableauSynthese } from "@/app/_synthese/TableauSynthese";
 import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
 import { appeler } from "@/components/envoi";
-import { CASE_TSA, cleCase, construireBudget, POSTE_PRIX, POSTE_RENDEMENT, POSTE_TSA, posteDeLigne, type BaseBudget } from "@/lib/calculs/budget";
+import { aActualiser, baseFigee, CASE_TSA, cleCase, construireBudget, POSTE_PRIX, POSTE_RENDEMENT, POSTE_TSA, posteDeLigne, type BaseBudget, type ColonneBudget } from "@/lib/calculs/budget";
 import { nombreFr } from "@/lib/calculs/format";
 import { lireNombreFr } from "@/lib/calculs/livraisons";
 import type { Ligne } from "@/lib/calculs/synthese";
 import type { Budget } from "@/lib/donnees/budget";
 import type { ErreursBudget } from "@/lib/formulaires/budget";
-import { creerBudgetAction, enregistrerBudgetAction, supprimerBudgetAction, type ResultatBudget, type ResultatCreation } from "../actions";
+import { actualiserBudgetAction, creerBudgetAction, enregistrerBudgetAction, supprimerBudgetAction, type ResultatBudget, type ResultatCreation } from "../actions";
 
 /** Modifications d'un budget pas encore enregistrées. */
 type Brouillon = { nom?: string; cases: Record<string, string> };
 const RIEN: Brouillon = { cases: {} };
 const enTexte = (n: number | undefined) => (n === undefined ? "" : n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }));
 
-export function EcranBudgets({ campagne, base, budgets }: { campagne: string; base: BaseBudget; budgets: Budget[] }) {
+export function EcranBudgets({ campagne, nom: nomCampagne, precedente, base: baseDuJour, colonnes, budgets }: {
+  campagne: string;
+  nom: string;
+  /** Campagne d'où viennent les valeurs grises ; absente = rien n'est proposé. */
+  precedente?: string;
+  base: BaseBudget;
+  colonnes: ColonneBudget[];
+  budgets: Budget[];
+}) {
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
   const [actifs, setActifs] = useState<Record<string, string>>({});
@@ -30,6 +38,7 @@ export function EcranBudgets({ campagne, base, budgets }: { campagne: string; ba
   const [bandeau, setBandeau] = useState<string | null>(null);
   const [enregistre, setEnregistre] = useState<string | null>(null);
   const [aSupprimer, setASupprimer] = useState<Budget | null>(null);
+  const [aRafraichir, setARafraichir] = useState<Budget | null>(null);
   const premierEssai = useRef<number | null>(null);
 
   const rang = Math.max(0, budgets.findIndex((b) => b.id === actifs[campagne]) + 1 || budgets.length) - 1;
@@ -41,6 +50,17 @@ export function EcranBudgets({ campagne, base, budgets }: { campagne: string; ba
     return !!b && (b.nom !== undefined || Object.keys(b.cases).length > 0);
   };
 
+  // Saisie pas enregistrée : le navigateur demande avant de fermer ou de recharger la page.
+  const nonEnregistre = Object.keys(brouillons).some(modifie);
+  useEffect(() => {
+    if (!nonEnregistre) return;
+    const prevenir = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", prevenir);
+    return () => window.removeEventListener("beforeunload", prevenir);
+  }, [nonEnregistre]);
+
+  const fige = budget?.fige;
+  const base = useMemo(() => (fige ? baseFigee(fige, colonnes) : baseDuJour), [fige, colonnes, baseDuJour]);
   const compte = useMemo(() => {
     const valeurs: Record<string, number> = { ...budget?.valeurs };
     for (const [cle, texte] of Object.entries(brouillon.cases)) {
@@ -165,6 +185,19 @@ export function EcranBudgets({ campagne, base, budgets }: { campagne: string; ba
           }}
         />
       )}
+      {aRafraichir && (
+        <ConfirmerSuppression
+          question={`Actualiser « ${aRafraichir.nom} » avec les prix et les charges d'aujourd'hui ?`}
+          libelles={{ oui: "Oui, actualiser", non: "Non, garder", enCours: "Actualisation…" }}
+          supprimer={() => actualiserBudgetAction(aRafraichir.id)}
+          fermer={() => setARafraichir(null)}
+          apres={() => {
+            setARafraichir(null);
+            oublier();
+            router.refresh();
+          }}
+        />
+      )}
       {bandeau && <div role="alert" className="bandeau-erreur">{bandeau}</div>}
       <div>
         <div className={`onglets-budget${budget ? "" : " sans-budget"}`}>
@@ -203,10 +236,26 @@ export function EcranBudgets({ campagne, base, budgets }: { campagne: string; ba
               <button type="button" className="enregistrer" disabled={enCours} aria-busy={enCours} onClick={() => enregistrer(budget)}>
                 {enCours ? "Enregistrement…" : "Enregistrer le budget"}
               </button>
+              {fige && aActualiser(fige, baseDuJour) && (
+                <button type="button" className="actualiser-budget" disabled={enCours} onClick={() => setARafraichir(budget)}>Actualiser les prix et les charges</button>
+              )}
               {budgets.length > 1 && (
                 <button type="button" className="supprimer-budget" disabled={enCours} onClick={() => setASupprimer(budget)}>Supprimer ce budget</button>
               )}
             </span>
+            {precedente && (
+              <p className="formule-budget">
+                Montants en gris = montant {precedente} ÷ surface {precedente} × surface {nomCampagne}
+                <br />
+                Rendement et prix en gris = ceux de {precedente}
+                {rang > 0 && (
+                  <>
+                    <br />
+                    Valeurs tapées dans « {budgets[rang - 1].nom} » : reprises telles quelles
+                  </>
+                )}
+              </p>
+            )}
           </div>
         )}
       </div>

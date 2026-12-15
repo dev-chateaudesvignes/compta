@@ -565,3 +565,5 @@ button.bouton-ajouter { border: 0; cursor: pointer; font: inherit; font-size: 21
 .case-budget.en-erreur { border: 3px solid #b91c1c; background: #fef2f2; }
 .message-case { display: block; max-width: 220px; margin-left: auto; white-space: normal; font-size: 16px; font-weight: 700; color: #a3231b; }
 .nom-budget .message-case { margin-left: 0; max-width: none; }
+.actualiser-budget { font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px 18px; border: 2px solid #1c2b22; border-radius: 12px; background: #fff; color: #1c2b22; cursor: pointer; }
+.formule-budget { flex-basis: 100%; margin: 0; font-size: 16px; line-height: 1.5; color: #3f4e45; }

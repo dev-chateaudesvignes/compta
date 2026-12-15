@@ -13,7 +13,7 @@ Règle : **pas de champ Airtable pour un calcul simple que l'app fait à l'affic
 - Achats : **montant acheté par famille / Autres achats** de la campagne = Σ `Achats.Montant total` filtrés ; contenu et total d'une facture = lignes de même Clé facture.
 - Stock : **stock disponible en cours de campagne** = Ouverture (qté) + quantités des achats « Mis en stock » − Σ `Usages.Quantité` des sorties liées au Stock produit ; valeur d'une sortie = quantité × prix moyen pondéré. Campagne close : `Stock au 30/06`.
 - Usages : origine (lien Achat → « saisi avec l'achat » ; lien Stock produit → « sortie de stock ») ; une ligne d'écran = un Achat ou un N° sortie, € par culture en colonnes.
-- Budgets : valeurs grises (campagne, sinon précédente ; prix = ventes ÷ quantité vendue ; un nouveau budget copie les valeurs tapées du précédent), tonnage = surface × rendement, ventes de grain = tonnage × prix, totaux, marge, résultat, /ha.
+- Budgets : valeurs grises (campagne précédente : montants ÷ surface × surface de cette année, rendement et prix tels quels ; prix = ventes ÷ quantité vendue ; un nouveau budget copie les valeurs tapées du précédent), tonnage = surface × rendement, ventes de grain = tonnage × prix, totaux, marge, résultat, /ha.
 
 ## Décision 02/12 : un champ = une ligne par campagne
 
@@ -279,7 +279,7 @@ Campagnes : lien inverse `Budgets` fldWsMYNKBX1m1dgS.
 
 ## Budget valeurs `tbl7KoBzqRcqRaybw` — une valeur tapée (budget × culture × poste)
 
-Seules les valeurs saisies (en noir) sont stockées ; supprimer la ligne = revenir à la valeur grise.
+Valeurs saisies (en noir) : supprimer la ligne = revenir à la valeur grise. Budget enregistré : ses valeurs grises et ses surfaces sont gardées aussi, avec une Clé finissant par `-figé` (surface : `…-Surface-figé`, Poste vide) ; ne pas les modifier à la main.
 
 | Champ | ID | Type | Note |
 |---|---|---|---|
