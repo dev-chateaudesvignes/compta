@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { baseBudget, CASE_TSA, cleCase, construireBudget } from "./budget";
 import { afficherCellule } from "./format";
 import { construireCompte, type ColonneSource, type Ligne } from "./synthese";
 
@@ -161,5 +162,27 @@ describe("données imparfaites", () => {
     const compte = construireCompte([], { aVerifier: [] });
     expect(compte.cultures).toEqual([]);
     expect(trouver(compte, "Total chiffre d'affaires").total.valeur).toBe(0);
+  });
+});
+
+describe("compte prévisionnel à partir des chiffres 2024 / 2025", () => {
+  const base = baseBudget({ campagne: CAMPAGNE, cultures: COLS, culturesPrecedentes: [] });
+  const val = (b: ReturnType<typeof construireBudget>, libelle: string) => trouver(b, libelle).total.valeur;
+
+  it("rien de tapé : mêmes totaux que le FARM", () => {
+    const b = construireBudget(base, {});
+    expect(val(b, "Total chiffre d'affaires")).toBeCloseTo(102587.7, 2);
+    expect(val(b, "Résultat avant impôts")).toBeCloseTo(val(construireCompte(COLS, CAMPAGNE), "Résultat avant impôts")!, 2);
+    expect(val(b, "Résultat avant impôts")).toBeCloseTo(6758.48, 1);
+  });
+
+  it("valeurs tapées : tonnage, ventes, marge et résultat recalculés ; 0 remplace la grise", () => {
+    const ble = COLS[0].id;
+    const b = construireBudget(base, { [cleCase(ble, "Rendement (t/ha)")]: 7.5, [cleCase(ble, "Prix unitaire (€/t)")]: 185, [cleCase(ble, "Engrais")]: 0, [CASE_TSA]: -100 });
+    expect(trouver(b, "Tonnage livré (t)").cultures[0].valeur).toBeCloseTo(21.58 * 7.5, 6);
+    expect(trouver(b, "Ventes nettes de grain").cultures[0].valeur).toBeCloseTo(21.58 * 7.5 * 185, 6);
+    expect(trouver(b, "Total intrants").cultures[0].valeur).toBeCloseTo(COLS[0].totalIntrants! - 5893.75, 2);
+    const gain = 21.58 * 7.5 * 185 - 24548.65 + 5893.75 + 1518.45 + 100;
+    expect(val(b, "Résultat avant impôts")).toBeCloseTo(6758.48 + gain, 1);
   });
 });

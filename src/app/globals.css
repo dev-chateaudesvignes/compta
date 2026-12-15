@@ -536,3 +536,32 @@ button.bouton-ajouter { border: 0; cursor: pointer; font: inherit; font-size: 21
   .formulaire .choix-cultures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .formulaire .choix-types { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Compte prévisionnel (docs/maquettes/Main.dc.html) ---------- */
+.choix-compte { display: flex; flex-wrap: wrap; gap: 10px; }
+.mode-compte { display: inline-flex; align-items: center; font-size: 19px; font-weight: 700; min-height: 52px; box-sizing: border-box; padding: 4px 22px; border-radius: 14px; border: 3px solid #1c2b22; background: #fff; color: #1c2b22; text-decoration: none; }
+.mode-compte.on { background: #1c2b22; color: #fff; }
+.onglets-budget { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding-left: 12px; border-bottom: 3px solid #1c2b22; }
+.onglets-budget.sans-budget { border: 0; padding: 0; }
+.liste-budgets { display: contents; }
+.onglet-budget { font: inherit; font-size: 19px; font-weight: 700; min-height: 52px; padding: 6px 20px; border: 2px solid #c9cec6; border-bottom: 0; border-radius: 12px 12px 0 0; background: #e8ebe5; color: #1c2b22; cursor: pointer; }
+.onglet-budget.on { background: #fff; border: 3px solid #1c2b22; border-bottom: 0; position: relative; top: 3px; }
+.onglet-budget.nouveau { background: #15803d; color: #fff; border-color: #15803d; }
+.sans-budget .onglet-budget.nouveau { border-radius: 14px; }
+.onglet-budget:disabled { opacity: 0.6; cursor: wait; }
+.point-modifie { color: #a3231b; }
+.barre-budget { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 18px; background: #fff; border: 3px solid #1c2b22; border-top: 0; border-radius: 0 0 14px 14px; }
+.barre-budget label { font-size: 19px; font-weight: 700; }
+.nom-budget { display: flex; flex-direction: column; flex: 1 1 260px; max-width: 420px; }
+.actions-budget { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.non-enregistre { font-size: 17px; font-weight: 700; color: #a3231b; }
+.budget-enregistre { font-size: 17px; font-weight: 700; color: #15803d; }
+.barre-budget .enregistrer { font-size: 19px; min-height: 50px; padding: 4px 20px; }
+.supprimer-budget { font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px 18px; border: 2px solid #a3231b; border-radius: 12px; background: #fff; color: #a3231b; cursor: pointer; }
+.case-budget { font: inherit; font-size: 19px; width: 118px; min-height: 40px; box-sizing: border-box; text-align: right; padding: 4px 8px; border: 2px solid #c9cec6; border-radius: 8px; background: #fff; color: #1c2b22; font-variant-numeric: tabular-nums; }
+.case-budget::placeholder { color: #6a766e; opacity: 1; }
+.case-budget.reprise { color: #6a766e; }
+.case-budget:focus { outline: 3px solid #facc15; border-color: #1c2b22; }
+.case-budget.en-erreur { border: 3px solid #b91c1c; background: #fef2f2; }
+.message-case { display: block; max-width: 220px; margin-left: auto; white-space: normal; font-size: 16px; font-weight: 700; color: #a3231b; }
+.nom-budget .message-case { margin-left: 0; max-width: none; }

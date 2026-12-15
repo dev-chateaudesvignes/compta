@@ -13,7 +13,7 @@ Règle : **pas de champ Airtable pour un calcul simple que l'app fait à l'affic
 - Achats : **montant acheté par famille / Autres achats** de la campagne = Σ `Achats.Montant total` filtrés ; contenu et total d'une facture = lignes de même Clé facture.
 - Stock : **stock disponible en cours de campagne** = Ouverture (qté) + quantités des achats « Mis en stock » − Σ `Usages.Quantité` des sorties liées au Stock produit ; valeur d'une sortie = quantité × prix moyen pondéré. Campagne close : `Stock au 30/06`.
 - Usages : origine (lien Achat → « saisi avec l'achat » ; lien Stock produit → « sortie de stock ») ; une ligne d'écran = un Achat ou un N° sortie, € par culture en colonnes.
-- Budgets : valeurs grises (campagne en cours, sinon précédente, sinon budget précédent), tonnage = surface × rendement, ventes de grain = tonnage × prix, totaux, marge, résultat, /ha.
+- Budgets : valeurs grises (campagne, sinon précédente ; prix = ventes ÷ quantité vendue ; un nouveau budget copie les valeurs tapées du précédent), tonnage = surface × rendement, ventes de grain = tonnage × prix, totaux, marge, résultat, /ha.
 
 ## Décision 02/12 : un champ = une ligne par campagne
 
@@ -283,7 +283,7 @@ Seules les valeurs saisies (en noir) sont stockées ; supprimer la ligne = reven
 
 | Champ | ID | Type | Note |
 |---|---|---|---|
-| Clé | fldEbE5VmMpUViW8z | texte (primaire) | « Budget-Culture-Poste », unique |
+| Clé | fldEbE5VmMpUViW8z | texte (primaire) | `<ID du budget>-<ID Synthèse ou Total>-<Poste>`, unique (écrite par l'app) |
 | Budget | fldGY64U0dggQh9ef | lien | 1 seul |
 | Synthèse | fldCNDJDRcBeAPHom | lien | culture × campagne ; vide pour Bonus TSA (colonne Total) |
 | Poste | fldYyUqm2QhUPaVGY | select : Rendement (t/ha), Prix unitaire (€/t), Paille / foin, Aides PAC, Indemnité grêle, 16 familles d'intrants, 6 de prestations, 8 de frais généraux | surface non saisissable |

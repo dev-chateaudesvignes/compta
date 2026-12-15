@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { afficherCellule } from "@/lib/calculs/format";
 import type { CompteExploitation, Ligne } from "@/lib/calculs/synthese";
 
@@ -12,7 +12,13 @@ const CLASSE_LIGNE: Record<Ligne["style"], string> = {
 };
 const CLASSE_ETAT = { vide: "mut", "a-verifier": "averif", negatif: "neg", positif: "pos", normal: "" } as const;
 
-export function TableauSynthese({ compte }: { compte: CompteExploitation }) {
+export function TableauSynthese({ compte, saisie, ouvrir = [] }: {
+  compte: CompteExploitation;
+  /** Compte prévisionnel : case à saisir à la place de la valeur ; `culture` null = colonne Total. */
+  saisie?: (ligne: Ligne, culture: { id: string; nom: string } | null) => ReactNode;
+  /** Blocs à garder dépliés (case en erreur). */
+  ouvrir?: readonly string[];
+}) {
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({});
   const nbCol = compte.cultures.length + 2;
 
@@ -32,7 +38,7 @@ export function TableauSynthese({ compte }: { compte: CompteExploitation }) {
           </tr>
         </thead>
         {compte.blocs.map((b) => {
-          const ouvert = !b.depliant || !!ouverts[b.titre];
+          const ouvert = !b.depliant || !!ouverts[b.titre] || ouvrir.includes(b.titre);
           const lignes = ouvert ? b.lignes : b.lignes.filter((l) => l.style !== "");
           return (
             <tbody key={b.titre}>
@@ -55,10 +61,10 @@ export function TableauSynthese({ compte }: { compte: CompteExploitation }) {
                 return (
                   <tr key={l.libelle} className={CLASSE_LIGNE[l.style]}>
                     <td>{l.libelle}</td>
-                    <td className={`tcol ${CLASSE_ETAT[tot.etat]}`}>{tot.texte}</td>
+                    <td className={`tcol ${CLASSE_ETAT[tot.etat]}`}>{saisie?.(l, null) ?? tot.texte}</td>
                     {l.cultures.map((c, i) => {
                       const a = afficherCellule(c, l.format, l.signe);
-                      return <td key={compte.cultures[i].id} className={CLASSE_ETAT[a.etat]}>{a.texte}</td>;
+                      return <td key={compte.cultures[i].id} className={CLASSE_ETAT[a.etat]}>{saisie?.(l, compte.cultures[i]) ?? a.texte}</td>;
                     })}
                   </tr>
                 );

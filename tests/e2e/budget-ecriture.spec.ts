@@ -1,0 +1,56 @@
+import { expect, test } from "@playwright/test";
+import { lister, supprimer } from "./airtable-test";
+
+// Compte prévisionnel relu dans la BASE DE TEST (CLAUDE.md §7). Seuls les budgets créés ici sont supprimés à la fin.
+let avant: string[] = [];
+const nouveaux = async (t: string) => (await lister(t, "TRUE()")).filter((r) => !avant.includes(r.id));
+
+test.beforeAll(async () => {
+  avant = [...(await lister("Budgets", "TRUE()")), ...(await lister("Budget valeurs", "TRUE()"))].map((r) => r.id);
+});
+test.afterAll(async () => {
+  for (const t of ["Budget valeurs", "Budgets"]) await supprimer(t, (await nouveaux(t)).map((r) => r.id));
+});
+
+test("créer, enregistrer, copier, vider, supprimer : relu dans Airtable", async ({ page }) => {
+  test.setTimeout(180_000);
+  const status = page.getByRole("status");
+  const nouveau = page.getByRole("button", { name: "+ Nouveau budget" });
+  const enregistrer = page.getByRole("button", { name: "Enregistrer le budget" });
+  const rendement = page.getByRole("textbox", { name: "Rendement (t/ha) – Blé" });
+  await page.goto("/previsionnel?campagne=2026-2027");
+  const deja = await page.getByRole("tab").count();
+  await nouveau.dblclick();
+  await expect(page.getByRole("tab")).toHaveCount(deja + 1, { timeout: 30_000 });
+
+  await page.getByLabel("Nom du budget").fill("TEST-AUTO budget");
+  await rendement.fill("7,5");
+  await page.getByRole("button", { name: "Prestations", exact: true }).click();
+  await page.getByRole("textbox", { name: "Autres travaux Bonus TSA – Total" }).fill("-12,34");
+  await enregistrer.click();
+  await expect(status).toContainText("Budget enregistré", { timeout: 30_000 });
+  const [b] = await nouveaux("Budgets");
+  expect(b.fields["Nom"]).toBe("TEST-AUTO budget");
+  const [campagne] = await lister("Campagnes", `{Nom}="2026 / 2027"`);
+  const [ble] = await lister("Synthèse", `{Clé}="Blé-2027"`);
+  expect(b.fields["Campagne"]).toEqual([campagne.id]);
+  const lues = async (id: string) =>
+    (await nouveaux("Budget valeurs")).filter((v) => (v.fields["Budget"] as string[])[0] === id).map((v) => [v.fields["Synthèse"], v.fields["Poste"], v.fields["Valeur"]]).sort((x, y) => String(x[1]).localeCompare(String(y[1])));
+  expect(await lues(b.id)).toEqual([[undefined, "Bonus TSA", -12.34], [[ble.id], "Rendement (t/ha)", 7.5]]);
+
+  await nouveau.click();
+  await expect(page.getByRole("tab")).toHaveCount(deja + 2, { timeout: 30_000 });
+  await expect(rendement).toHaveValue("7,5");
+  await rendement.fill("");
+  await enregistrer.click();
+  await expect(status).toContainText("Budget enregistré", { timeout: 30_000 });
+  const copie = (await nouveaux("Budgets")).find((x) => x.id !== b.id)!;
+  expect(await lues(copie.id)).toEqual([[undefined, "Bonus TSA", -12.34]]);
+  expect(await lues(b.id)).toHaveLength(2);
+
+  await page.getByRole("button", { name: "Supprimer ce budget" }).click();
+  await page.getByRole("button", { name: "Oui, supprimer" }).click();
+  await expect(page.getByRole("tab")).toHaveCount(deja + 1, { timeout: 30_000 });
+  expect(await nouveaux("Budgets")).toHaveLength(1);
+  expect(await nouveaux("Budget valeurs")).toHaveLength(2);
+});

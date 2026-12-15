@@ -71,7 +71,7 @@ export async function nettoyerVentes(): Promise<number> {
   return ids.length;
 }
 
-async function supprimer(table: string, ids: readonly string[]): Promise<void> {
+export async function supprimer(table: string, ids: readonly string[]): Promise<void> {
   for (let i = 0; i < ids.length; i += 10) {
     const q = ids.slice(i, i + 10).map((id) => `records[]=${id}`).join("&");
     await appel(`${encodeURIComponent(table)}?${q}`, { method: "DELETE" });

@@ -18,6 +18,8 @@ export type Style = "" | "sous-total" | "par-ha" | "fort" | "fort-ha";
 
 export type Ligne = {
   libelle: string;
+  /** Champ montré par la ligne (compte prévisionnel : case à saisir) ; absent pour les « % du CA ». */
+  cle?: CleMontant | "bonusTsa";
   format: Format;
   style: Style;
   /** Couleur selon le signe (marge, résultat). */
@@ -130,7 +132,7 @@ function plus(a: Cellule, b: Cellule, sens: 1 | -1): Cellule {
 }
 
 /** Une culture apparaît si elle a une surface ou au moins un montant (rien ne disparaît du total). */
-function aDesDonnees(col: ColonneSource): boolean {
+export function aDesDonnees(col: ColonneSource): boolean {
   return col.aVerifier.length > 0 || MONTANTS.some((k) => (col[k] ?? 0) !== 0);
 }
 
@@ -157,6 +159,7 @@ export function construireCompte(colonnes: ColonneSource[], campagne: CampagneSo
     const cultures = parCulture(cle);
     return {
       libelle,
+      cle,
       format: opts.format ?? "eur",
       style: opts.style ?? "",
       signe: opts.signe ?? false,
@@ -189,6 +192,7 @@ export function construireCompte(colonnes: ColonneSource[], campagne: CampagneSo
 
   const ligneTsa: Ligne = {
     libelle: "Autres travaux Bonus TSA",
+    cle: "bonusTsa",
     format: "eur",
     style: "",
     signe: false,

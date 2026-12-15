@@ -9,6 +9,20 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 15/12/2026 — Compte d'exploitation prévisionnel : développé
+- **Décision** : développé maintenant, avant la mise en ligne (remplace « plus tard » de « Demandes du client revues »), d'après les décisions des 27/11 et 28/11. Précisions :
+  1. **Page** `/previsionnel`, ouverte depuis la Synthèse. Sans campagne choisie : la campagne « En cours ».
+  2. **Nouveau budget = copie des valeurs tapées du dernier** (demande du client) : modifier ou supprimer un budget ne change pas les autres. Les valeurs copiées restent en gris tant qu'elles ne sont pas retouchées.
+  3. **Valeur grise** : celle de la campagne, sinon celle de la campagne précédente, **sans la ramener à la surface** (règle du 27/11 telle quelle).
+  4. **Prix gris** = ventes ÷ quantité **vendue**, pas ÷ quantité livrée : le blé 2026, vendu à moitié, donne 200 €/t au lieu de 97,51 €/t.
+  5. **Bonus TSA** : saisi dans la colonne Total seulement.
+  6. Seules les cases modifiées sont envoyées ; une case vidée redevient grise. Un 2e budget le même jour s'appelle « Budget du jj/mm/aaaa (2) ».
+  7. **Clé** de `Budget valeurs` : `<ID du budget>-<ID Synthèse ou Total>-<Poste>` (le nom du budget peut changer).
+- **Par** : Nardis (développer maintenant) ; précisions 1 à 7 : agent (à valider)
+- **Pourquoi** : 7 à 10 prévisions par an, avec leur historique.
+- **Impact** : Budgets, Budget valeurs (aucun changement de structure) ; `src/app/previsionnel/`, `src/lib/calculs/budget.ts`, `src/lib/formulaires/budget.ts`, `src/lib/donnees/budget.ts`, `TableauSynthese.tsx` ; tests `budget.test.ts`, `tests/recette/budget.spec.ts`, `tests/e2e/budget-ecriture.spec.ts`.
+- **Limite** : seules les valeurs tapées sont enregistrées. Les valeurs grises d'un ancien budget suivent donc les comptes de la campagne au fil des saisies.
+
 ### 15/12/2026 — Demandes du client revues : usage, prévision, pièces jointes
 - **Décision** :
   - **Valeur des usages (K-02)** : la décision du 14/12 (« Achat / stock : correction d'un achat passé, nouvel import ») est gardée : un achat saisi en retard ou corrigé recalcule les sorties suivantes.
@@ -18,6 +32,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Par** : Nardis
 - **Pourquoi** : facture : trop compliqué d'après le compte rendu du client.
 - **Impact** : signalements cités ; aucun changement de structure Airtable.
+  → « Compte prévisionnel » remplacé le 15/12/2026 (voir « Compte d'exploitation prévisionnel : développé »)
 
 ### 15/12/2026 — Correction des signalements de la recette : choix de l'agent
 - **Décision** :

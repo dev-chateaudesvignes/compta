@@ -1,6 +1,7 @@
 import { Moulin } from "@/components/Moulin";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
+import { ChoixCompte } from "@/components/ChoixCompte";
 import { lireParIds } from "@/lib/airtable/acces";
 import { synthese as defSynthese } from "@/lib/airtable/schemas/synthese";
 import { exigerSession } from "@/lib/auth/session";
@@ -29,6 +30,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/">["searchP
     <div className="page">
       <BarreHaut active="synthese" campagnes={liste} courante={courante?.nom ? slugCampagne(courante.nom) : undefined} choisie={choisie} />
       <main className="contenu">
+        <div className="entete-ligne">
         <div className="entete">
           <h1>Compte d&apos;exploitation {courante?.nom ?? ""}</h1>
           {courante?.dateDeDebut && courante.dateDeFin && (
@@ -36,6 +38,8 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/">["searchP
               Exercice du {dateLongue(courante.dateDeDebut)} au {dateLongue(courante.dateDeFin)} · montants en euros
             </p>
           )}
+        </div>
+        <ChoixCompte actif="reel" campagne={courante?.nom && choisie ? slugCampagne(courante.nom) : undefined} />
         </div>
         <TableauSynthese compte={compte} />
       </main>
