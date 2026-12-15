@@ -47,6 +47,6 @@ export default defineConfig({
         url: baseURL,
         reuseExistingServer: true,
         timeout: 120_000,
-        env: { NEXT_DIST_DIR: ".next-test", AIRTABLE_BASE_ID: baseTest },
+        env: { NEXT_DIST_DIR: ".next-test", AIRTABLE_MODE: "test" },
       },
 });

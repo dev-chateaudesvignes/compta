@@ -9,6 +9,44 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 15/12/2026 — Mode test / mode normal de l'app
+- **Décision** : la variable `AIRTABLE_MODE` choisit la base de l'app, en lecture **et** en écriture : `normal` (ou absente) = base de travail (`AIRTABLE_BASE_ID`) ; `test` = « Farm TEST » (`AIRTABLE_BASE_ID_TEST`). En mode test, un bandeau orange « MODE TEST » est affiché en haut de toutes les pages. Mode inconnu, base de test absente ou égale à la base de travail : erreur, jamais de repli sur la base de travail. Le mode se change dans `.env.local` (relancer l'app) ou dans Vercel (redéployer). Les scripts d'import et `gen:fields` ne suivent pas ce mode : ils utilisent toujours `AIRTABLE_BASE_ID`.
+- **Par** : Nardis (deux modes, passage en test maintenant) ; agent (à valider) pour la variable, le bandeau et l'arrêt en cas de doute
+- **Pourquoi** : faire tester le client sans toucher à la base de travail, et voir d'un coup d'œil où l'on écrit.
+- **Impact** : `src/lib/airtable/base.ts` (+ 3 tests), `client.ts`, `src/app/layout.tsx`, `globals.css`, `playwright.config.ts` (serveur de test en mode test), `.env.example` ; `.env.local` du poste passé en `test`. Variables `AIRTABLE_MODE` et `AIRTABLE_BASE_ID_TEST` à ajouter dans Vercel.
+- **Écarté** : un bouton dans l'app pour changer de mode (le client pourrait passer en normal sans s'en rendre compte).
+
+### 15/12/2026 — Import partiel 26/27 dans la base de test, avant les tests du client
+- **Décision** : le lot partiel `lot_2627.json` (Factures 26-27 du 14/12/2026) est importé **dans « Farm TEST » seulement**, tel que livré. Les incohérences du fichier ne sont pas corrigées à l'import : le client les corrigera lui-même dans l'app pendant ses tests. Appliqué le 15/12/2026 : 173 créations, 16 mises à jour, 11 contrôles sur 11 OK. Rapport : `docs/import/2026-2027.md`.
+- **Par** : Nardis
+- **Pourquoi** : le client doit pouvoir tester sur l'année courante, sans risque pour la base de travail ; le stock du lot est provisoire (31/12/2026).
+- **Impact** : campagne 2026 / 2027 de « Farm TEST » (Produits, Synthèse, Assolement, Stock produit, Achats, Usages) ; `scripts/import/config_2627.py` (chemins relatifs à `IMPORT_DIR`), `prep_commun.py` (option `BL_CSV = None`). Base de travail non modifiée.
+
+### 15/12/2026 — Sauvegarde de « Farm TEST » avant les tests du client
+- **Décision** : copie complète (schéma et 9 866 enregistrements) dans `logs/sauvegardes/farm_test_20261215-094303.json` (non versionnée), prise juste après l'import 26/27. Elle sert de point de comparaison : les corrections faites par le client pendant ses tests sont repérées par différence, et seules celles que Nardis valide sont reportées dans la base de travail.
+- **Par** : Nardis (copie demandée) ; agent (à valider) pour le format et l'emplacement
+- **Pourquoi** : séparer les saisies de test des vraies corrections.
+- **Impact** : « Farm TEST », `logs/sauvegardes/`. Ne pas lancer les tests Playwright pendant les tests du client (même base).
+
+### 15/12/2026 — Livraisons reconstituées : aussi dans la base de test
+- **Décision** : les 4 livraisons reconstituées du 14/12 (lot `reconst_1412`) sont ajoutées à « Farm TEST ». Appliqué le 15/12/2026 : 4 créations, 6 contrôles sur 6 OK (24/25 : CA 102 587,70 et résultat 6 758,48 inchangés).
+- **Par** : Nardis
+- **Pourquoi** : base de test identique à la base de travail avant les tests du client.
+- **Impact** : Livraisons et tonnages (Synthèse, Campagnes) de « Farm TEST ». Complète « Livraisons reconstituées pour les cultures vendues sans bon » (14/12), qui laissait la base de test non modifiée.
+
+### 14/12/2026 — Livraisons reconstituées pour les cultures vendues sans bon
+- **Décision** : une culture vendue sans aucun bon de livraison reçoit **une livraison reconstituée** égale à la **quantité vendue**, pour avoir un tonnage et un rendement. Cas : maïs 2025 (45,763 t), orge d'hiver 2022 (112,88 t), soja 2026 (11,023 t), maïs 2026 (35,68 t, ajouté à l'application : même règle). Forme : N° BL `RECONST-<Année>-<Culture>`, date = 30/06 de l'année de récolte, poids net = quantité vendue, aucun champ rattaché, Observations « [ECARTS] livraison reconstituée : aucun bon, quantité = ventes ». Saisie par un petit lot correctif préparé comme les autres (pas de correction à la main dans le repo), puis `ecarts.md` mis à jour. **Appliqué le 14/12/2026** dans la base de travail (lot `reconst_1412`, 4 livraisons ; contrôles OK, 24/25 inchangé en CA et résultat).
+- **Par** : Nardis (principe et forme, « vas-y » du 14/12) ; agent (à valider) pour l'ajout du maïs 2026
+- **Pourquoi** : historique de rendements sans trous (souhait du client, question n° 16).
+- **Impact** : Livraisons ; Synthèse (tonnage, rendement, prix unitaire) des campagnes 21/22, 24/25, 25/26. Base de test non modifiée (copie d'avant). **Attention 24/25** : le tonnage livré et le rendement du maïs changent ; le CA et le résultat (non-régression FARM) ne bougent pas.
+- **Écarté** : volume du FARM à la place des ventes (les ventes sont dans la base et contrôlées) ; maïs 2019 : aucune quantité connue (seulement 479,94 €), **pas de livraison** tant qu'on n'a pas de volume.
+
+### 14/12/2026 — Lieu-dit et Commune restent des listes (v1)
+- **Décision** : `Parcellaire.Lieu-dit` et `Parcellaire.Commune` restent des listes Airtable (sélection unique). Le formulaire Parcelle ne propose que les options existantes ; un nouveau lieu-dit ou une nouvelle commune s'ajoute comme option directement dans Airtable. Pas de « + Nouveau lieu-dit » dans l'app pour la v1.
+- **Par** : Nardis
+- **Pourquoi** : finir une v1 ; cas rare.
+- **Impact** : formulaire Parcelle ; remplace le « nouveau lieu-dit » de l'entrée du 27/11 « Nouvelle campagne, formulaires Admin » et clôt la proposition de l'entrée « Formulaires Admin » du 14/12.
+
 ### 14/12/2026 — Formulaires Admin (Parcelle, Champ, Assolement, Cultures)
 - **Décision** :
   - **Parcelle** (`/admin/parcelles/nouvelle`, `/admin/parcelles/<id>/modifier`) : Lieu-dit et Commune choisis parmi les **options existantes** de ces deux listes Airtable (pas de « + Nouveau lieu-dit » : l'app ne crée jamais d'option). Surface cadastre, propriétaire, fin de bail facultatifs. Section unique (accents et espaces ignorés). Modifier n'écrit que les champs changés. Supprimer : seulement une parcelle rattachée à aucun champ (« Oui, supprimer / Non, garder »).
@@ -16,6 +54,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
   - **Assolement** : tableau modifiable sur place (champ, culture, surface, « Retirer » avec confirmation, « + Ajouter une ligne »), enregistré d'un coup par « Enregistrer l'assolement » (« Annuler les modifications » remet la base). Refusé : ligne sans champ de la campagne, sans culture, surface vide ou à 0, champ ayant deux fois la même culture, **retrait d'une ligne qui a des livraisons**. Un écart de total (assolement ≠ champs) **n'empêche pas** d'enregistrer : le bouton du contrôle reste rouge. Chaque ligne écrite reçoit Clé, Campagne, Champ, Culture, Surface et le lien **Synthèse** ; si la culture n'a pas encore de ligne Synthèse sur la campagne, elle est créée (Clé `<Culture>-<Année>`, Campagne, Culture). Rejouable après une coupure : une ligne ajoutée reprend la ligne déjà créée de même champ et culture (pas de doublon) ; seules les lignes qui changent sont écrites.
   - **Cultures** : « Affichée / Masquée » enregistré au clic ; « Modifier » ouvre les cases des champs de la livraison (Enregistrer / Annuler), absent pour une culture qui ne se livre pas (Jachère) ; « Ajouter la culture » : nom obligatoire et nouveau (accents ignorés), couleur de la palette, mesures cochées ; créée Affichée, Se livre, `Ordre` = après la dernière. Une ligne d'assolement garde sa culture même masquée.
   - **À proposer à Nardis (changement de structure, non fait)** : passer `Parcellaire.Lieu-dit` et `Parcellaire.Commune` en **texte** pour pouvoir saisir un nouveau lieu-dit ou une nouvelle commune depuis l'app. En attendant, un nouveau lieu-dit s'ajoute comme option dans Airtable.
+  → proposition refusée le 14/12/2026 (voir « Lieu-dit et Commune restent des listes (v1) »)
 - **Par** : agent (à valider)
 - **Pourquoi** : maquettes Admin ; décision de Nardis du jour (campagne affichée seule, champs facultatifs, campagnes terminées modifiables) ; pas de `typecast` (l'app ne change pas la structure de la base, CLAUDE.md §0.3).
 - **Impact** : `src/lib/formulaires/admin.ts`, `src/lib/donnees/formulaire-admin.ts`, `src/app/admin/actions.ts`, `src/app/admin/_formulaires/`, `src/app/admin/parcelles/`, `src/app/admin/champs/`, `EcranAdminClient.tsx` ; tables Parcellaire, Champs, Assolement, Synthèse, Cultures ; tests `admin-ecriture.spec.ts`.
@@ -702,6 +741,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
   Puis « Créer la campagne » → récapitulatif → « Faire l'assolement ».
 - **Nouvelle parcelle** : lieu-dit (liste + « nouveau lieu-dit »), section, commune, surface PAC, surface cadastre, propriétaire, fin de bail (facultatif). Erreurs en rouge si vide / 0.
 - **Nouveau champ** : nom, parcelles (liste avec recherche, mention « déjà dans : … » si la parcelle est sur un autre champ), surface PAC proposée en gris = somme des surfaces de parcelles (divisée si partagée), modifiable. Créé pour la campagne affichée.
+→ « nouveau lieu-dit » remplacé le 14/12/2026 (voir « Lieu-dit et Commune restent des listes (v1) »)
 
 ### 27/11/2026 — Corrections ergonomie (relecture)
 - **Campagne affichée** sous le titre de chaque formulaire de saisie (livraison, vente, achat, usage).

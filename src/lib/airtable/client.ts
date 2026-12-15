@@ -6,6 +6,7 @@ import "server-only";
  * Aucune règle métier ici.
  */
 import { logError } from "@/lib/logger";
+import { baseAirtable } from "./base";
 import { TABLES, type TableKey } from "./fields";
 import type { EnregistrementBrut } from "./lecture";
 
@@ -24,9 +25,8 @@ export class AirtableError extends Error {
 
 function config(): { token: string; base: string } {
   const token = process.env.AIRTABLE_TOKEN;
-  const base = process.env.AIRTABLE_BASE_ID;
-  if (!token || !base) throw new AirtableError("AIRTABLE_TOKEN ou AIRTABLE_BASE_ID manquant");
-  return { token, base };
+  if (!token) throw new AirtableError("AIRTABLE_TOKEN manquant");
+  return { token, base: baseAirtable() };
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));

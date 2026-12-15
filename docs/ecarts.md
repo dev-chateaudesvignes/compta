@@ -195,10 +195,10 @@ Résultat par culture 18/19 (base) : blé 8 129,59 ; orge H 1 962,25 ; colza 5 8
 
 | Campagne | Anomalie | Traitement |
 |---|---|---|
-| 25/26 | Maïs et soja : aucun bon de livraison | tonnage vide ; maïs vendu d'après le FARM (35,68 t), soja d'après les contrats (11,023 t). Questions n° 16 et 25. |
+| 25/26 | Maïs et soja : aucun bon de livraison | livraisons reconstituées le 14/12/2026 (`RECONST-2026-Maïs` 35,68 t, `RECONST-2026-Soja` 11,023 t = quantités vendues). Questions n° 16 et 25. |
 | 25/26 | 2 bons de colza « Quatre Vingt + Puisot » | non rattachés à un champ (deux champs). |
 | 25/26 | Soja : aucune part d'aide PAC (DPB) dans le FARM 25-26 | importé ainsi ; à confirmer. |
-| 24/25 | Maïs : 45,763 t vendues, aucun bon dans « BL 2025 » | rendement vide ; prix unitaire sur la quantité vendue (143,12 €/t comme le FARM). |
+| 24/25 | Maïs : 45,763 t vendues, aucun bon dans « BL 2025 » | livraison reconstituée le 14/12/2026 (`RECONST-2025-Maïs`, 45,763 t = quantité vendue) ; prix unitaire inchangé (143,12 €/t comme le FARM). |
 | 24/25 | Lambdastar : 2 l de stock 23/24 fusionnés dans l'achat « 2 + 2 = 4 l » | séparé en report 2425-R31 + achat 2425-042. |
 | 24/25 | Packs (Kardix + Quibilium…) : stock valorisé ligne par ligne dans le fichier ≠ prix moyen du pack | accepté (petits écarts de stock sur les anciennes années, décision 04/12). |
 | 23/24 | C3 Sun : quantité absente du libellé, 7 l déduits du stock | note sur la ligne. |
@@ -226,3 +226,10 @@ Résultat par culture 18/19 (base) : blé 8 129,59 ; orge H 1 962,25 ; colza 5 8
 | 21/22 | « TSA mise en sac engrais » (45 €) en stock sans produit | reporté en 22/23 (sans produit, hors contrôle de stock). |
 | Toutes | Paille, aides PAC, grêle sans date dans le FARM | date = clôture de la campagne (30/06), décision 04/12. |
 | Toutes | Champs : surfaces PAC qui varient d'une année à l'autre, Courrières en un seul champ en 22/23 | modifiables dans l'app ; pas de question client. |
+
+
+### 15/12/2026 — 26/27, import partiel (« Farm TEST » seulement)
+Ouverture 26/27 8 162,79 € contre stock au 30/06/26 8 072,79 € (+90,00) : urée +34,80 (et −70 kg), sulfonitrate +35,20, ammonitrate +20,00 ; les 34 autres produits sont égaux. Autres incohérences du fichier : question client n° 29.
+
+### 14/12/2026 — Livraisons reconstituées (lot `reconst_1412`)
+Une livraison par culture vendue sans aucun bon, poids net = quantité vendue, Observations « [ECARTS] livraison reconstituée » : orge d'hiver 2022 (112,88 t), maïs 2025 (45,763 t), soja 2026 (11,023 t), maïs 2026 (35,68 t). Maïs 2019 : aucune quantité connue, pas de livraison. Contrôles relus : tonnages OK ; 24/25 CA 102 587,70 et résultat 6 758,48 inchangés.

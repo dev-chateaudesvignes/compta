@@ -20,6 +20,7 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
     Les bons existent-ils ailleurs (papier, extranet de la coopérative) ? Sinon : saisir une livraison globale par culture, marquée [ECARTS], égale à la quantité vendue (ou au volume du FARM), pour avoir un tonnage et un rendement ?
     _En attendant : pas de livraison importée ; noté dans les anomalies (`ecarts.md`)._
     **Réponse du client (14/12/2026)** : n'a pas compris la question (« on a les volumes mais pas les BL ? ») ; veut un historique de rendements sans trous. → À reformuler en asynchrone : proposer une livraison globale par culture (quantité vendue ou volume du FARM), notée comme reconstituée.
+    **Tranché par Nardis (14/12/2026)** : oui, une livraison reconstituée par culture, égale à la quantité vendue ; appliqué le 14/12/2026 (orge 2022, maïs 2025, soja 2026, maïs 2026). Voir `decisions.md` « Livraisons reconstituées pour les cultures vendues sans bon ». Reste ouvert : maïs 2019 (aucune quantité connue, seulement 479,94 €).
 
 18. **Petit matériel (colonne « Invests ») : charge de la campagne ou hors résultat ?** (04/12/2026, import 20/21)
     Les FARM ne le traitent pas pareil : en 20/21, 605,88 € (Trading EU, Amazon EU, bétonnière, Gosto) sont dans les charges fixes (« Petits investissements »), donc dans le résultat ; en 22/23, 520,03 € (motoculture, pulvérisateur dorsal) sont hors résultat. Pour l'app : un achat de petit matériel compte-t-il dans le compte d'exploitation (réparti en divers frais généraux) ou reste-t-il hors culture ? Y a-t-il un seuil (au-delà : investissement, compta officielle) ?
@@ -44,6 +45,14 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
 28. **Aide PAC 25/26 : le soja n'en a aucune part** (10/12/2026, écran Ventes)
     `PAC-2026-1` (14 611,26 €, montants du FARM 25-26) n'est pas répartie au prorata des surfaces : le soja (11,35 ha) n'a rien. Le soja 2026 est-il vraiment exclu des aides PAC, ou faut-il répartir sur toutes les cultures ?
     _En attendant : parts gardées telles que dans la base ; l'écran « Modifier l'aide PAC » les montre comme saisies à la main._
+
+29. **26/27 : incohérences dans Factures 26-27** (15/12/2026, import partiel dans la base de test)
+    - Engrais reportés, stock au 30/06/26 (25/26) ≠ ouverture 26/27 : urée 1 810 kg / 907,71 € contre 1 740 kg / 942,51 € ; sulfonitrate 776,16 € contre 811,36 € ; ammonitrate 441,30 € contre 461,30 €.
+    - Blé Karoque : 1 102,49 € achetés, 1 136,20 € portés sur le blé. Blé Conquistador : 297,30 € achetés, 296,40 € répartis.
+    - Zwinny : 20 l achetés, 25 l en stock au 31/12.
+    - Sacs EVPP : 3 sacs à 15 € en report, mais achat 25/26 passé à 5 € (« 5-2-2 = 1 U ») dans Factures 25-26 du 14/12.
+    - Dates avant le 01/07/2026 : Groupama (30/01), fientes (30/05), reliquats (30/06) ; compost sans date lisible.
+    _En attendant : importé tel quel dans « Farm TEST » ; le client peut corriger dans l'app pendant ses tests._
 
 ## Tranchées
 

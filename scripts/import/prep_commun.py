@@ -133,7 +133,7 @@ def build(cfg):
         try: return float(s) if s else None
         except ValueError: return None
     livs = []; cur = None
-    for r in csv.reader(open(chemin(cfg.BL_CSV))):
+    for r in (csv.reader(open(chemin(cfg.BL_CSV))) if cfg.BL_CSV else []):   # BL_CSV = None : pas encore de BL (campagne en cours)
         r = (r + [''] * 16)[:16]
         if r[0].strip() in cfg.BL_CULT: cur = cfg.BL_CULT[r[0].strip()]; continue
         if cur is None or cur in cfg.BL_SKIP or r[0].count('/') != 2 or not r[1].strip(): continue
