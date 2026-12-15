@@ -4,10 +4,12 @@
  * `supprimer` appelle la server action ; son message d'échec s'affiche dans la fenêtre.
  */
 import { useEffect, useRef, useState, useTransition } from "react";
+import { appeler } from "./envoi";
 
+type Resultat = { ok: true } | { ok: false; message: string };
 type Props = {
   question: string;
-  supprimer: () => Promise<{ ok: true } | { ok: false; message: string }>;
+  supprimer: () => Promise<Resultat>;
   fermer: () => void;
   /** Après la suppression (ex. router.refresh()). */
   apres: () => void;
@@ -27,7 +29,7 @@ export function ConfirmerSuppression({ question, supprimer, fermer, apres }: Pro
 
   const oui = () =>
     demarrer(async () => {
-      const r = await supprimer();
+      const r = await appeler<Resultat>(supprimer, (m) => ({ ok: false, message: m }));
       if (r.ok) apres();
       else setMessage(r.message);
     });

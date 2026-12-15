@@ -452,13 +452,32 @@ export function preremplir(s: SaisieLivraison): { proposees: Calcules; retenues:
   };
 }
 
-/** Nombre tapé à la française (« 12,5 », « 24 840 ») ; vide ou illisible = null. */
+/** Texte d'une case de nombre, sans espaces ni « € » final, signe moins ordinaire. */
+const nettoyerNombre = (t: string | null | undefined) =>
+  String(t ?? "")
+    .replace(/\s/g, "")
+    .replace(/€$/, "")
+    .replace(/^\u2212/, "-");
+
+/**
+ * Nombre tapé à la française (« 12,5 », « 24 840 », « 12 500 € », « −5 ») ; vide ou illisible = null. La virgule est le
+ * seul séparateur décimal : tout point est refusé (« 1.234 » serait ambigu ; décision du 15/12/2026).
+ */
 export function lireNombreFr(t: string | null | undefined): number | null {
-  const s = String(t ?? "")
-    .replace(/[\s  ]/g, "")
-    .replace(",", ".");
-  if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(s)) return null;
-  return Number(s);
+  const s = nettoyerNombre(t);
+  if (!/^-?\d+(,\d+)?$|^-?,\d+$/.test(s)) return null;
+  return Number(s.replace(",", "."));
+}
+
+/** Nombre refusé à cause d'un point : message qui montre la bonne écriture ; null si le point n'est pas en cause. */
+export function messagePoint(t: string | null | undefined): string | null {
+  const s = nettoyerNombre(t);
+  if (!s.includes(".")) return null;
+  const sans = s.replace(/\./g, "");
+  const virgule = s.replace(".", ",");
+  const choix = /^-?\d+\.\d{3}$/.test(s) ? [sans, virgule] : /^-?\d*\.\d+$/.test(s) ? [virgule] : [sans];
+  if (choix.some((x) => lireNombreFr(x) === null)) return null;
+  return `Pas de point : écrivez ${choix.join(" ou ")}.`;
 }
 
 // ---------- Affichage ----------

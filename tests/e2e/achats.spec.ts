@@ -454,30 +454,8 @@ test.describe("Achats 2025 / 2026", () => {
   });
 });
 
-// ---------- 2026 / 2027 : campagne « En cours », vide ----------
-
-test.describe("campagne sans achat (2026 / 2027, « En cours », vide)", () => {
-  test("l'écran s'affiche sans planter : aucune facture, stock « Disponible » vide", async ({ page }) => {
-    const erreurs = surveillerErreurs(page);
-    const reponse = await page.goto("/achats?campagne=2026-2027");
-    expect(reponse?.status(), "statut HTTP").toBeLessThan(400);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(/Achats/);
-    await expect(page.getByRole("button", { name: "Campagne" })).toHaveText(/2026 \/ 2027/);
-    await expect(filtre(page, "Engrais")).toHaveAttribute("aria-pressed", "true");
-    await expect(filtre(page, "Hors culture")).toHaveCount(0);
-    await expect(tableauFactures(page)).toHaveCount(0);
-    await expect(compteurFactures(page)).toHaveText(nombreFactures(0));
-    await expect(page.getByText("Aucun achat pour cette famille sur la campagne.")).toBeVisible();
-    // Campagne en cours : la dernière colonne du stock est le disponible, pas le 30 juin.
-    await voirStock(page);
-    await expect(tableauStock(page).getByRole("columnheader").last()).toHaveText("Disponible");
-    await expect(lignes(tableauStock(page)).getByRole("cell").first()).toHaveText(/Rien en stock/);
-
-    await choisirFiltre(page, "Tous les achats");
-    await expect(page.getByText("Aucun achat sur la campagne.")).toBeVisible();
-    await pasDePlantage(page, erreurs);
-  });
-});
+// Campagne sans achat : 2026 / 2027 est remplie depuis le 15/12/2026 et une campagne vide n'est pas proposée au menu ;
+// testé sur le faux Airtable (tests/recette/corrections.spec.ts).
 
 // ---------- Navigation ----------
 

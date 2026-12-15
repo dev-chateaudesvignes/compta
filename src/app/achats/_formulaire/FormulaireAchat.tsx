@@ -6,6 +6,10 @@
  */
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { memeCulture, reprendreParts, useChangementDeCampagne } from "@/components/changement-campagne";
+import { appeler, useEssais } from "@/components/envoi";
+import { Neuf } from "@/components/Neuf";
+import { QuestionCampagne, useQuestionCampagne } from "@/components/QuestionCampagne";
 import {
   aUnCatalogue,
   culturesCocheesParDefaut,
@@ -32,7 +36,9 @@ import {
   type SaisieAchatBrute,
   type SaisieLigneBrute,
 } from "@/lib/formulaires/achat";
-import { enregistrerAchatAction } from "../actions";
+import type { EmpreinteFacture } from "@/lib/formulaires/empreinte-achat";
+import type { CampagneDuFormulaire } from "@/lib/donnees/campagnes";
+import { enregistrerAchatAction, type ResultatAchat } from "../actions";
 import { ligneVide } from "./lignes";
 
 export type LigneInitiale = SaisieLigneBrute & { type: TypeFormulaire | ""; famille: string };
@@ -42,6 +48,9 @@ type Props = {
   /** Clé de la facture (Modifier). */
   cle?: string;
   campagne: { slug: string; nom: string };
+  campagnes: CampagneDuFormulaire[];
+  /** Modifier : la facture en base à l'ouverture. */
+  depart?: EmpreinteFacture;
   cultures: CultureAchat[];
   produits: ProduitCatalogue[];
   entete: EnteteInitiale;
@@ -56,7 +65,14 @@ const eur = (x: number) => `${nombreFr(x, 2)} €`;
 const COCHE = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>;
 const FLECHE = <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
 
-export function FormulaireAchat({ cle, campagne, cultures, produits, entete: enteteInitiale, lignes: lignesInitiales, retour }: Props) {
+export function FormulaireAchat(props: Props) {
+  const signature = JSON.stringify([props.entete, props.lignes, props.depart]);
+  return <Neuf signature={signature} formulaire={Formulaire} props={props} />;
+}
+
+function Formulaire({
+  cle, campagne, campagnes, depart: empreinte, cultures, produits, entete: enteteInitiale, lignes: lignesInitiales, retour, enregistre,
+}: Props & { enregistre: () => void }) {
   const modifier = cle !== undefined;
   const nouvelleLigne = (n: number): Ligne => ({ ...ligneVide(cultures), n });
   const depart = () => lignesInitiales.map((l, i) => ({ ...l, n: i + 1 }));
@@ -65,11 +81,28 @@ export function FormulaireAchat({ cle, campagne, cultures, produits, entete: ent
   const [lignes, setLignes] = useState<Ligne[]>(depart);
   const [active, setActive] = useState(1);
   const [prochain, setProchain] = useState(lignesInitiales.length + 1);
-  const [cleEnCours, setCleEnCours] = useState<string | undefined>(cle);
+  // Gardée telle qu'à l'ouverture : la page peut se rafraîchir sous la saisie.
+  const [empreinteOuverte] = useState(empreinte);
   const [erreurs, setErreurs] = useState<ErreursAchat>({});
   const [bandeau, setBandeau] = useState<string | null>(null);
   const [recap, setRecap] = useState<{ k: string; v: string }[] | null>(null);
   const [enCours, demarrer] = useTransition();
+  const essais = useEssais<SaisieAchatBrute>();
+  const qc = useQuestionCampagne({ campagne, campagnes, dateEnregistree: modifier ? enteteInitiale.date : undefined });
+  useChangementDeCampagne(campagne.slug, cultures, (avant) => {
+    const trouver = memeCulture(avant, cultures);
+    setLignes((ls) =>
+      ls.map((l) => {
+        const type = l.type || "Intrants";
+        const defaut = culturesCocheesParDefaut(type, avant);
+        const parDefaut = defaut.length === (l.cochees?.length ?? 0) && defaut.every((c) => l.cochees?.includes(c));
+        const cochees = parDefaut ? culturesCocheesParDefaut(type, cultures) : (l.cochees ?? []).flatMap((c) => trouver(c) ?? []);
+        return { ...l, cochees, saisies: reprendreParts(l.saisies ?? {}, trouver) };
+      }),
+    );
+    setErreurs({});
+    setBandeau(null);
+  });
   // Menu « Produit » ouvert, recherche, « + Nouveau produit », confirmation de suppression d'une ligne.
   const [choix, setChoix] = useState<{ n: number; recherche: string; nouveau: string | null } | null>(null);
   const [aSupprimer, setASupprimer] = useState<number | null>(null);
@@ -136,24 +169,35 @@ export function FormulaireAchat({ cle, campagne, cultures, produits, entete: ent
     };
   }
 
-  function enregistrer() {
+  function enregistrer(confirme = false) {
     if (enCours) return;
+    const controler = !confirme && qc.aPoser(entete.date);
     demarrer(async () => {
-      const r = await enregistrerAchatAction({
-        cle: cleEnCours,
-        nouvel: !modifier,
-        campagne: campagne.slug,
-        fournisseurInitial: modifier ? enteteInitiale.fournisseur : undefined,
-        saisie: saisie(),
-      });
+      const debut = Date.now();
+      const envoyee = saisie();
+      const r = await appeler<ResultatAchat>(
+        () =>
+          enregistrerAchatAction({
+            cle,
+            campagne: campagne.slug,
+            controler,
+            fournisseurInitial: modifier ? enteteInitiale.fournisseur : undefined,
+            saisie: envoyee,
+            depart: empreinteOuverte,
+            essais: essais.joindre(),
+          }),
+        (message) => ({ ok: false, erreurs: {}, bandeau: message, incertain: true }),
+      );
+      essais.noter(envoyee, debut, r);
       if (r.ok) {
+        enregistre();
         setRecap(r.recap);
         setErreurs({});
         setBandeau(null);
       } else {
-        if (r.cle) setCleEnCours(r.cle);
         setErreurs(r.erreurs);
         setBandeau(r.bandeau);
+        if (r.aConfirmer) return qc.demander(entete.date);
         // Ouvre la première ligne en erreur si la ligne affichée n'en a pas.
         const enErreur = (r.erreurs.lignes ?? []).findIndex((e) => Object.keys(e).length > 0);
         if (enErreur >= 0 && !Object.keys(r.erreurs.lignes?.[index] ?? {}).length) setActive(lignes[enErreur].n);
@@ -168,7 +212,6 @@ export function FormulaireAchat({ cle, campagne, cultures, produits, entete: ent
     setLignes([nouvelleLigne(prochain)]);
     setActive(prochain);
     setProchain((p) => p + 1);
-    setCleEnCours(undefined);
   }
 
   const champEntete = (k: keyof EnteteInitiale, libelle: string, o: { type?: string; facultatif?: boolean; unite?: string; nombre?: boolean } = {}) => (
@@ -233,6 +276,7 @@ export function FormulaireAchat({ cle, campagne, cultures, produits, entete: ent
       famille: FAMILLES_FORMULAIRE[t][0],
       produitId: undefined,
       nouveauProduit: undefined,
+      libelle: catalogue ? undefined : l.libelle,
       cochees: culturesCocheesParDefaut(t, cultures),
       saisies: {},
     });
@@ -248,6 +292,17 @@ export function FormulaireAchat({ cle, campagne, cultures, produits, entete: ent
 
   return (
     <main className="contenu formulaire formulaire-achat">
+      {qc.question && (
+        <QuestionCampagne
+          question={qc.question}
+          chemin={modifier ? undefined : "/achats/nouvel"}
+          fermer={qc.fermer}
+          garder={() => {
+            qc.confirmer();
+            enregistrer(true);
+          }}
+        />
+      )}
       {choix && <button type="button" tabIndex={-1} aria-label="Fermer le menu" className="voile-menu" onClick={() => setChoix(null)} />}
       <div className="entete-formulaire">
         <div>
@@ -361,7 +416,8 @@ export function FormulaireAchat({ cle, campagne, cultures, produits, entete: ent
                       className={`saisie${el.famille ? " en-erreur" : ""}`}
                       value={l.famille}
                       onChange={(e) => {
-                        maj(l.n, { famille: e.target.value, produitId: undefined, nouveauProduit: undefined });
+                        // Le produit appartient à une famille : il est redemandé (S-23).
+                        maj(l.n, { famille: e.target.value, produitId: undefined, nouveauProduit: undefined, libelle: catalogue ? undefined : l.libelle });
                         setChoix(null);
                       }}
                       aria-invalid={!!el.famille}
@@ -578,7 +634,7 @@ export function FormulaireAchat({ cle, campagne, cultures, produits, entete: ent
 
           <div className="pied-formulaire">
             <Link href={retour} className="annuler">Annuler</Link>
-            <button type="button" className="enregistrer" onClick={enregistrer} disabled={enCours} aria-busy={enCours}>
+            <button type="button" className="enregistrer" onClick={() => enregistrer()} disabled={enCours} aria-busy={enCours}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>
               {enCours ? "Enregistrement…" : modifier ? "Enregistrer les modifications" : "Enregistrer l'achat"}
             </button>

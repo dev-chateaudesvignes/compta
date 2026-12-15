@@ -36,6 +36,7 @@
  * Données imparfaites (convention de livraisons.ts) : une valeur « à vérifier » donne `{ valeur: null, aVerifier:
  * true }` et rend « à vérifier » les totaux qui en dépendent. Un lien vide n'est jamais supposé rempli. Rien ne plante.
  */
+import { auPlusFortReste } from "./prorata";
 import { proposerTextes } from "./recherche";
 import {
   A_VERIFIER,
@@ -834,8 +835,8 @@ export type RepartitionSortie = {
 
 /**
  * Usage par culture d'une sortie de stock (maquette NouvelUsage, decisions.md 27/11 « Nouvel usage »).
- * - Sans saisie : % ENTIERS au prorata des surfaces des cultures cochées, la dernière (ordre des cultures) prenant
- *   100 − Σ des autres (maquette) ; en mode « qte », quantité proposée = quantité × % ÷ 100, au millième, la
+ * - Sans saisie : % ENTIERS au prorata des surfaces des cultures cochées, au plus fort reste (décision du 15/12/2026,
+ *   remplace « le reste sur la dernière culture ») ; en mode « qte », quantité proposée = quantité × % ÷ 100, au millième, la
  *   dernière prenant le reste. Surfaces toutes vides : tout sur la dernière culture cochée.
  * - DÈS QU'UNE culture est saisie, les autres cultures cochées passent à 0 (même règle que l'achat, confirmée par
  *   Nardis le 10/12 ; la maquette de l'usage gardait les valeurs proposées : choix de l'agent, à valider).
@@ -864,20 +865,9 @@ export function repartirSortie(entree: {
   };
   const avecSaisie = actives.some((c) => saisie(c.syntheseId) !== null);
 
-  // % proposés (entiers, reste sur la dernière).
-  const ha = actives.reduce((a, c) => a + (c.surfaceHa ?? 0), 0);
-  const pctProposes = new Map<string, number>();
-  let acc = 0;
-  actives.forEach((c, i) => {
-    const p =
-      i === actives.length - 1
-        ? 100 - acc
-        : ha > 0
-          ? Math.round((100 * (c.surfaceHa ?? 0)) / ha)
-          : 0;
-    pctProposes.set(c.syntheseId, p);
-    acc += p;
-  });
+  // % proposés : entiers, au plus fort reste (décision du 15/12/2026) : total 100, jamais négatif.
+  const pcts = auPlusFortReste(100, actives.map((c) => c.surfaceHa ?? 0));
+  const pctProposes = new Map(actives.map((c, i) => [c.syntheseId, pcts[i]]));
   // Quantités proposées (millièmes, reste sur la dernière).
   const qMil = q === null ? null : mil(q);
   const qteProposees = new Map<string, number>();
@@ -891,6 +881,8 @@ export function repartirSortie(entree: {
       qteProposees.set(c.syntheseId, x);
       a += x;
     });
+    if ([...qteProposees.values()].some((x) => x < 0))
+      auPlusFortReste(qMil, pcts).forEach((x, i) => qteProposees.set(actives[i].syntheseId, x));
   }
 
   // Quantités retenues (millièmes).
@@ -930,6 +922,9 @@ export function repartirSortie(entree: {
       .at(-1)!.syntheseId;
     const s = [...qtes.values()].reduce((a, x) => a + x, 0);
     qtes.set(derniere, (qtes.get(derniere) ?? 0) + qMil - s);
+    const tapes = actives.map((c) => saisie(c.syntheseId) ?? 0);
+    if (tapes.every((x) => x >= 0) && [...qtes.values()].some((x) => x < 0))
+      auPlusFortReste(qMil, tapes).forEach((x, i) => qtes.set(actives[i].syntheseId, x));
   }
   const totalMil = [...qtes.values()].reduce((a, x) => a + x, 0);
 

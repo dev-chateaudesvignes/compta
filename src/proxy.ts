@@ -8,6 +8,9 @@ export async function proxy(request: NextRequest) {
   const surConnexion = request.nextUrl.pathname === "/connexion";
 
   if (!connecte && !surConnexion) {
+    // Enregistrement avec une session expirée : pas de redirection, qui ferait perdre la saisie ; le formulaire affiche
+    // « reconnectez-vous » (src/components/envoi.ts).
+    if (request.headers.has("next-action")) return new NextResponse("Session expirée", { status: 401, headers: { "content-type": "text/plain; charset=utf-8" } });
     return NextResponse.redirect(new URL("/connexion", request.url));
   }
   if (connecte && surConnexion) {

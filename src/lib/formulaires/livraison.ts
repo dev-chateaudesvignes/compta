@@ -9,9 +9,11 @@
  * - nombres à la française ; illisible, négatif, ou pourcentage > 100 : case en rouge.
  */
 import { z } from "zod";
+import { dateDansUneCampagne, dateValide, MESSAGE_DATE_HORS_CAMPAGNES, type CampagneDatee } from "@/lib/calculs/dates";
 import {
   champsDuFormulaire,
   lireNombreFr,
+  messagePoint,
   preremplir,
   type CleChampLivraison,
 } from "@/lib/calculs/livraisons";
@@ -44,6 +46,8 @@ export const MESSAGES = {
   illisible: "Tapez un nombre, par exemple 12,5.",
   negatif: "Ce nombre ne peut pas être négatif.",
   pctTropGrand: "Un pourcentage ne dépasse pas 100.",
+  netTropGrand: "Le poids net est plus grand que le poids brut.",
+  calibreTropGrand: "Le poids calibré est plus grand que le poids net.",
   culture: "Choisissez la culture.",
   champ: "Ce champ n'a pas cette culture : choisissez-en un autre.",
 } as const;
@@ -93,15 +97,21 @@ export type Resultat = { ok: true; valeurs: LivraisonEcrite } | { ok: false; err
 
 const texte = (s: string | undefined) => (s ?? "").trim();
 
-function dateValide(iso: string): boolean {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return false;
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
-}
+/** Données de la base utiles aux contrôles (absentes = contrôle non fait). */
+export type ContexteLivraison = {
+  /** Une date n'est acceptée que dans une campagne existante (décision du 15/12/2026)… */
+  campagnes?: readonly CampagneDatee[];
+  /** … sauf celle déjà enregistrée, si on ne la change pas. */
+  dateActuelle?: string;
+  /** N° de bon enregistré : gardé tel quel s'il n'est pas changé (les bons RECONST-… ont des minuscules). */
+  numeroActuel?: string;
+};
+
+/** Majuscules et minuscules = même bon (décision du 15/12/2026). */
+export const memeBon = (a: string | undefined, b: string | undefined) => texte(a).toUpperCase() === texte(b).toUpperCase();
 
 /** Lit et contrôle la saisie. `choix` = cultures proposées dans la campagne. */
-export function validerLivraison(saisie: SaisieBrute, choix: readonly ChoixCulture[]): Resultat {
+export function validerLivraison(saisie: SaisieBrute, choix: readonly ChoixCulture[], ctx: ContexteLivraison = {}): Resultat {
   const erreurs: Erreurs = {};
   const culture = choix.find((c) => c.cultureId === saisie.cultureId);
   if (!culture) return { ok: false, erreurs: { cultureId: MESSAGES.culture } };
@@ -117,7 +127,7 @@ export function validerLivraison(saisie: SaisieBrute, choix: readonly ChoixCultu
       continue;
     }
     const v = lireNombreFr(brut);
-    if (v === null) erreurs[k] = MESSAGES.illisible;
+    if (v === null) erreurs[k] = messagePoint(brut) ?? MESSAGES.illisible;
     else if (v < 0) erreurs[k] = MESSAGES.negatif;
     else if (NOMBRES[k] === "pct" && v > 100) erreurs[k] = MESSAGES.pctTropGrand;
     nombres[k] = v === null || v < 0 ? null : v;
@@ -140,11 +150,16 @@ export function validerLivraison(saisie: SaisieBrute, choix: readonly ChoixCultu
   const date = texte(saisie.date);
   if (!date) erreurs.date = MESSAGES.date;
   else if (!dateValide(date)) erreurs.date = MESSAGES.dateInvalide;
-  const numeroBl = texte(saisie.numeroBl);
+  else if (ctx.campagnes && date !== ctx.dateActuelle && !dateDansUneCampagne(ctx.campagnes, date)) erreurs.date = MESSAGE_DATE_HORS_CAMPAGNES;
+  const numeroBl = ctx.numeroActuel && memeBon(saisie.numeroBl, ctx.numeroActuel) ? ctx.numeroActuel : texte(saisie.numeroBl).toUpperCase();
   if (!numeroBl) erreurs.numeroBl = MESSAGES.numeroBl;
   for (const k of ["poidsBrutKg", "poidsNetKg"] as const) {
     if (!erreurs[k] && !nombres[k]) erreurs[k] = MESSAGES[k];
   }
+  const { poidsBrutKg: brut, poidsNetKg: net, poidsCalibreKg: calibre } = nombres;
+  if (!erreurs.poidsNetKg && brut && net && net > brut) erreurs.poidsNetKg = MESSAGES.netTropGrand;
+  if (!erreurs.poidsCalibreKg && net && calibre && calibre > net && affiches.includes("poidsCalibreKg"))
+    erreurs.poidsCalibreKg = MESSAGES.calibreTropGrand;
 
   const assolementId = texte(saisie.assolementId) || null;
   if (assolementId && !culture.assolementIds.includes(assolementId)) erreurs.assolementId = MESSAGES.champ;

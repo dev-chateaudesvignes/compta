@@ -6,11 +6,14 @@
  */
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { memeCulture, reprendreParts, useChangementDeCampagne } from "@/components/changement-campagne";
+import { appeler, useEssais } from "@/components/envoi";
+import { Neuf } from "@/components/Neuf";
 import { nombreFr } from "@/lib/calculs/format";
 import { lireNombreFr } from "@/lib/calculs/livraisons";
 import { repartirAidePac } from "@/lib/calculs/ventes";
 import type { ErreursAidePac } from "@/lib/formulaires/vente";
-import { enregistrerAidePacAction, supprimerAidePacAction } from "../actions";
+import { enregistrerAidePacAction, supprimerAidePacAction, type ResultatAidePac, type ResultatSuppression } from "../actions";
 
 export type CultureAideVue = { syntheseId: string; nom: string; couleur: string; surfaceHa: number | null };
 
@@ -23,9 +26,12 @@ type Props = {
   retour: string;
 };
 
-export function FormulaireAidePac({ numero: numeroInitial, campagne, cultures, initiale, retour }: Props) {
-  const modifier = numeroInitial !== undefined;
-  const [numero, setNumero] = useState(numeroInitial);
+export function FormulaireAidePac(props: Props) {
+  return <Neuf signature={JSON.stringify(props.initiale)} formulaire={Formulaire} props={props} />;
+}
+
+function Formulaire({ numero, campagne, cultures, initiale, retour, enregistre }: Props & { enregistre: () => void }) {
+  const modifier = numero !== undefined;
   const [date, setDate] = useState(initiale.date);
   const [montant, setMontant] = useState(initiale.montantEur);
   const [parts, setParts] = useState<Record<string, string>>(initiale.parts);
@@ -34,6 +40,12 @@ export function FormulaireAidePac({ numero: numeroInitial, campagne, cultures, i
   const [fait, setFait] = useState<{ titre: string; recap: { k: string; v: string }[] } | null>(null);
   const [demandeSuppression, setDemandeSuppression] = useState(false);
   const [enCours, demarrer] = useTransition();
+  const essais = useEssais<{ date: string; montantEur: string; parts: Record<string, string> }>();
+  useChangementDeCampagne(campagne.slug, cultures, (avant) => {
+    setParts((p) => reprendreParts(p, memeCulture(avant, cultures)));
+    setErreurs({});
+    setBandeau(null);
+  });
 
   const m = lireNombreFr(montant);
   const saisies = Object.fromEntries(cultures.map((c) => [c.syntheseId, lireNombreFr(parts[c.syntheseId])]));
@@ -44,13 +56,19 @@ export function FormulaireAidePac({ numero: numeroInitial, campagne, cultures, i
   function enregistrer() {
     if (enCours) return;
     demarrer(async () => {
-      const res = await enregistrerAidePacAction({ numero, campagne: campagne.slug, saisie: { date, montantEur: montant, parts } });
+      const debut = Date.now();
+      const saisie = { date, montantEur: montant, parts };
+      const res = await appeler<ResultatAidePac>(
+        () => enregistrerAidePacAction({ numero, campagne: campagne.slug, saisie, essais: essais.joindre() }),
+        (message) => ({ ok: false, erreurs: {}, bandeau: message, incertain: true }),
+      );
+      essais.noter(saisie, debut, res);
       if (res.ok) {
+        enregistre();
         setFait({ titre: modifier ? "Aide PAC modifiée" : "Aide PAC enregistrée", recap: res.recap });
         setErreurs({});
         setBandeau(null);
       } else {
-        if (res.numero) setNumero(res.numero); // écriture arrêtée en route : le prochain clic termine la même aide
         setErreurs(res.erreurs);
         setBandeau(res.bandeau);
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -61,9 +79,11 @@ export function FormulaireAidePac({ numero: numeroInitial, campagne, cultures, i
   function supprimer() {
     if (enCours || !numero) return;
     demarrer(async () => {
-      const res = await supprimerAidePacAction(numero);
-      if (res.ok) setFait({ titre: "Aide PAC supprimée", recap: [{ k: "Montant", v: m === null ? "—" : eur(m) }] });
-      else {
+      const res = await appeler<ResultatSuppression>(() => supprimerAidePacAction(numero), (message) => ({ ok: false, message }));
+      if (res.ok) {
+        enregistre();
+        setFait({ titre: "Aide PAC supprimée", recap: [{ k: "Montant", v: m === null ? "—" : eur(m) }] });
+      } else {
         setDemandeSuppression(false);
         setBandeau(res.message);
       }

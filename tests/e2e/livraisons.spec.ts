@@ -75,13 +75,15 @@ const CULTURES: {
   },
   {
     nom: "Maïs",
-    sousTitre: /aucune livraison/i,
-    bons: [],
+    // Bon reconstitué à l'import du 15/12/2026 (RECONST-2025-Maïs, 45 763 kg) : pas de poids brut, champ non rattaché.
+    sousTitre: /1\s*bon\s*·\s*45,8\s*t/,
+    bons: ["RECONST-2025-Maïs"],
     rendement: [
       ["Courrières 5,74", "5,74", "—", "—"],
       ["Charme St Foin", "0,94", "—", "—"],
     ],
-    totalCulture: ["6,68", "—", "—"],
+    sansChamp: "45,76",
+    totalCulture: ["6,68", "45,76", "6,85"],
   },
 ];
 
@@ -136,7 +138,8 @@ test.describe("Livraisons 2024 / 2025", () => {
       await expect(lignes(table)).toHaveCount(c.bons.length);
       // N° de bon dans l'ordre (2e colonne : Date, N° BL, Champ…).
       await expect(lignes(table).locator("td:nth-child(2)")).toHaveText(c.bons.map((b) => new RegExp(`^\\s*${b}\\s*$`)));
-      const [brut, net] = c.total!;
+      if (!c.total) return;
+      const [brut, net] = c.total;
       const s = "[\\s\\u00a0\\u202f]*";
       await expect(page.getByText(new RegExp(`Total${s}:${s}${nombreFr(brut).source}${s}kg brut${s}·${s}${nombreFr(net).source}${s}kg net`)))
         .toBeVisible();
@@ -179,7 +182,8 @@ test.describe("Livraisons 2024 / 2025", () => {
     });
   }
 
-  test("Maïs : onglet vide, message, pas de tableau de livraisons", async ({ page }) => {
+  test("Maïs 2026 / 2027 : onglet vide, message, pas de tableau de livraisons", async ({ page }) => {
+    await page.goto("/livraisons?campagne=2026-2027");
     await ouvrirOnglet(page, "Maïs");
     await expect(page.getByText("Aucune livraison enregistrée pour cette culture.")).toBeVisible();
     await expect(tableauLivraisons(page)).toHaveCount(0);

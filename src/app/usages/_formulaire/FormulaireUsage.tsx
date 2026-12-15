@@ -7,16 +7,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { memeCulture, reprendreParts, useChangementDeCampagne } from "@/components/changement-campagne";
+import { appeler, useEssais } from "@/components/envoi";
+import { Neuf } from "@/components/Neuf";
+import { QuestionCampagne, useQuestionCampagne } from "@/components/QuestionCampagne";
 import type { CultureAchat } from "@/lib/calculs/achats";
 import { nombreFr } from "@/lib/calculs/format";
 import { produitsEnStock } from "@/lib/calculs/usages";
 import { calculerUsage, type DonneesStock, type ErreursUsage, type SaisieUsageBrute } from "@/lib/formulaires/usage";
-import { enregistrerUsageAction } from "../actions";
+import type { CampagneDuFormulaire } from "@/lib/donnees/campagnes";
+import { enregistrerUsageAction, type ResultatUsage } from "../actions";
 
 type Props = {
   /** N° de la sortie (Modifier). */
   numero?: string;
   campagne: { slug: string; nom: string };
+  campagnes: CampagneDuFormulaire[];
   cultures: CultureAchat[];
   donnees: DonneesStock;
   initiale: SaisieUsageBrute;
@@ -28,16 +34,35 @@ const qte = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: 3 
 const COCHE = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>;
 const FLECHE = <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
 
-export function FormulaireUsage({ numero, campagne, cultures, donnees, initiale, retour }: Props) {
+export function FormulaireUsage(props: Props) {
+  return <Neuf signature={JSON.stringify(props.initiale)} formulaire={Formulaire} props={props} />;
+}
+
+function Formulaire({ numero, campagne, campagnes, cultures, donnees, initiale, retour, enregistre }: Props & { enregistre: () => void }) {
   const router = useRouter();
   const modifier = numero !== undefined;
   const [s, setS] = useState<SaisieUsageBrute>(initiale);
-  const [numeroEnCours, setNumeroEnCours] = useState<string | undefined>(numero);
   const [erreurs, setErreurs] = useState<ErreursUsage>({});
   const [bandeau, setBandeau] = useState<string | null>(null);
   const [recap, setRecap] = useState<{ k: string; v: string }[] | null>(null);
   const [recherche, setRecherche] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
+  const essais = useEssais<SaisieUsageBrute>();
+  const qc = useQuestionCampagne({ campagne, campagnes, dateEnregistree: modifier ? initiale.date : undefined });
+  useChangementDeCampagne(campagne.slug, { cultures, stocks: donnees.stocks }, (avant) => {
+    const trouver = memeCulture(avant.cultures, cultures);
+    setS((x) => {
+      const produit = avant.stocks.find((st) => st.id === x.stockProduitId)?.produit;
+      return {
+        ...x,
+        stockProduitId: (produit && donnees.stocks.find((st) => st.produit === produit)?.id) ?? null,
+        cochees: x.cochees.flatMap((c) => trouver(c) ?? []),
+        saisies: reprendreParts(x.saisies, trouver),
+      };
+    });
+    setErreurs({});
+    setBandeau(null);
+  });
 
   const maj = (o: Partial<SaisieUsageBrute>) => setS((x) => ({ ...x, ...o }));
   const remplace = modifier ? numero : null;
@@ -50,24 +75,27 @@ export function FormulaireUsage({ numero, campagne, cultures, donnees, initiale,
   const sim = c.simulation;
   const rep = c.repartition;
 
-  function enregistrer() {
+  function enregistrer(confirme = false) {
     if (enCours) return;
+    const controler = !confirme && qc.aPoser(s.date);
     demarrer(async () => {
-      const r = await enregistrerUsageAction({
-        numero: numeroEnCours,
-        nouvel: !modifier,
-        campagne: campagne.slug,
-        saisie: { ...s, saisies: Object.fromEntries(Object.entries(s.saisies).filter(([, v]) => v.trim() !== "")) },
-      });
+      const debut = Date.now();
+      const saisie = { ...s, saisies: Object.fromEntries(Object.entries(s.saisies).filter(([, v]) => v.trim() !== "")) };
+      const r = await appeler<ResultatUsage>(
+        () => enregistrerUsageAction({ numero, campagne: campagne.slug, controler, saisie, essais: essais.joindre() }),
+        (message) => ({ ok: false, erreurs: {}, bandeau: message, incertain: true }),
+      );
+      essais.noter(saisie, debut, r);
       if (r.ok) {
+        enregistre();
         setRecap(r.recap);
         setErreurs({});
         setBandeau(null);
         router.refresh(); // stock à jour pour « + Saisir un autre usage »
       } else {
-        if (r.numero) setNumeroEnCours(r.numero);
         setErreurs(r.erreurs);
         setBandeau(r.bandeau);
+        if (r.aConfirmer) return qc.demander(s.date);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     });
@@ -76,11 +104,21 @@ export function FormulaireUsage({ numero, campagne, cultures, donnees, initiale,
   function recommencer() {
     setRecap(null);
     setS({ ...initiale, stockProduitId: null, quantite: "", cochees: [], saisies: {} });
-    setNumeroEnCours(undefined);
   }
 
   return (
     <main className="contenu formulaire formulaire-achat formulaire-usage">
+      {qc.question && (
+        <QuestionCampagne
+          question={qc.question}
+          chemin={modifier ? undefined : "/usages/nouvel"}
+          fermer={qc.fermer}
+          garder={() => {
+            qc.confirmer();
+            enregistrer(true);
+          }}
+        />
+      )}
       {recherche !== null && <button type="button" tabIndex={-1} aria-label="Fermer le menu" className="voile-menu" onClick={() => setRecherche(null)} />}
       <div className="entete-formulaire">
         <div>
@@ -290,7 +328,7 @@ export function FormulaireUsage({ numero, campagne, cultures, donnees, initiale,
 
           <div className="pied-formulaire">
             <Link href={retour} className="annuler">Annuler</Link>
-            <button type="button" className="enregistrer" onClick={enregistrer} disabled={enCours} aria-busy={enCours}>
+            <button type="button" className="enregistrer" onClick={() => enregistrer()} disabled={enCours} aria-busy={enCours}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>
               {enCours ? "Enregistrement…" : modifier ? "Enregistrer les modifications" : "Enregistrer l'usage"}
             </button>

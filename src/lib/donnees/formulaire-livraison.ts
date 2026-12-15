@@ -5,7 +5,7 @@ import "server-only";
  * (cultures de la campagne, n° BL déjà utilisé, champs réellement modifiés).
  */
 import { lire, lireParIds } from "@/lib/airtable/acces";
-import { creerBrut, modifierBrut, supprimerBrut, type ChampsEcrits } from "@/lib/airtable/client";
+import { creerBrut, listerBrut, modifierBrut, supprimerBrut, type ChampsEcrits } from "@/lib/airtable/client";
 import { TABLES } from "@/lib/airtable/fields";
 import type { Lu } from "@/lib/airtable/lecture";
 import type { Campagne } from "@/lib/airtable/schemas";
@@ -15,7 +15,9 @@ import { cultures as defCultures } from "@/lib/airtable/schemas/cultures";
 import { livraisons as defLivraisons } from "@/lib/airtable/schemas/livraisons";
 import { synthese as defSynthese } from "@/lib/airtable/schemas/synthese";
 import { optionsChamp, parOrdre } from "@/lib/calculs/livraisons";
-import { livraisonEcrite, type ChoixCulture, type LivraisonEcrite } from "@/lib/formulaires/livraison";
+import { livraisonEcrite, memeBon, type ChoixCulture, type LivraisonEcrite } from "@/lib/formulaires/livraison";
+
+import { creeDepuisEssais } from "@/lib/formulaires/essais";
 
 const F = TABLES.livraisons.fields;
 
@@ -110,11 +112,20 @@ export function champsModifies(actuelle: LivraisonExistante, v: LivraisonEcrite)
   );
 }
 
-/** Autre livraison qui porte déjà ce n° de bon (le n° BL est unique, toutes campagnes). */
-export async function livraisonAvecLeBon(numeroBl: string, sauf?: string) {
-  const formule = `TRIM({${F.numeroBl.id}})=${JSON.stringify(numeroBl.trim())}`;
-  const trouvees = await lire(defLivraisons, formule);
-  return trouvees.find((l) => l.id !== sauf);
+/**
+ * Livraisons qui portent l'un de ces n° de bon, majuscules et minuscules confondues (le n° BL est unique, toutes
+ * campagnes). Comparés ici et non par une formule Airtable : un guillemet ou un antislash dans le n° la casserait.
+ */
+export async function livraisonsAvecLesBons(numeros: readonly string[]): Promise<LivraisonExistante[]> {
+  const bruts = await listerBrut("livraisons", { champs: [F.numeroBl.id] });
+  const ids = bruts.filter((b) => numeros.some((n) => memeBon(n, String(b.fields[F.numeroBl.id] ?? "")))).map((b) => b.id);
+  return lireParIds(defLivraisons, ids);
+}
+
+/** Livraison écrite par un essai précédent (réponse perdue) : créée depuis, et identique à l'un d'eux. */
+export function retrouverLivraison(trouvees: readonly LivraisonExistante[], ecouleMs: number, essais: readonly LivraisonEcrite[]) {
+  const recente = creeDepuisEssais({ ecouleMs });
+  return trouvees.find((l) => recente(l) && essais.some((e) => Object.keys(champsModifies(l, e)).length === 0));
 }
 
 /** Crée la livraison ; renvoie son ID. */

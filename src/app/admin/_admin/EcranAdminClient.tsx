@@ -8,6 +8,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { appeler } from "@/components/envoi";
+import { useEnQuittant } from "@/components/Neuf";
 import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
 import { controleSurfaces, lireNombreFr } from "@/lib/calculs/admin";
@@ -17,6 +19,8 @@ import {
   modifierCultureAction,
   supprimerChampAction,
   supprimerParcelleAction,
+  type ResultatAssolementAction,
+  type ResultatCulture,
   type ResultatSimple,
 } from "../actions";
 import { ONGLET_PAR_DEFAUT, ONGLETS_ADMIN, type AffA, type OngletAdmin, type SuppressionVue, type VueAdmin } from "./vue";
@@ -74,6 +78,7 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug
   const [onglet, setOnglet] = useState<OngletAdmin>(ongletInitial);
   const [lieu, setLieu] = useState(lieuInitial);
   const [menu, setMenu] = useState<string | null>(null);
+  useEnQuittant(() => setMenu(null));
   const [controle, setControle] = useState(false);
   const [aSupprimer, setASupprimer] = useState<ASupprimer | null>(null);
   const [enCours, demarrer] = useTransition();
@@ -83,18 +88,23 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug
   const depart = (): LigneEditee[] =>
     vue.assolement.lignes.map((a, i) => ({ cle: i, id: a.id, champId: a.champId, cultureId: a.cultureId, surface: a.surfaceSaisie, raisonRetrait: a.raisonRetrait }));
   const [lignes, setLignes] = useState<LigneEditee[]>(depart);
+  // Lignes de la base que cet écran montre : le serveur n'en supprime pas d'autres (S-15, C-04).
+  const idsEnBase = () => vue.assolement.lignes.map((a) => a.id);
+  const [affichees, setAffichees] = useState<string[]>(idsEnBase);
   const [prochaine, setProchaine] = useState(vue.assolement.lignes.length);
   const [modifie, setModifie] = useState(false);
   const [aRetirer, setARetirer] = useState<number | null>(null);
   const [erreursAssol, setErreursAssol] = useState<string[][]>([]);
   const [bandeauAssol, setBandeauAssol] = useState<string | null>(null);
-  // Après un enregistrement (router.refresh), les lignes repartent de la base.
+  // Page rafraîchie : les lignes repartent de la base, sauf si elles ont été modifiées sans être enregistrées.
   const [source, setSource] = useState(vue.assolement.lignes);
   if (source !== vue.assolement.lignes) {
     setSource(vue.assolement.lignes);
-    setLignes(depart());
-    setProchaine(vue.assolement.lignes.length);
-    setModifie(false);
+    if (!modifie) {
+      setLignes(depart());
+      setAffichees(idsEnBase());
+      setProchaine(vue.assolement.lignes.length);
+    }
   }
   const majLigne = (cle: number, o: Partial<LigneEditee>) => {
     setLignes((ls) => ls.map((l) => (l.cle === cle ? { ...l, ...o } : l)));
@@ -111,11 +121,20 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug
   function enregistrerAssolement() {
     if (enCours || !campagneSlug) return;
     demarrer(async () => {
-      const r = await enregistrerAssolementAction({
-        campagne: campagneSlug,
-        lignes: lignes.map((l) => ({ id: l.id, champId: l.champId, cultureId: l.cultureId, surface: l.surface })),
-      });
+      const r = await appeler<ResultatAssolementAction>(
+        () =>
+          enregistrerAssolementAction({
+            campagne: campagneSlug,
+            lignes: lignes.map((l) => ({ id: l.id, champId: l.champId, cultureId: l.cultureId, surface: l.surface })),
+            affichees,
+          }),
+        (message) => ({ ok: false, erreurs: [], bandeau: message }),
+      );
       if (r.ok) {
+        // Sans attendre le rafraîchissement : les lignes ajoutées sont en base et peuvent être modifiées ou retirées.
+        const idDe = new Map(lignes.map((l, i) => [l.cle, r.ids[i]]));
+        setLignes((ls) => ls.map((l) => ({ ...l, id: idDe.get(l.cle) ?? l.id })));
+        setAffichees(r.ids);
         setErreursAssol([]);
         setBandeauAssol(null);
         setModifie(false);
@@ -134,7 +153,7 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug
   const [messageCultures, setMessageCultures] = useState<string | null>(null);
   const action = (f: () => Promise<ResultatSimple>, apres?: () => void) =>
     demarrer(async () => {
-      const r = await f();
+      const r = await appeler<ResultatSimple>(f, (message) => ({ ok: false, message }));
       if (r.ok) {
         setMessageCultures(null);
         apres?.();
@@ -376,6 +395,7 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug
                 </thead>
                 <tbody>
                   {lignes.map((l, i) => {
+                    const bloque = !!l.raisonRetrait; // des livraisons y sont rattachées
                     const messages = erreursAssol[i]?.length ? erreursAssol[i] : [];
                     const couleur = vue.assolement.optionsCulture.find((o) => o.valeur === l.cultureId)?.couleur ?? "#6B7280";
                     const nomChamp = (l.champId && champsVue.get(l.champId)?.nom.valeur) || "";
@@ -383,7 +403,7 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug
                       <tr key={l.cle} className={classe(messages.length > 0 && "erreur")}>
                         <td>
                           <label htmlFor={`as-ch-${l.cle}`} className="sr-only">Champ</label>
-                          <select id={`as-ch-${l.cle}`} className="sel" value={l.champId ?? ""} onChange={(e) => majLigne(l.cle, { champId: e.target.value || null })}>
+                          <select id={`as-ch-${l.cle}`} className="sel" value={l.champId ?? ""} disabled={bloque && !!l.champId} title={bloque ? l.raisonRetrait! : undefined} onChange={(e) => majLigne(l.cle, { champId: e.target.value || null })}>
                             <option value="">Choisir un champ</option>
                             {vue.assolement.optionsChamp.map((o) => (
                               <option key={o.valeur} value={o.valeur}>{o.libelle}</option>
@@ -397,7 +417,7 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug
                           <span className="culture-ligne">
                             <span aria-hidden="true" className="pastille" style={{ background: couleur }} />
                             <label htmlFor={`as-cu-${l.cle}`} className="sr-only">Culture</label>
-                            <select id={`as-cu-${l.cle}`} className="sel" value={l.cultureId ?? ""} onChange={(e) => majLigne(l.cle, { cultureId: e.target.value || null })}>
+                            <select id={`as-cu-${l.cle}`} className="sel" value={l.cultureId ?? ""} disabled={bloque && !!l.cultureId} title={bloque ? l.raisonRetrait! : undefined} onChange={(e) => majLigne(l.cle, { cultureId: e.target.value || null })}>
                               <option value="">Choisir une culture</option>
                               {vue.assolement.optionsCulture.map((o) => (
                                 <option key={o.valeur} value={o.valeur}>{o.libelle}</option>
@@ -473,6 +493,7 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug
                       className="btn2"
                       onClick={() => {
                         setLignes(depart());
+                        setAffichees(idsEnBase());
                         setErreursAssol([]);
                         setBandeauAssol(null);
                         setModifie(false);
@@ -623,7 +644,7 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug
                 disabled={enCours}
                 onClick={() =>
                   demarrer(async () => {
-                    const r = await creerCultureAction(nc);
+                    const r = await appeler<ResultatCulture>(() => creerCultureAction(nc), (message) => ({ ok: false, message }));
                     if (r.ok) {
                       setErreurNc(null);
                       setNc({ nom: "", couleur: vue.cultures.couleurProposee, mesures: [] });

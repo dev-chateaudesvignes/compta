@@ -5,11 +5,14 @@
  */
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { memeCulture, useChangementDeCampagne } from "@/components/changement-campagne";
+import { appeler, useEssais } from "@/components/envoi";
+import { Neuf } from "@/components/Neuf";
 import { nombreFr } from "@/lib/calculs/format";
 import { lireNombreFr } from "@/lib/calculs/livraisons";
 import { montantNetVente, prixMoyenVente, TYPES_FORMULAIRE_VENTE } from "@/lib/calculs/ventes";
 import type { ErreursVente } from "@/lib/formulaires/vente";
-import { enregistrerVente } from "../actions";
+import { enregistrerVente, type ResultatVente } from "../actions";
 import type { CultureVenteVue } from "./cultures";
 
 type Props = {
@@ -24,13 +27,24 @@ type Props = {
 
 const COCHE = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>;
 
-export function FormulaireVente({ id, campagne, cultures, initiale, retours, retour }: Props) {
+export function FormulaireVente(props: Props) {
+  return <Neuf signature={JSON.stringify(props.initiale)} formulaire={Formulaire} props={props} />;
+}
+
+function Formulaire({ id, campagne, cultures, initiale, retours, retour, enregistre }: Props & { enregistre: () => void }) {
   const modifier = id !== undefined;
   const [s, setS] = useState<Record<string, string>>(initiale);
   const [erreurs, setErreurs] = useState<ErreursVente>({});
   const [bandeau, setBandeau] = useState<string | null>(null);
   const [recap, setRecap] = useState<{ k: string; v: string }[] | null>(null);
   const [enCours, demarrer] = useTransition();
+  const essais = useEssais<Record<string, string>>();
+  useChangementDeCampagne(campagne.slug, cultures, (avant) => {
+    const trouver = memeCulture(avant, cultures);
+    setS((x) => ({ ...x, syntheseId: trouver(x.syntheseId ?? "") ?? initiale.syntheseId ?? "" }));
+    setErreurs({});
+    setBandeau(null);
+  });
 
   const grain = s.type === "Vente de grain";
   const culture = cultures.find((c) => c.syntheseId === s.syntheseId);
@@ -51,8 +65,14 @@ export function FormulaireVente({ id, campagne, cultures, initiale, retours, ret
   function enregistrer() {
     if (enCours) return;
     demarrer(async () => {
-      const r = await enregistrerVente({ id, campagne: campagne.slug, saisie: s });
+      const debut = Date.now();
+      const r = await appeler<ResultatVente>(
+        () => enregistrerVente({ id, campagne: campagne.slug, saisie: s, essais: essais.joindre() }),
+        (message) => ({ ok: false, erreurs: {}, bandeau: message, incertain: true }),
+      );
+      essais.noter(s, debut, r);
       if (r.ok) {
+        enregistre();
         setRecap(r.recap);
         setErreurs({});
         setBandeau(null);

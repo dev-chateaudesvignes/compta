@@ -92,7 +92,10 @@ export const creerChamp = (campagne: Campagne, v: ChampEcrit) =>
     [FC.surfacePacHa.id]: v.surfacePacHa,
   });
 
-/** Modifie le champ ; un nouveau nom est recopié dans la Clé de ses lignes d'assolement. */
+/**
+ * Modifie le champ, puis remet à jour la Clé de ses lignes d'assolement. Chaque clé est comparée à la clé attendue, que le
+ * nom vienne de changer ou non : après une panne entre les deux écritures, un nouvel enregistrement termine le travail.
+ */
 export async function modifierChamp(idChamp: string, v: ChampEcrit, anneeDeRecolte: number | undefined): Promise<void> {
   const [c] = await lireParIds(defChamps, [idChamp]);
   if (!c) throw new Disparu();
@@ -102,7 +105,7 @@ export async function modifierChamp(idChamp: string, v: ChampEcrit, anneeDeRecol
     c.aVerifier.map((x) => FC[x.cle as keyof typeof FC]?.id),
   );
   if (Object.keys(ch).length) await modifierBrut("champs", idChamp, ch);
-  if (c.nom?.trim() !== v.nom && anneeDeRecolte !== undefined && c.assolement.length) {
+  if (anneeDeRecolte !== undefined && c.assolement.length) {
     const lignes = await lireParIds(defAssolement, c.assolement);
     const cultures = await lireParIds(defCultures, [...new Set(lignes.flatMap((a) => (a.culture ? [a.culture] : [])))]);
     const nom = new Map(cultures.map((k) => [k.id, k.nom ?? ""]));
@@ -110,7 +113,9 @@ export async function modifierChamp(idChamp: string, v: ChampEcrit, anneeDeRecol
       "assolement",
       lignes
         .filter((a) => a.culture && nom.get(a.culture))
-        .map((a) => ({ id: a.id, champs: { [FA.cle.id]: cleAssolement(v.nom, anneeDeRecolte, nom.get(a.culture!)!) } })),
+        .map((a) => ({ a, cle: cleAssolement(v.nom, anneeDeRecolte, nom.get(a.culture!)!) }))
+        .filter(({ a, cle }) => a.cle !== cle)
+        .map(({ a, cle }) => ({ id: a.id, champs: { [FA.cle.id]: cle } })),
     );
   }
 }
@@ -124,9 +129,14 @@ export const lireAssolement = (campagne: Campagne) => lireParIds(defAssolement, 
 /**
  * Enregistre l'assolement de la campagne tel que voulu : lignes créées, modifiées, retirées ; chaque ligne est liée à
  * la ligne Synthèse de sa culture dans la campagne (créée si la culture n'en a pas encore : Clé « <Culture>-<Année> »).
- * Rejouable : une ligne ajoutée lors d'un essai interrompu est reprise (même champ, même culture).
+ * Rejouable : une ligne ajoutée lors d'un essai interrompu est reprise (même champ, même culture). `affichees` : lignes
+ * que l'écran montrait. Renvoie l'ID de chaque ligne voulue, dans l'ordre.
  */
-export async function enregistrerAssolement(campagne: Campagne, voulues: readonly LigneAssolementVoulue[]): Promise<number> {
+export async function enregistrerAssolement(
+  campagne: Campagne,
+  voulues: readonly LigneAssolementVoulue[],
+  affichees: readonly string[],
+): Promise<string[]> {
   const annee = campagne.anneeDeRecolte!;
   const [existantes, champs, cultures, synthese] = await Promise.all([
     lireParIds(defAssolement, campagne.assolement),
@@ -134,7 +144,7 @@ export async function enregistrerAssolement(campagne: Campagne, voulues: readonl
     lire(defCultures),
     lireParIds(defSynthese, campagne.synthese),
   ]);
-  const plan = planAssolement(existantes, voulues);
+  const plan = planAssolement(existantes, voulues, affichees);
   const nomCulture = new Map(cultures.map((c) => [c.id, c.nom?.trim() ?? ""]));
   const nomChamp = new Map(champs.map((c) => [c.id, c.nom?.trim() ?? ""]));
 
@@ -157,10 +167,12 @@ export async function enregistrerAssolement(campagne: Campagne, voulues: readonl
     [FA.surfaceHa.id]: l.surfaceHa,
     [FA.synthese.id]: [syntheseDe.get(l.cultureId)!],
   });
-  await creerPlusieursBrut("assolement", plan.creer.map(champsLigne));
+  const ajoutees = await creerPlusieursBrut("assolement", plan.creer.map(champsLigne));
   await modifierPlusieursBrut("assolement", plan.modifier.map((m) => ({ id: m.id, champs: champsLigne(m.ligne) })));
   await supprimerPlusieursBrut("assolement", plan.supprimer);
-  return plan.creer.length + plan.modifier.length + plan.supprimer.length;
+  const idDe = new Map([...existantes.map((a) => [`${a.champ}|${a.culture}`, a.id] as const), ...plan.creer.map((l, i) => [`${l.champId}|${l.cultureId}`, ajoutees[i]] as const)]);
+  const connues = new Set(existantes.map((a) => a.id));
+  return voulues.map((v) => (v.id && connues.has(v.id) ? v.id : idDe.get(`${v.champId}|${v.cultureId}`)!));
 }
 
 // ---------- Cultures ----------

@@ -1,8 +1,10 @@
 "use client";
 /** Formulaire Nouvelle / Modifier parcelle (maquettes NouvelleParcelle / ModifierParcelle.dc.html). */
 import { useState, useTransition } from "react";
+import { appeler } from "@/components/envoi";
+import { Neuf } from "@/components/Neuf";
 import type { CaseParcelle, SaisieParcelle } from "@/lib/calculs/admin";
-import { enregistrerParcelleAction } from "../actions";
+import { enregistrerParcelleAction, type ResultatFormulaire } from "../actions";
 import { attrs, Bandeau, Case, Entete, Fait, Pied } from "./communs";
 
 type Props = {
@@ -12,7 +14,11 @@ type Props = {
   retour: string;
 };
 
-export function FormulaireParcelle({ id, initiale, options, retour }: Props) {
+export function FormulaireParcelle(props: Props) {
+  return <Neuf signature={JSON.stringify(props.initiale)} formulaire={Formulaire} props={props} />;
+}
+
+function Formulaire({ id, initiale, options, retour, enregistre }: Props & { enregistre: () => void }) {
   const modifier = id !== undefined;
   const [s, setS] = useState<SaisieParcelle>(initiale);
   const [erreurs, setErreurs] = useState<Partial<Record<CaseParcelle, string>>>({});
@@ -24,8 +30,12 @@ export function FormulaireParcelle({ id, initiale, options, retour }: Props) {
   function enregistrer() {
     if (enCours) return;
     demarrer(async () => {
-      const r = await enregistrerParcelleAction({ id, saisie: s });
+      const r = await appeler<ResultatFormulaire<CaseParcelle>>(
+        () => enregistrerParcelleAction({ id, saisie: s }),
+        (message) => ({ ok: false, erreurs: {}, bandeau: message }),
+      );
       if (r.ok) {
+        enregistre();
         setRecap(r.recap);
         setErreurs({});
         setBandeau(null);

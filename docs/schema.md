@@ -17,7 +17,7 @@ Règle : **pas de champ Airtable pour un calcul simple que l'app fait à l'affic
 
 ## Décision 02/12 : un champ = une ligne par campagne
 
-La surface PAC et les parcelles d'un champ changent d'une campagne à l'autre (petits écarts PAC chaque année, redécoupages : Combe Martin 4 morceaux jusqu'en 2018 puis 21,00 + 0,58 ; Courrières 13,40 → 5,74 + 2,09). Donc la table **Champs a une ligne par champ ET par campagne** (lien Campagne unique). Le **Nom** identifie le même champ d'une année à l'autre (unique au sein d'une campagne). L'assistant « Nouvelle campagne » duplique les lignes de N-1 (surface et parcelles modifiables). Noms = ceux des fichiers « Surfaces yyyy » (Combe Martin, Courrières 5,74, Quatre Vingt…).
+La surface PAC et les parcelles d'un champ changent d'une campagne à l'autre (petits écarts PAC chaque année, redécoupages : Combe Martin 4 morceaux jusqu'en 2018 puis 21,00 + 0,58 ; Courrières 13,40 → 5,74 + 2,09). Donc la table **Champs a une ligne par champ ET par campagne** (lien Campagne unique). Le **Nom** identifie le même champ d'une année à l'autre (unique au sein d'une campagne). L'assistant « Nouvelle campagne » duplique les lignes de N-1 (surface et parcelles modifiables). Tant qu'il n'a pas fini d'écrire, la campagne a le statut « À venir » et l'app ne la propose pas ; ses lignes de report ont la clé `AANN-Rnn` (decisions.md, 15/12/2026). Noms = ceux des fichiers « Surfaces yyyy » (Combe Martin, Courrières 5,74, Quatre Vingt…).
 
 ## Admin
 

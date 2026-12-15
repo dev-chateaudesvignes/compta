@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { OngletsCulture } from "@/components/OngletsCulture";
+import { parametres } from "@/lib/url";
 import { exigerSession } from "@/lib/auth/session";
 import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
 import { chargerLivraisons } from "@/lib/donnees/livraisons";
@@ -41,7 +42,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/livraisons"
   await exigerSession();
   const { campagne: slug, culture: slugChoisi } = await searchParams;
   const toutes = await chargerCampagnes();
-  const { courante, liste } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined);
+  const { courante, liste, choisie } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined);
   const { ecran, cultures } = await chargerLivraisons(courante);
   const culture = new Map(cultures.map((c) => [c.id, c]));
 
@@ -75,12 +76,12 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/livraisons"
 
   return (
     <div className="page livraisons">
-      <BarreHaut active="livraisons" campagnes={liste} courante={campagneSlug} />
+      <BarreHaut active="livraisons" campagnes={liste} courante={campagneSlug} choisie={choisie} />
       <main className="contenu">
         <div className="entete-ligne">
           <h1>Livraisons {annee}</h1>
           <Link
-            href={`/livraisons/nouvelle?${campagneSlug ? `campagne=${campagneSlug}&` : ""}${cur && cur.slug !== SLUG_SANS_CULTURE ? `culture=${cur.slug}` : ""}`}
+            href={`/livraisons/nouvelle${parametres({ campagne: choisie && campagneSlug, culture: cur && cur.slug !== SLUG_SANS_CULTURE && cur.slug })}`}
             className="bouton-nouveau"
           >
             <span aria-hidden="true" className="plus">+</span> Nouvelle livraison

@@ -95,9 +95,9 @@ const CULTURES_2425: Culture[] = [
     grain: ["45,8", "143,12"],
     totalNet: "8 066,80",
     lignes: [
-      // Maïs 2025 : aucun bon de livraison (tonnage livré 0) → cumul affiché, part « — ».
-      ["06/11/2025", G, "25,0", "4 200,00", "4 200,00", "25,0", "—"],
-      ["24/04/2026", G, "20,8", "3 508,95", "3 508,95", "45,8", "—"],
+      // Maïs 2025 : livré 45,763 t (bon reconstitué à l'import du 15/12/2026) = vendu.
+      ["06/11/2025", G, "25,0", "4 200,00", "4 200,00", "25,0", "55 %"],
+      ["24/04/2026", G, "20,8", "3 508,95", "3 508,95", "45,8", "100 %"],
       ["sans date", G, "—", "-1 159,38", "-1 159,38", "—", "—"],
       ["30/06/2025", A, "—", "1 517,23", "1 517,23", "—", "—"],
     ],
@@ -321,10 +321,10 @@ test.describe("Ventes 2025 / 2026 (vente partielle du blé)", () => {
     await expect(panneau(page).getByText(resumeRegex(ble))).toBeVisible();
     await verifierLignes(tableauVentes(page), ble.lignes);
 
-    // Maïs 2026 : vente sans date, aucun bon (tonnage livré 0) → part « — ».
+    // Maïs 2026 : vente sans date, livré 35,68 t (bon reconstitué à l'import du 15/12/2026) = vendu.
     await ouvrirOnglet(page, "Maïs");
     await verifierLignes(tableauVentes(page), [
-      ["sans date", G, "35,7", "5 352,00", "5 352,00", "35,7", "—"],
+      ["sans date", G, "35,7", "5 352,00", "5 352,00", "35,7", "100 %"],
       ["30/06/2026", A, "—", "1 444,44", "1 444,44", "—", "—"],
     ]);
     await pasDePlantage(page, erreurs);

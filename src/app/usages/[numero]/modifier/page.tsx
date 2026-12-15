@@ -7,7 +7,7 @@ import { stockProduit as defStock } from "@/lib/airtable/schemas/stock-produit";
 import { exigerSession } from "@/lib/auth/session";
 import { estClose } from "@/lib/calculs/stock";
 import { sortiePourFormulaire } from "@/lib/calculs/usages";
-import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
+import { campagnesDuFormulaire, chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
 import { chargerContexteUsage, lireSortie } from "@/lib/donnees/formulaire-usage";
 import { MESSAGE_CLOSE } from "@/lib/formulaires/usage";
 import { FormulaireUsage } from "../../_formulaire/FormulaireUsage";
@@ -24,8 +24,10 @@ const qte = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: 3,
 
 async function Contenu({ params }: { params: PageProps<"/usages/[numero]/modifier">["params"] }) {
   await exigerSession();
-  const numero = decodeURIComponent((await params).numero);
-  const [toutes, usages] = await Promise.all([chargerCampagnes(), lireSortie(numero)]);
+  const demande = decodeURIComponent((await params).numero);
+  const [toutes, usages] = await Promise.all([chargerCampagnes(), lireSortie(demande)]);
+  // Ancienne sortie sans N° (« rec… ») : elle en reçoit un à sa première modification.
+  const numero = usages[0]?.numeroSortie ?? demande;
   const stockId = usages.find((u) => u.stockProduit)?.stockProduit;
   const stock = stockId ? (await lireParIds(defStock, [stockId]))[0] : undefined;
   const campagne = toutes.find((c) => c.id === stock?.campagne);
@@ -58,6 +60,7 @@ async function Contenu({ params }: { params: PageProps<"/usages/[numero]/modifie
       <FormulaireUsage
         numero={numero}
         campagne={{ slug, nom: campagne.nom! }}
+        campagnes={campagnesDuFormulaire(toutes, (c) => !estClose(c))}
         cultures={ctx.cultures}
         donnees={{ stocks: ctx.stocks, achats: ctx.achats, usages: ctx.usages }}
         initiale={{

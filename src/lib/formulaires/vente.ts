@@ -4,7 +4,8 @@
  * Calculs d'affichage repris de src/lib/calculs/ventes.ts (montant net, répartition au prorata, messages).
  */
 import { z } from "zod";
-import { lireNombreFr } from "@/lib/calculs/livraisons";
+import { dateDansUneCampagne, dateValide, MESSAGE_DATE_HORS_CAMPAGNES, type CampagneDatee } from "@/lib/calculs/dates";
+import { lireNombreFr, messagePoint } from "@/lib/calculs/livraisons";
 import {
   bandeauErreursAidePac,
   bandeauErreursVente,
@@ -23,19 +24,26 @@ export const MESSAGES = {
   illisible: "Tapez un nombre, par exemple 1 234,56.",
   negatif: "La quantité ne peut pas être négative.",
   dateInvalide: "Cette date n'existe pas.",
+  taxesTropGrandes: "Les taxes sont plus grandes que la vente.",
+  partNegative: "Une part ne peut pas être négative.",
+  partPositive: "Une part ne peut pas être positive.",
   culture: "Choisissez la culture.",
   type: "Choisissez ce que vous vendez.",
   montantAide: "Le montant ne peut pas être vide ou à 0.",
 } as const;
 
-function dateValide(iso: string): boolean {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return false;
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
-}
-
 const texte = (s: string | undefined) => (s ?? "").trim();
+
+const cts = (x: number) => Math.round(x * 100);
+const illisible = (t: string | undefined) => messagePoint(t) ?? MESSAGES.illisible;
+
+/** Campagnes de la base : une date n'est acceptée que dans l'une d'elles, sauf la date déjà enregistrée. */
+type ContexteDate = { campagnes?: readonly CampagneDatee[]; dateActuelle?: string };
+function erreurDate(date: string, { campagnes, dateActuelle }: ContexteDate): string | null {
+  if (!date) return null;
+  if (!dateValide(date)) return MESSAGES.dateInvalide;
+  return campagnes && date !== dateActuelle && !dateDansUneCampagne(campagnes, date) ? MESSAGE_DATE_HORS_CAMPAGNES : null;
+}
 
 /** Nombre facultatif : vide → null ; illisible → erreur. */
 function nombre(s: string | undefined): { v: number | null; illisible: boolean } {
@@ -76,7 +84,7 @@ export type ResultatVente = { ok: true; valeurs: VenteEcrite } | { ok: false; er
 export function validerVente(
   s: SaisieVenteBrute,
   cultures: readonly CultureVente[],
-  { quantiteFacultative = false } = {},
+  { quantiteFacultative = false, ...ctx }: { quantiteFacultative?: boolean } & ContexteDate = {},
 ): ResultatVente {
   const erreurs: ErreursVente = {};
   const type = TYPES_FORMULAIRE_VENTE.find((t) => t === s.type) as TypeFormulaireVente | undefined;
@@ -93,16 +101,20 @@ export function validerVente(
   const date = texte(s.date);
 
   // Obligatoires de la maquette (vide ou à 0).
-  for (const e of erreursVente({ type, date: date || null, quantiteT: q.v, montantBrutEur: brut.v })) {
+  for (const e of erreursVente({ type, date: date || null, quantiteT: q.v, montantBrutEur: brut.v === null ? null : cts(brut.v) / 100 })) {
     if (e === "quantiteT" && quantiteFacultative && q.v === null && !q.illisible) continue;
     erreurs[e] = MESSAGES[e];
   }
-  if (date && !dateValide(date)) erreurs.date = MESSAGES.dateInvalide;
-  if (grain && q.illisible) erreurs.quantiteT = MESSAGES.illisible;
+  const ed = erreurDate(date, ctx);
+  if (ed) erreurs.date = ed;
+  if (grain && q.illisible) erreurs.quantiteT = illisible(s.quantiteT);
   else if (grain && q.v !== null && q.v < 0) erreurs.quantiteT = MESSAGES.negatif;
-  if (brut.illisible) erreurs.montantBrutEur = MESSAGES.illisible;
-  if (taxes.illisible) erreurs.taxesEur = MESSAGES.illisible;
-  if (cot.illisible) erreurs.cotisationsEur = MESSAGES.illisible;
+  if (brut.illisible) erreurs.montantBrutEur = illisible(s.montantBrutEur);
+  if (taxes.illisible) erreurs.taxesEur = illisible(s.taxesEur);
+  if (cot.illisible) erreurs.cotisationsEur = illisible(s.cotisationsEur);
+  // Vente positive seulement : un ajustement négatif garde ses taxes.
+  if (brut.v && brut.v > 0 && !taxes.illisible && !cot.illisible && cts((taxes.v ?? 0) + (cot.v ?? 0)) > cts(brut.v))
+    erreurs[taxes.v ? "taxesEur" : "cotisationsEur"] = MESSAGES.taxesTropGrandes;
 
   const n = Object.keys(erreurs).length;
   if (n > 0) {
@@ -150,18 +162,21 @@ export type AidePacEcrite = {
 export type ErreursAidePac = { date?: string; montantEur?: string; reste?: string; parts?: Record<string, string> };
 export type ResultatAidePac = { ok: true; valeurs: AidePacEcrite } | { ok: false; erreurs: ErreursAidePac; bandeau: string };
 
-export function validerAidePac(s: SaisieAidePacBrute, cultures: readonly CultureAide[]): ResultatAidePac {
+export function validerAidePac(s: SaisieAidePacBrute, cultures: readonly CultureAide[], ctx: ContexteDate = {}): ResultatAidePac {
   const erreurs: ErreursAidePac = {};
   const date = texte(s.date);
-  if (date && !dateValide(date)) erreurs.date = MESSAGES.dateInvalide;
+  const ed = erreurDate(date, ctx);
+  if (ed) erreurs.date = ed;
 
   const montant = nombre(s.montantEur);
-  if (montant.illisible) erreurs.montantEur = MESSAGES.illisible;
+  if (montant.illisible) erreurs.montantEur = illisible(s.montantEur);
 
   const saisies: Record<string, number | null> = {};
   for (const c of cultures) {
     const p = nombre(s.parts?.[c.syntheseId]);
-    if (p.illisible) (erreurs.parts ??= {})[c.syntheseId] = MESSAGES.illisible;
+    if (p.illisible) (erreurs.parts ??= {})[c.syntheseId] = illisible(s.parts?.[c.syntheseId]);
+    else if (p.v && montant.v && p.v * montant.v < 0)
+      (erreurs.parts ??= {})[c.syntheseId] = montant.v > 0 ? MESSAGES.partNegative : MESSAGES.partPositive;
     saisies[c.syntheseId] = p.v;
   }
 

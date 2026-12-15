@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
 import { supprimerVenteAction } from "../actions";
+import { useEnQuittant } from "@/components/Neuf";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
 import { COLONNES, type CelluleVente, type LigneVueVente } from "./vue";
 
@@ -27,6 +28,7 @@ function Cellule({ v, classe, couleur }: { v: CelluleVente; classe: string; coul
 export function TableauVentes({ lignes, couleur }: { lignes: LigneVueVente[]; couleur: string }) {
   const router = useRouter();
   const [menu, setMenu] = useState<string | null>(null);
+  useEnQuittant(() => setMenu(null));
   const [aSupprimer, setASupprimer] = useState<LigneVueVente | null>(null);
 
   return (

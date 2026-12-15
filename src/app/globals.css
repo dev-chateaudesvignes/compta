@@ -32,6 +32,7 @@ a.navlink:hover { background: #2e6e45; color: #fff; }
 .liste-campagnes a { font-size: 20px; font-weight: 700; min-height: 50px; padding: 4px 14px; border-radius: 8px; color: #1c2b22; text-decoration: none; display: flex; align-items: center; }
 .liste-campagnes a:hover { background: #f1f4ef; }
 .liste-campagnes a.on { background: #e3efe5; }
+.liste-campagnes a.nouvelle { border-top: 2px solid #d5d9d2; border-radius: 0; color: #14532d; }
 .voile { position: fixed; inset: 0; z-index: 40; background: transparent; border: 0; padding: 0; cursor: default; }
 
 /* ---------- Contenu ---------- */
@@ -480,3 +481,58 @@ button.bouton-ajouter { border: 0; cursor: pointer; font: inherit; font-size: 21
 .formulaire-admin .etiquette-parcelle { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; padding: 4px 6px 4px 12px; border: 2px solid #c9cec6; border-radius: 10px; background: #f1f4ef; }
 .formulaire-admin .etiquette-parcelle button { font: inherit; font-size: 18px; width: 36px; height: 36px; border: 2px solid #1c2b22; border-radius: 8px; background: #fff; cursor: pointer; }
 .formulaire-admin .bouton-ajouter-parcelle { font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px 16px; border: 2px dashed #1c2b22; border-radius: 12px; background: #fff; cursor: pointer; }
+
+/* ---------- Assistant Nouvelle campagne (maquette NouvelleCampagne.dc.html) ---------- */
+.assistant-campagne h2 { margin: 0; font-size: 24px; font-weight: 700; }
+.assistant-campagne .etapes { list-style: none; margin: 0; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px 28px; background: #fff; border: 2px solid #d5d9d2; border-radius: 14px; }
+.assistant-campagne .etapes li { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; color: #6a766e; }
+.assistant-campagne .etapes .num { width: 38px; height: 38px; box-sizing: border-box; border: 3px solid #c9cec6; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #fff; }
+.assistant-campagne .etapes .on { color: #1c2b22; }
+.assistant-campagne .etapes .on .num { border-color: #15803d; background: #15803d; color: #fff; }
+.assistant-campagne .etapes .passee { color: #14532d; }
+.assistant-campagne .etapes .passee .num { border-color: #15803d; color: #15803d; }
+.assistant-campagne table { border-collapse: collapse; width: 100%; font-size: 19px; }
+.assistant-campagne th { text-align: left; padding: 6px 10px; border-bottom: 2px solid #1c2b22; font-size: 16px; color: #3f4e45; }
+.assistant-campagne td { padding: 6px 10px; border-bottom: 1px solid #e2e5df; vertical-align: middle; }
+.assistant-campagne .droite { text-align: right; }
+.assistant-campagne .nom { font-weight: 700; }
+.assistant-campagne .non-repris { background: #f6f4ee; color: #6a766e; }
+.assistant-campagne tfoot td { background: #1f5130; color: #fff; font-weight: 700; }
+.assistant-campagne .cellule-parcelles { position: relative; }
+.assistant-campagne .cellule-parcelles .menu-produits { right: auto; width: 460px; }
+.assistant-campagne .saisie.courte { width: 130px; min-height: 46px; font-size: 19px; text-align: right; padding: 4px 10px; }
+.assistant-campagne .saisie:disabled, .assistant-campagne .non-repris button:not(.coche) { opacity: 0.5; cursor: default; }
+.assistant-campagne .quantite-unite { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.assistant-campagne .quantite-unite span { min-width: 40px; text-align: left; }
+.assistant-campagne .message-erreur { display: block; }
+.assistant-campagne .stock-a-verifier { display: block; color: #a3231b; font-style: italic; font-size: 16px; }
+.assistant-campagne .coche { font: inherit; font-size: 19px; font-weight: 700; min-height: 48px; padding: 4px 12px; border: 3px solid #c9cec6; border-radius: 12px; background: #fff; color: #1c2b22; cursor: pointer; display: flex; align-items: center; gap: 12px; text-align: left; }
+.assistant-campagne .coche[aria-pressed="true"] { border-color: #1c2b22; background: #f1f4ef; }
+.assistant-campagne .coche:disabled { cursor: default; }
+.assistant-campagne .coche .case { flex: none; width: 28px; height: 28px; box-sizing: border-box; border: 3px solid #1c2b22; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: #fff; }
+.assistant-campagne .coche[aria-pressed="true"] .case { background: #1c2b22; color: #fff; }
+.assistant-campagne .choix-cultures { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.assistant-campagne .choix-cultures .coche { min-height: 60px; }
+.assistant-campagne .couleur { width: 18px; height: 18px; border-radius: 5px; }
+.assistant-campagne .retirer { font: inherit; font-size: 17px; font-weight: 700; min-height: 44px; padding: 4px 14px; border: 2px solid #a3231b; border-radius: 10px; background: #fff; color: #a3231b; cursor: pointer; }
+
+/* ---------- Formulaire remis à neuf (Neuf.tsx) : l'enveloppe ne change pas la mise en page ---------- */
+.neuf { display: contents; }
+
+/* ---------- Question « Quelle campagne ? » ---------- */
+.fenetre-campagne p { font-size: 20px; line-height: 1.5; }
+
+/* ---------- Pages « ne s'est pas affichée », « n'existe pas » ---------- */
+.page-message { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; padding: 32px 24px; }
+.page-message p { font-size: 22px; }
+
+/* ---------- Petits écrans (M-01) : un tableau trop large défile dans son cadre, pas toute la page ---------- */
+@media (max-width: 900px) {
+  :is(main, .admin-cadre) :is(div, section):has(> table) { overflow-x: auto; }
+  /* Place pour le menu « ⋯ » ouvert, sinon coupé par le cadre qui défile. */
+  :is(main, .admin-cadre) :is(div, section):has(> table .menu-actions) { padding-bottom: 170px; }
+}
+@media (max-width: 600px) {
+  .formulaire .choix-cultures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .formulaire .choix-types { grid-template-columns: minmax(0, 1fr); }
+}

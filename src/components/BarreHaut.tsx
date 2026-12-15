@@ -23,8 +23,14 @@ const PAGES: { page: Page; libelle: string; href: string; pret: boolean }[] = [
   { page: "admin", libelle: "Admin", href: "/admin", pret: true },
 ];
 
-export function BarreHaut({ active, campagnes, courante }: { active: Page; campagnes: Choix[]; courante?: string }) {
-  const q = courante ? `?campagne=${courante}` : "";
+export function BarreHaut({ active, campagnes, courante, choisie = true }: {
+  active?: Page;
+  campagnes: Choix[];
+  courante?: string;
+  /** false = campagne par défaut, pas choisie par l'utilisateur : les liens ne l'imposent pas aux autres écrans. */
+  choisie?: boolean;
+}) {
+  const q = courante && choisie ? `?campagne=${courante}` : "";
   return (
     <nav aria-label="Menu principal" className="barre">
       {PAGES.map((p) => {
@@ -43,7 +49,7 @@ export function BarreHaut({ active, campagnes, courante }: { active: Page; campa
           </Link>
         );
       })}
-      <ChoixCampagne campagnes={campagnes} courante={courante} />
+      {campagnes.length > 0 && <ChoixCampagne campagnes={campagnes} courante={courante} />}
     </nav>
   );
 }

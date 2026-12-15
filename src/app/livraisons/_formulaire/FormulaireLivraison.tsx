@@ -6,6 +6,9 @@
  */
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { useChangementDeCampagne } from "@/components/changement-campagne";
+import { appeler, useEssais } from "@/components/envoi";
+import { Neuf } from "@/components/Neuf";
 import { CHAMPS_LIVRAISON, champsDuFormulaire, lireNombreFr, preremplir, type CleChampLivraison } from "@/lib/calculs/livraisons";
 import { nombreFr } from "@/lib/calculs/format";
 import type { Erreurs } from "@/lib/formulaires/livraison";
@@ -36,13 +39,24 @@ const FORMULES: Partial<Record<CleChampLivraison, string>> = {
   orgettesKg: "= poids net − poids calibré",
 };
 
-export function FormulaireLivraison({ id, campagne, cultures, initiale, retours, retour }: Props) {
+export function FormulaireLivraison(props: Props) {
+  return <Neuf signature={JSON.stringify(props.initiale)} formulaire={Formulaire} props={props} />;
+}
+
+function Formulaire({ id, campagne, cultures, initiale, retours, retour, enregistre }: Props & { enregistre: () => void }) {
   const modifier = id !== undefined;
   const [saisie, setSaisie] = useState<Record<string, string>>(initiale);
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [bandeau, setBandeau] = useState<string | null>(null);
   const [fait, setFait] = useState<Extract<ResultatEnregistrement, { ok: true }> | null>(null);
   const [enCours, demarrer] = useTransition();
+  const essais = useEssais<Record<string, string>>();
+  // Les champs proposés sont ceux de la campagne.
+  useChangementDeCampagne(campagne.slug, null, () => {
+    setSaisie((s) => ({ ...s, assolementId: "", cultureId: cultures.some((c) => c.cultureId === s.cultureId) ? s.cultureId : (initiale.cultureId ?? "") }));
+    setErreurs({});
+    setBandeau(null);
+  });
 
   const culture = cultures.find((c) => c.cultureId === saisie.cultureId);
   const champs = culture ? champsDuFormulaire(culture.mesuresDeLivraison).filter((k) => k !== "observations") : [];
@@ -62,8 +76,14 @@ export function FormulaireLivraison({ id, campagne, cultures, initiale, retours,
   function enregistrer() {
     if (enCours) return; // double clic : une seule demande
     demarrer(async () => {
-      const r = await enregistrerLivraison({ id, campagne: campagne.slug, saisie });
+      const debut = Date.now();
+      const r = await appeler<ResultatEnregistrement>(
+        () => enregistrerLivraison({ id, campagne: campagne.slug, saisie, essais: essais.joindre() }),
+        (message) => ({ ok: false, erreurs: {}, bandeau: message, incertain: true }),
+      );
+      essais.noter(saisie, debut, r);
       if (r.ok) {
+        enregistre();
         setFait(r);
         setErreurs({});
         setBandeau(null);

@@ -21,13 +21,13 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/admin">["se
   await exigerSession();
   const params = await searchParams;
   const toutes = await chargerCampagnes();
-  const { courante, liste } = choisirCampagne(toutes, un(params.campagne));
+  const { courante, liste, choisie } = choisirCampagne(toutes, un(params.campagne));
   const vue = vueAdmin(await chargerAdmin(courante, toutes));
   const campagneSlug = courante?.nom ? slugCampagne(courante.nom) : undefined;
 
   return (
     <div className="page admin">
-      <BarreHaut active="admin" campagnes={liste} courante={campagneSlug} />
+      <BarreHaut active="admin" campagnes={liste} courante={campagneSlug} choisie={choisie} />
       <main className="contenu">
         <EcranAdminClient
           // Nouvelle campagne = nouvel état (onglet, lieu-dit, menu).

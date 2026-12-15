@@ -44,6 +44,7 @@ import {
   dateFr,
   estAVerifier,
   lireNombreFr,
+  messagePoint,
   MESURES,
   nombre,
   parOrdre,
@@ -770,15 +771,17 @@ export function erreursParcelle(
   const e: Partial<Record<CaseParcelle, string>> = {};
   if (!s.lieuDit) e.lieuDit = "Choisissez un lieu-dit.";
   if (s.lieuDit === NOUVEAU_LIEU_DIT && !s.nouveauLieuDit.trim()) e.nouveauLieuDit = "Indiquez le nom du lieu-dit.";
-  const sec = normaliser(s.section.trim()).replace(/\s+/g, " ");
+  // Accents, majuscules et TOUS les espaces ignorés : « ZC22 » = « ZC 22 ».
+  const cleSection = (t: string | undefined) => normaliser(t ?? "").replace(/\s+/g, "");
+  const sec = cleSection(s.section);
   if (!sec) e.section = "Indiquez la section.";
-  else if (parcelles.some((p) => p.id !== parcelleId && normaliser(p.section?.trim() ?? "").replace(/\s+/g, " ") === sec))
+  else if (parcelles.some((p) => p.id !== parcelleId && cleSection(p.section) === sec))
     e.section = "Cette section existe déjà.";
   if (!s.commune.trim()) e.commune = "Indiquez la commune.";
   const pac = surfaceTapee(s.surfacePac);
-  if (pac.valeur === null || pac.erreur) e.surfacePac = "La surface ne peut pas être vide ou à 0.";
+  if (pac.valeur === null || pac.erreur) e.surfacePac = messagePoint(s.surfacePac) ?? "La surface ne peut pas être vide ou à 0.";
   // Surface cadastre facultative (informative ; Nardis, 14/12) : refusée seulement si tapée et illisible ou ≤ 0.
-  if (surfaceTapee(s.surfaceCadastre).erreur) e.surfaceCadastre = "La surface ne peut pas être à 0.";
+  if (surfaceTapee(s.surfaceCadastre).erreur) e.surfaceCadastre = messagePoint(s.surfaceCadastre) ?? "La surface ne peut pas être à 0.";
   return e;
 }
 
@@ -958,7 +961,7 @@ export function erreursChamp(
   if (!s.campagnes.length) e.campagnes = "Choisissez au moins une campagne.";
   const tapee = surfaceTapee(s.surfacePac);
   const v = surfaceRetenue(s, proposee);
-  if (tapee.erreur || v === null || !(v > 0)) e.surfacePac = "La surface ne peut pas être à 0.";
+  if (tapee.erreur || v === null || !(v > 0)) e.surfacePac = messagePoint(s.surfacePac) ?? "La surface ne peut pas être à 0.";
   return e;
 }
 

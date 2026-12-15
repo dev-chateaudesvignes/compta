@@ -9,6 +9,80 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 15/12/2026 — Demandes du client revues : usage, prévision, pièces jointes
+- **Décision** :
+  - **Valeur des usages (K-02)** : la décision du 14/12 (« Achat / stock : correction d'un achat passé, nouvel import ») est gardée : un achat saisi en retard ou corrigé recalcule les sorties suivantes.
+  - **Compte prévisionnel (K-10)** : développé plus tard, après les corrections.
+  - **Facture (K-11)** : pas de pièce jointe dans l'app.
+  - **Base de test (K-17)** : « Farm TEST » peut être remise à l'état de la sauvegarde du 15/12 à 9h43 avant la reprise du développement.
+- **Par** : Nardis
+- **Pourquoi** : facture : trop compliqué d'après le compte rendu du client.
+- **Impact** : signalements cités ; aucun changement de structure Airtable.
+
+### 15/12/2026 — Correction des signalements de la recette : choix de l'agent
+- **Décision** :
+  1. **Réponse perdue, puis 2e clic (P-05, P-06)** : le formulaire renvoie ses essais précédents. Si un enregistrement identique a été créé depuis le premier essai, il est repris au lieu d'être créé une 2e fois. Deux ventes identiques saisies l'une après l'autre restent deux ventes.
+  2. **Saisies simultanées (C-01, C-02, C-03, C-05)** : le N° (facture, sortie, aide PAC) est relu juste après l'écriture ; s'il est pris deux fois, il est changé jusqu'à être unique. La série peut donc avoir un trou.
+  3. **Assolement (C-04, S-14)** : une ligne ajoutée ailleurs et pas affichée à l'écran est gardée. Une ligne qui a des livraisons ne change ni de champ ni de culture ; sa surface reste modifiable.
+  4. **Répartition en euros (S-10)** : le plus fort reste s'applique aussi aux achats et aux aides PAC saisis dans l'app (S-01 ne le disait que pour les % des sorties). L'import garde « reste sur la dernière culture ».
+  5. **Question de campagne (S-18)** : posée pour un nouvel achat ou usage, et en modification seulement si la date change. Les erreurs de saisie sont montrées d'abord. En modification, on peut garder la campagne ou changer la date, pas passer à une autre campagne.
+  6. **Campagne par défaut (S-19)** : tant que personne n'a choisi de campagne, les liens des écrans n'en imposent pas au formulaire.
+  7. **Connexion (X-01)** : essais comptés dans la mémoire du serveur ; même le bon mot de passe est refusé pendant le blocage ; durée réglable par `CONNEXION_BLOCAGE_MINUTES`. **Limite** : sur Vercel, chaque instance a son compteur et il disparaît quand elle s'arrête. Stockage commun à choisir par Nardis.
+  8. **Session expirée (P-11)** : un enregistrement reçoit une erreur 401 au lieu d'une redirection, pour garder la saisie à l'écran.
+- **Par** : agent (à valider)
+- **Pourquoi** : Airtable n'a ni transaction ni numéro unique, et l'heure de création des enregistrements suffit à reconnaître un essai interrompu sans ajouter de champ.
+- **Impact** : `src/lib/formulaires/` (`essais.ts`, `empreinte-achat.ts`), `src/lib/donnees/numero-unique.ts`, `src/lib/calculs/prorata.ts`, `src/lib/auth/essais-connexion.ts`, `src/proxy.ts`, `src/components/` (`envoi.ts`, `QuestionCampagne.tsx`, `Neuf.tsx`), `.env.example` ; tests `tests/recette/corrections.spec.ts`. Aucun changement de structure Airtable.
+- **Écarté** : un champ « identifiant de saisie » dans Airtable (changement de structure).
+
+### 15/12/2026 — Campagne préremplie : la campagne logique de chaque saisie
+- **Décision** : sans campagne choisie, chaque formulaire propose la campagne logique pour la date du jour, modifiable. Précise « Campagne par défaut dans les formulaires » :
+  - **achats, usages** : la campagne qui contient la date (01/07 → 30/06) ;
+  - **livraisons** : la récolte de l'année de la date (octobre 2026 → récolte 2026 = 2025 / 2026) ;
+  - **ventes, aides PAC** : la dernière récolte, soit l'année de la date à partir de mai, l'année d'avant de janvier à avril.
+- **Par** : Nardis (la campagne logique est préremplie) ; agent, validée par Nardis le 15/12, pour la règle des livraisons et des ventes.
+- **Pourquoi** : vérifié sur Farm TEST : règle juste pour 317 livraisons sur 317 et 248 ventes datées sur 281 (la date seule : 94 et 158). Les autres ventes portent surtout sur une récolte plus ancienne ou vendue d'avance : choix à la main.
+- **Impact** : formulaires de saisie, `src/lib/donnees/campagnes.ts`, signalement S-19. La question de confirmation (S-18) reste limitée aux achats et aux usages.
+
+### 15/12/2026 — Contrôles de saisie tranchés après la recette
+- **Décision** :
+  - **Nombres (S-06, S-07)** : la virgule est le seul séparateur décimal. Tout point est refusé (« 1.234 », « 12.5 », « 1.234,56 ») avec un message qui montre la bonne écriture. Espaces, « € » et vrai signe moins acceptés.
+  - **Dates (S-03)** : une date est acceptée si elle tombe dans une campagne existante de la base (aujourd'hui du 01/07/2003 au 30/06/2027), sinon refusée.
+  - **Date hors de la campagne affichée (S-18)** : signaler et demander de confirmer la campagne, avec la possibilité d'en changer sans perdre la saisie.
+  - **Connexion (X-01)** : 3 essais au maximum, puis blocage de 15 minutes.
+  - **Livraison (S-05)** : poids net plus grand que le poids brut refusé.
+  - **Vente (S-08)** : taxes + cotisations plus grandes que le montant d'une vente positive refusées, avec un message qui le dit. Ventes négatives (ajustements) inchangées.
+  - **Répartition (S-11)** : achats et aides PAC refusent une part de signe contraire au total, comme les usages. Avoirs toujours possibles.
+  - **N° de bon (S-20)** : majuscules et minuscules = même bon ; le N° est enregistré en majuscules.
+  - **Sortie de stock (S-01)** : % entiers répartis au plus fort reste, jamais négatifs (remplace « reste sur la dernière culture » pour ces %).
+  - **Ancienne sortie sans N° (S-21)** : elle reçoit un N° à sa première modification.
+  - **Achat modifié entre-temps (C-06)** : le second enregistrement est refusé, avec un message.
+- **Par** : Nardis. Agent, validée par Nardis le 15/12 : S-18 et la campagne par date ne s'appliquent qu'aux achats et aux usages ; blocage de 15 minutes. Agent (à valider) : blocage par adresse internet ; les N° de bon déjà en base ne sont pas réécrits.
+- **Pourquoi** : 223 livraisons sur 317 et 123 ventes sont datées après la fin de leur campagne, ce qui est normal (campagne = récolte) : la date n'y désigne pas la campagne. Les bons `RECONST-…` servent de clé d'import.
+- **Impact** : `src/lib/formulaires/`, `src/lib/calculs/`, `src/lib/auth/`, signalements cités. Aucun enregistrement existant de Farm TEST n'enfreint S-05, S-08 ou S-11.
+
+### 15/12/2026 — Campagne par défaut dans les formulaires
+- **Décision** : un formulaire (achat, usage ; livraison et vente : voir « Contrôles de saisie tranchés ») ouvert sans campagne choisie prend la campagne qui **contient la date préremplie** (date du jour). L'utilisateur peut la changer. Le 15/12/2026 : 2026 / 2027.
+- **Par** : Nardis
+- **Pourquoi** : un nouvel achat partait dans 2025 / 2026, déjà terminée.
+- **Impact** : formulaires de saisie, `src/lib/donnees/campagnes.ts` (signalement S-19). Les écrans de consultation gardent la règle du 07/12/2026 (la plus récente avec un chiffre d'affaires).
+
+### 15/12/2026 — Recette sur un faux Airtable en mémoire
+- **Décision** : les pannes, les saisies fautives et la base abîmée se testent dans `tests/recette/` sur un faux Airtable local, rempli avec une sauvegarde de « Farm TEST » ; `tests/e2e/` reste la recette sur la vraie base de test. Un test de recette en échec = un signalement du bug tracker, retrouvé par sa référence (ex. `C-04`).
+- **Par** : agent (à valider)
+- **Pourquoi** : provoquer des erreurs 429 / 500, des réponses perdues et des saisies simultanées sans risque pour les données et sans la limite de 5 requêtes/s.
+- **Impact** : `tests/recette/`, `playwright.recette.config.ts`. Limite : les formules et rollups ne sont pas recalculés ; ce qui en dépend se vérifie dans `tests/e2e/`.
+
+### 15/12/2026 — Assistant « Nouvelle campagne »
+- **Décision** : l'écran `/nouvelle-campagne` (lien « + Nouvelle campagne » au bas du menu des campagnes) prépare la campagne suivante en trois étapes : champs, cultures, report de stock. Rien n'est écrit avant « Oui, créer ». Règles retenues :
+  1. **Campagne visée** : celle qui suit la dernière campagne commencée. Si elle existe déjà sans être complète (2026 / 2027 dans la base de travail), elle est **complétée** : ses champs et ses cultures restent, et son assolement est rattaché aux cultures.
+  2. **Report** : campagne précédente terminée → `Stock au 30/06` de la base ; campagne en cours → stock disponible calculé (prix moyen). La quantité est modifiable, 0 = pas reporté. Une ligne « Report stock » par produit, au 1er juillet, clé `AANN-R01`, `AANN-R02`…
+  3. **Clôture** : si la campagne précédente est en cours, son `Stock au 30/06` est écrit (= quantités reportées) et elle passe « Terminée », donc plus de sortie de stock. Déjà terminée : elle n'est pas modifiée.
+  4. **Coupure au milieu** : la campagne reste « À venir » et n'est pas proposée dans le menu tant que tout n'est pas écrit ; relancer l'assistant termine le travail sans doublon.
+- **Par** : Nardis (« prépare la transition nouvelle campagne ») ; règles 1 à 4 : agent (à valider)
+- **Pourquoi** : Airtable n'a pas de transaction ; l'ouverture de N doit être égale au stock au 30/06 de N-1, produit par produit.
+- **Impact** : Campagnes, Champs, Synthèse, Assolement (lien Synthèse), Stock produit, Achats ; `src/app/nouvelle-campagne/`, `src/lib/formulaires/campagne.ts`, `src/lib/donnees/formulaire-campagne.ts`, `src/lib/calculs/stock.ts`, menu des campagnes. Aucun changement de structure Airtable.
+- **Limites** : un coût reporté sans produit (ex. sacs EVPP) n'est pas repris ; un achat mis en stock ajouté à N-1 après la clôture ne met pas à jour le report ; la clôture ne s'annule pas dans l'app.
+
 ### 15/12/2026 — Mode test / mode normal de l'app
 - **Décision** : la variable `AIRTABLE_MODE` choisit la base de l'app, en lecture **et** en écriture : `normal` (ou absente) = base de travail (`AIRTABLE_BASE_ID`) ; `test` = « Farm TEST » (`AIRTABLE_BASE_ID_TEST`). En mode test, un bandeau orange « MODE TEST » est affiché en haut de toutes les pages. Mode inconnu, base de test absente ou égale à la base de travail : erreur, jamais de repli sur la base de travail. Le mode se change dans `.env.local` (relancer l'app) ou dans Vercel (redéployer). Les scripts d'import et `gen:fields` ne suivent pas ce mode : ils utilisent toujours `AIRTABLE_BASE_ID`.
 - **Par** : Nardis (deux modes, passage en test maintenant) ; agent (à valider) pour la variable, le bandeau et l'arrêt en cas de doute
@@ -320,6 +394,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 - **Par** : agent (à valider) ; point Bonus TSA validé par Nardis le 07/12 (voir « Chiffres des maquettes : indicatifs »)
 - **Pourquoi** : CLAUDE.md (non-régression : résultat 24/25 = 6 758,50) ; ne rien perdre du total ; la campagne « En cours » (26/27) est vide.
 - **Impact** : `src/lib/calculs/synthese.ts`, `src/lib/donnees/campagnes.ts`, `src/app/page.tsx`.
+→ complétée le 15/12/2026 (voir « Campagne par défaut dans les formulaires »)
 
 ### 07/12/2026 — Lecture Airtable : outillage
 - **Décision** : `src/lib/airtable/fields.ts` est généré par `npm run gen:fields` (clés camelCase sans accents ; champs « À SUPPRIMER – » ignorés). Lecture par ID (`returnFieldsByFieldId`), schémas Zod de lecture tolérants dans `src/lib/airtable/schemas/` (toutes les tables). Un test vérifie que chaque champ de `fields.ts` a son schéma. `npm run verifier:lecture` lit toute la base (lecture seule) et liste les données « à vérifier ». Tests : Vitest ; scripts : tsx ; `@types/node` passé en 22 (version de Node utilisée).

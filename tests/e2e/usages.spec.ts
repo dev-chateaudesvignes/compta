@@ -437,26 +437,8 @@ test.describe("Usages 2025 / 2026", () => {
   });
 });
 
-// ---------- 2026 / 2027 : campagne « En cours », vide ----------
-
-test.describe("campagne sans usage (2026 / 2027, vide)", () => {
-  test("l'écran s'affiche sans planter : onglets à 0, aucun tableau, message", async ({ page }) => {
-    const erreurs = surveillerErreurs(page);
-    const reponse = await page.goto("/usages?campagne=2026-2027");
-    expect(reponse?.status(), "statut HTTP").toBeLessThan(400);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Usages\s*—\s*campagne 2026 \/ 2027/);
-    await expect(page.getByRole("button", { name: "Campagne" })).toHaveText(/2026 \/ 2027/);
-    const sous = await textes(groupeOnglets(page).getByRole("button").locator(":scope > :nth-child(2)"));
-    expect(sous.map(espaces)).toEqual(Array(4).fill("aucun usage · 0,00 €"));
-    await expect(ongletSorte(page, "Intrants")).toHaveAttribute("aria-pressed", "true");
-    await expect(tableau(page)).toHaveCount(0);
-    await expect(compteur(page)).toHaveText(nombreUsages(0));
-    await expect(page.getByText("Aucun usage de cette sorte sur la campagne.")).toBeVisible();
-    await choisirOnglet(page, "Tous les usages");
-    await expect(page.getByText("Aucun usage sur la campagne.")).toBeVisible();
-    await pasDePlantage(page, erreurs);
-  });
-});
+// Campagne sans usage : 2026 / 2027 est remplie depuis le 15/12/2026 et une campagne vide n'est pas proposée au menu ;
+// testé sur le faux Airtable (tests/recette/corrections.spec.ts).
 
 // ---------- Navigation ----------
 

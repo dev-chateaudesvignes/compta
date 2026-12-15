@@ -8,7 +8,8 @@
  */
 import { z } from "zod";
 import type { CultureAchat } from "@/lib/calculs/achats";
-import { lireNombreFr } from "@/lib/calculs/livraisons";
+import { dateDansUneCampagne, dateValide, MESSAGE_DATE_HORS_CAMPAGNES, type CampagneDatee } from "@/lib/calculs/dates";
+import { lireNombreFr, messagePoint } from "@/lib/calculs/livraisons";
 import type { AchatStockCalc, CampagneStockCalc, StockProduitCalc, UsageStockCalc } from "@/lib/calculs/stock";
 import { estClose } from "@/lib/calculs/stock";
 import {
@@ -49,9 +50,12 @@ export type ContexteUsage = DonneesStock & {
   campagne: CampagneStockCalc;
   /** N° sortie (ou ID d'usage) modifiée : son produit retourne au disponible avant le contrôle. */
   remplace: string | null;
+  /** Une date n'est acceptée que dans une campagne de la base, sauf celle déjà enregistrée (décision du 15/12/2026). */
+  campagnes?: readonly CampagneDatee[];
+  dateActuelle?: string;
 };
 
-const dateIso = (s: string) => (/^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? s : null);
+const dateIso = (s: string) => (dateValide(s) ? s : null);
 
 /** Saisies texte → nombres (vides retirées ; illisible = NaN, refusé par la répartition). */
 export function saisiesEnNombres(saisies: Readonly<Record<string, string>>): Record<string, number> {
@@ -75,7 +79,9 @@ export type CalculUsage = {
 export function calculerUsage(s: SaisieUsageBrute, ctx: Omit<ContexteUsage, "campagne">): CalculUsage {
   const date = dateIso(s.date);
   const stock = ctx.stocks.find((x) => x.id === s.stockProduitId) ?? null;
-  const quantite = lireNombreFr(s.quantite);
+  // Au millième, comme la valeur écrite : 0,0004 compte comme 0.
+  const lue = lireNombreFr(s.quantite);
+  const quantite = lue === null ? null : Math.round(lue * 1000) / 1000;
   const simulation = stock
     ? simulerSortie({ stock, achats: ctx.achats, usages: ctx.usages, date, quantite, remplace: ctx.remplace })
     : null;
@@ -90,8 +96,10 @@ export function calculerUsage(s: SaisieUsageBrute, ctx: Omit<ContexteUsage, "cam
     cochees: s.cochees.filter((id) => ctx.cultures.some((c) => c.syntheseId === id)),
     saisies: illisible ? {} : saisies,
   });
-  if (illisible && !repartition.erreur)
-    return { date, stock, quantite, simulation, repartition: { ...repartition, erreur: "reste", message: "Une part n'est pas un nombre" } };
+  if (illisible && !repartition.erreur) {
+    const point = Object.values(s.saisies).map(messagePoint).find(Boolean);
+    return { date, stock, quantite, simulation, repartition: { ...repartition, erreur: "reste", message: point ?? "Une part n'est pas un nombre" } };
+  }
   return { date, stock, quantite, simulation, repartition };
 }
 
@@ -132,15 +140,19 @@ export function validerUsage(s: SaisieUsageBrute, ctx: ContexteUsage): ResultatV
   // Une valeur à vérifier : pas d'écriture (prix inconnu).
   const sansPrix = c.stock && c.quantite && c.quantite > 0 && !c.simulation?.erreurQuantite && c.simulation?.valeurEur == null;
   if (sansPrix && !liste.includes("quantite")) liste.push("quantite");
+  const horsCampagnes = !!c.date && !!ctx.campagnes && c.date !== ctx.dateActuelle && !dateDansUneCampagne(ctx.campagnes, c.date);
+  if (horsCampagnes) liste.unshift("date");
 
   if (liste.length) {
     const erreurs: ErreursUsage = {};
     for (const k of liste) {
-      if (k === "date" || k === "produit") erreurs[k] = MESSAGES_USAGE[k];
+      if (k === "date" && horsCampagnes) erreurs.date = MESSAGE_DATE_HORS_CAMPAGNES;
+      else if (k === "date" || k === "produit") erreurs[k] = MESSAGES_USAGE[k];
       else if (k === "quantite")
         erreurs.quantite = sansPrix
           ? "Le prix de ce produit est à vérifier."
-          : (messageQuantite(
+          : (messagePoint(s.quantite) ??
+            messageQuantite(
               c.quantite && c.quantite > 0 ? (c.simulation?.erreurQuantite ?? null) : "vide",
               c.simulation?.disponibleQte ?? 0,
               c.stock?.unite ?? "",

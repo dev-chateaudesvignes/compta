@@ -21,13 +21,13 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/">["searchP
   await exigerSession();
   const { campagne: slug } = await searchParams;
   const toutes = await chargerCampagnes();
-  const { courante, liste } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined);
+  const { courante, liste, choisie } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined);
   const lignes = courante ? await lireParIds(defSynthese, courante.synthese) : [];
   const compte = construireCompte(lignes, courante ?? { aVerifier: [] });
 
   return (
     <div className="page">
-      <BarreHaut active="synthese" campagnes={liste} courante={courante?.nom ? slugCampagne(courante.nom) : undefined} />
+      <BarreHaut active="synthese" campagnes={liste} courante={courante?.nom ? slugCampagne(courante.nom) : undefined} choisie={choisie} />
       <main className="contenu">
         <div className="entete">
           <h1>Compte d&apos;exploitation {courante?.nom ?? ""}</h1>

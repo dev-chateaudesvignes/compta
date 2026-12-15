@@ -4,6 +4,7 @@ import { MESURES_LIVRAISON } from "@/lib/calculs/admin";
 import {
   erreurNouvelleCulture,
   erreursOptionsParcelle,
+  MESSAGE_LIGNE_LIVREE,
   mesuresDansLOrdre,
   planAssolement,
   saisieAssolementSchema,
@@ -31,7 +32,7 @@ describe("erreursOptionsParcelle", () => {
 });
 
 describe("validerAssolement", () => {
-  const ctx = (existantes: AssolementAdminCalc[] = []) => ({ champs, cultures, existantes });
+  const ctx = (existantes: AssolementAdminCalc[] = []) => ({ champs, cultures, existantes, affichees: existantes.map((a) => a.id) });
   it("lignes justes → lignes voulues en nombres", () => {
     const r = validerAssolement(
       [
@@ -75,24 +76,31 @@ describe("validerAssolement", () => {
 });
 
 describe("planAssolement", () => {
+  /** Écran à jour : il montre toutes les lignes de la base. */
+  const plan = (ex: AssolementAdminCalc[], vs: LigneAssolementVoulue[], affichees = ex.map((a) => a.id)) => planAssolement(ex, vs, affichees);
   const v = (id: string | null, ch: string, cu: string, ha: number): LigneAssolementVoulue => ({ id, champId: ch, cultureId: cu, surfaceHa: ha });
   it("rien ne change → aucune écriture", () => {
-    expect(planAssolement([exist(R(20), CH1, BLE, 21)], [v(R(20), CH1, BLE, 21)])).toEqual({ creer: [], modifier: [], supprimer: [] });
+    expect(plan([exist(R(20), CH1, BLE, 21)], [v(R(20), CH1, BLE, 21)])).toEqual({ creer: [], modifier: [], supprimer: [] });
   });
   it("surface modifiée, ligne ajoutée, ligne retirée", () => {
-    const p = planAssolement([exist(R(20), CH1, BLE, 21), exist(R(21), CH2, BLE, 6.58)], [v(R(20), CH1, BLE, 20), v(null, CH2, ORGE, 6.58)]);
+    const p = plan([exist(R(20), CH1, BLE, 21), exist(R(21), CH2, BLE, 6.58)], [v(R(20), CH1, BLE, 20), v(null, CH2, ORGE, 6.58)]);
     expect(p.modifier).toEqual([{ id: R(20), ligne: v(R(20), CH1, BLE, 20) }]);
     expect(p.creer).toEqual([v(null, CH2, ORGE, 6.58)]);
     expect(p.supprimer).toEqual([R(21)]);
   });
   it("rejeu : une ligne ajoutée reprend la ligne déjà créée (même champ et culture)", () => {
-    const p = planAssolement([exist(R(20), CH1, BLE, 21), exist(R(22), CH2, ORGE, 6.58)], [v(R(20), CH1, BLE, 21), v(null, CH2, ORGE, 6.58)]);
+    const p = plan([exist(R(20), CH1, BLE, 21), exist(R(22), CH2, ORGE, 6.58)], [v(R(20), CH1, BLE, 21), v(null, CH2, ORGE, 6.58)]);
     expect(p).toEqual({ creer: [], modifier: [], supprimer: [] });
   });
   it("écart sous 1/10 000 ha ignoré ; ligne « à vérifier » réécrite", () => {
-    expect(planAssolement([exist(R(20), CH1, BLE, 21.00001)], [v(R(20), CH1, BLE, 21)]).modifier).toEqual([]);
+    expect(plan([exist(R(20), CH1, BLE, 21.00001)], [v(R(20), CH1, BLE, 21)]).modifier).toEqual([]);
     const av = { ...exist(R(20), CH1, BLE, 21), aVerifier: [{ cle: "surfaceHa" }] };
-    expect(planAssolement([av], [v(R(20), CH1, BLE, 21)]).modifier).toHaveLength(1);
+    expect(plan([av], [v(R(20), CH1, BLE, 21)]).modifier).toHaveLength(1);
+  });
+  it("ligne ajoutée dans un autre onglet, pas affichée ici : gardée (C-04)", () => {
+    const p = plan([exist(R(20), CH1, BLE, 21), exist(R(23), CH2, BLE, 2)], [v(R(20), CH1, BLE, 20)], [R(20)]);
+    expect(p.supprimer).toEqual([]);
+    expect(p.modifier).toHaveLength(1);
   });
 });
 
@@ -114,5 +122,23 @@ describe("cultures", () => {
   });
   it("schéma d'assolement : ids Airtable seulement", () => {
     expect(saisieAssolementSchema.safeParse([{ id: null, champId: "x", cultureId: null, surface: "1" }]).success).toBe(false);
+  });
+});
+
+describe("ligne d'assolement avec des livraisons (S-14)", () => {
+  const livree = exist(R(20), CH1, BLE, 21, [R(50)]);
+  const valider = (o: object) =>
+    validerAssolement([{ id: R(20), champId: CH1, cultureId: BLE, surface: "21", ...o }], { champs, cultures, existantes: [livree], affichees: [R(20)] });
+  it("culture ou champ changé : refusé ; surface : acceptée", () => {
+    for (const o of [{ cultureId: ORGE }, { champId: CH2 }]) {
+      const r = valider(o);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.erreurs[0]).toContain(MESSAGE_LIGNE_LIVREE);
+    }
+    expect(valider({ surface: "20" }).ok).toBe(true);
+  });
+  it("surface avec un point : message qui montre la bonne écriture", () => {
+    const r = valider({ surface: "20.5" });
+    expect(!r.ok && r.erreurs[0]).toEqual(["Pas de point : écrivez 20,5."]);
   });
 });

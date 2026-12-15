@@ -3,7 +3,7 @@ import { compter, DATE_TEST, lister, nettoyerVentes } from "./airtable-test";
 import { nombreFr, ouvrirOnglet, pasDePlantage, surveillerErreurs } from "./outils";
 
 // Formulaires Vente et Aide PAC : création, erreurs, modification, suppression — relus dans la BASE DE TEST.
-// Recette CLAUDE.md §7 (Vente, Aide PAC). Tout ce qui est créé est daté du 02/01/2001 (DATE_TEST) et supprimé à la fin.
+// Recette CLAUDE.md §7 (Vente, Aide PAC). Tout ce qui est créé est daté du 02/07/2003 (DATE_TEST) et supprimé à la fin.
 
 test.describe.configure({ mode: "serial" });
 
@@ -51,7 +51,7 @@ test.describe("Vente", () => {
 
     await enregistrer(page).dblclick();
     await expect(page.getByRole("status").filter({ hasText: "Vente enregistrée" })).toBeVisible();
-    await expect(page.locator(".recap")).toContainText("02/01/2001");
+    await expect(page.locator(".recap")).toContainText("02/07/2003");
 
     const ventes = await lister("Ventes", DE_TEST);
     expect(ventes).toHaveLength(1);
@@ -87,10 +87,10 @@ test.describe("Vente", () => {
   test("supprimer depuis la liste : « Non, garder » puis « Oui, supprimer »", async ({ page }) => {
     await page.goto("/ventes?campagne=2024-2025");
     await ouvrirOnglet(page, "Blé");
-    const bouton = page.getByRole("button", { name: /Actions pour la vente du 02\/01\/2001/ });
+    const bouton = page.getByRole("button", { name: /Actions pour la vente du 02\/07\/2003/ });
     await bouton.click();
     await page.getByRole("menuitem", { name: "Supprimer" }).click();
-    await expect(page.getByRole("alertdialog")).toContainText("02/01/2001");
+    await expect(page.getByRole("alertdialog")).toContainText("02/07/2003");
     await page.getByRole("button", { name: "Non, garder" }).last().click();
     expect(await compter("Ventes", DE_TEST)).toBe(1);
 

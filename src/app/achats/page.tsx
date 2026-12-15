@@ -5,6 +5,7 @@ import { BarreHaut } from "@/components/BarreHaut";
 import { exigerSession } from "@/lib/auth/session";
 import { chargerAchats } from "@/lib/donnees/achats";
 import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
+import { parametres } from "@/lib/url";
 import { EcranAchatsClient } from "./_achats/EcranAchatsClient";
 import { allegerEcran, lireFiltre, lireOnglet, lireTri, stockVue } from "./_achats/vue";
 
@@ -22,18 +23,18 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/achats">["s
   await exigerSession();
   const params = await searchParams;
   const toutes = await chargerCampagnes();
-  const { courante, liste } = choisirCampagne(toutes, un(params.campagne));
+  const { courante, liste, choisie } = choisirCampagne(toutes, un(params.campagne));
   const { ecran, stocks } = await chargerAchats(courante);
   const campagneSlug = courante?.nom ? slugCampagne(courante.nom) : undefined;
 
   return (
     <div className="page achats">
-      <BarreHaut active="achats" campagnes={liste} courante={campagneSlug} />
+      <BarreHaut active="achats" campagnes={liste} courante={campagneSlug} choisie={choisie} />
       <main className="contenu">
         <div className="entete-ligne">
           <h1>Achats — campagne {courante?.nom ?? ""}</h1>
           {campagneSlug ? (
-            <Link href={`/achats/nouvel?campagne=${campagneSlug}${un(params.famille) ? `&famille=${encodeURIComponent(un(params.famille)!)}` : ""}`} className="bouton-nouveau">
+            <Link href={`/achats/nouvel${parametres({ campagne: choisie && campagneSlug, famille: un(params.famille) })}`} className="bouton-nouveau">
               <span aria-hidden="true" className="plus">+</span> Nouvel achat
             </Link>
           ) : (

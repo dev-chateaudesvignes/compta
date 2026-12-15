@@ -27,6 +27,9 @@ import type { AchatStockCalc, StockProduitCalc, UsageStockCalc } from "@/lib/cal
 import { culturesUsage, prochainNumeroSortie } from "@/lib/calculs/usages";
 import { estRecId } from "@/lib/formulaires/achat";
 import { planSortie, type DonneesStock, type PartEcrite, type SortieEcrite } from "@/lib/formulaires/usage";
+import { calculerUsage, type SaisieUsageBrute } from "@/lib/formulaires/usage";
+import { creeDepuisEssais } from "@/lib/formulaires/essais";
+import { assurerUnique } from "./numero-unique";
 import { revaloriserStocks } from "./revalorisation";
 
 const FU = TABLES.usages.fields;
@@ -96,25 +99,54 @@ export async function chargerContexteUsage(campagne: Campagne): Promise<Contexte
   };
 }
 
-/** Usages d'une sortie : par N° sortie, ou l'usage lui-même pour une sortie sans N° (« rec… »). */
+const usagesDuNumero = (numero: string) => lire(defUsages, `{${FU.numeroSortie.id}}=${JSON.stringify(numero)}`);
+
+/**
+ * Usages d'une sortie : par N° sortie, ou l'usage lui-même pour une sortie sans N° (« rec… ») ; si elle a reçu un N°
+ * depuis, tous les usages de ce N°.
+ */
 export async function lireSortie(numero: string): Promise<UsageLu[]> {
-  if (estRecId(numero)) return (await lireParIds(defUsages, [numero])).filter((u) => u.stockProduit);
-  return lire(defUsages, `{${FU.numeroSortie.id}}=${JSON.stringify(numero)}`);
+  if (!estRecId(numero)) return usagesDuNumero(numero);
+  const us = (await lireParIds(defUsages, [numero])).filter((u) => u.stockProduit);
+  return us[0]?.numeroSortie ? usagesDuNumero(us[0].numeroSortie) : us;
+}
+
+function sortiesDeLAnnee(anneeRecolte: number): Promise<UsageLu[]> {
+  const prefixe = `S-${anneeRecolte}-`;
+  return lire(defUsages, `LEFT({${FU.numeroSortie.id}}, ${prefixe.length})=${JSON.stringify(prefixe)}`);
 }
 
 /** N° de la prochaine sortie de l'année de récolte : `S-2026-0001`… */
-export async function numeroNouvelleSortie(anneeRecolte: number): Promise<string> {
-  const prefixe = `S-${anneeRecolte}-`;
-  const usages = await lire(defUsages, `LEFT({${FU.numeroSortie.id}}, ${prefixe.length})=${JSON.stringify(prefixe)}`);
-  return prochainNumeroSortie(anneeRecolte, usages);
+const numeroNouvelleSortie = async (anneeRecolte: number) => prochainNumeroSortie(anneeRecolte, await sortiesDeLAnnee(anneeRecolte));
+
+/** Usages écrits par les essais précédents d'une nouvelle sortie : mêmes date, produit, culture et quantité, et récents. */
+export async function retrouverSortie(
+  anneeRecolte: number,
+  essais: { ecouleMs: number; saisies: readonly SaisieUsageBrute[] },
+  ctx: ContexteFormulaireUsage,
+): Promise<UsageLu[]> {
+  const recent = creeDepuisEssais(essais);
+  const mil = (x: number | null | undefined) => Math.round((x ?? 0) * 1000);
+  const voulus = essais.saisies.map((s) => calculerUsage(s, { ...ctx, remplace: null }));
+  return (await sortiesDeLAnnee(anneeRecolte)).filter(
+    (u) =>
+      recent(u) &&
+      voulus.some(
+        (v) =>
+          v.date === u.date &&
+          v.stock?.id === u.stockProduit &&
+          v.repartition.parts.some((p) => p.cochee && p.syntheseId === u.synthese && mil(p.quantite) === mil(u.quantite)),
+      ),
+  );
 }
 
 /**
- * Écrit la sortie `numero` telle que voulue (création ou modification), puis revalorise les sorties suivantes du
- * produit (et de l'ancien produit s'il a changé). Renvoie le nombre d'autres sorties revalorisées.
+ * Écrit la sortie telle que voulue, puis revalorise les sorties suivantes du produit (et de l'ancien produit s'il a
+ * changé). `existants` = usages de la sortie modifiée (ou d'un essai interrompu), [] pour une nouvelle. Une sortie sans
+ * N° (nouvelle, ou ancienne à sa première modification) en reçoit un, changé s'il est pris au même moment par un autre.
+ * Renvoie le nombre d'autres sorties revalorisées.
  */
-export async function enregistrerSortie(numero: string, voulu: SortieEcrite): Promise<number> {
-  const existants = await lireSortie(numero);
+export async function enregistrerSortie(anneeRecolte: number, existants: readonly UsageLu[], voulu: SortieEcrite): Promise<number> {
   const plan = planSortie(
     existants.map((u) => ({
       id: u.id,
@@ -128,21 +160,35 @@ export async function enregistrerSortie(numero: string, voulu: SortieEcrite): Pr
     })),
     voulu,
   );
-  // Une sortie sans N° (base modifiée à la main) en reçoit un seulement si elle est réécrite.
-  const n = estRecId(numero) ? null : numero;
+  const actuel = existants.find((u) => u.numeroSortie)?.numeroSortie;
+  const n = actuel ?? (await numeroNouvelleSortie(anneeRecolte));
   const champs = (p: PartEcrite): ChampsEcrits => ({
     [FU.synthese.id]: [p.syntheseId],
     [FU.sorte.id]: "Intrants",
     [FU.famille.id]: voulu.famille,
     [FU.stockProduit.id]: [voulu.stockProduitId],
-    [FU.numeroSortie.id]: n ?? existants[0]?.numeroSortie ?? null,
+    [FU.numeroSortie.id]: n,
     [FU.date.id]: voulu.date,
     [FU.quantite.id]: p.quantite,
     [FU.montantEur.id]: p.montantEur,
     [FU.mode.id]: p.mode,
   });
-  await creerPlusieursBrut("usages", plan.creer.map(champs));
-  await modifierPlusieursBrut("usages", plan.modifier.map((m) => ({ id: m.id, champs: champs(m.part) })));
+  const crees = await creerPlusieursBrut("usages", plan.creer.map(champs));
+  const vus = new Set([...plan.modifier.map((m) => m.id), ...plan.supprimer]);
+  await modifierPlusieursBrut("usages", [
+    ...plan.modifier.map((m) => ({ id: m.id, champs: champs(m.part) })),
+    ...existants.filter((u) => !vus.has(u.id) && u.numeroSortie !== n).map((u) => ({ id: u.id, champs: { [FU.numeroSortie.id]: n } })),
+  ]);
+  // Aussi après une reprise : l'essai interrompu n'a peut-être pas eu le temps de vérifier.
+  const gardes = [...crees, ...existants.map((u) => u.id).filter((id) => !plan.supprimer.includes(id))];
+  if (gardes.length)
+    await assurerUnique({
+      numero: n,
+      miens: new Set([...gardes, ...plan.supprimer]),
+      porteurs: usagesDuNumero,
+      suivant: () => numeroNouvelleSortie(anneeRecolte),
+      renumeroter: (x) => modifierPlusieursBrut("usages", gardes.map((id) => ({ id, champs: { [FU.numeroSortie.id]: x } }))),
+    });
   await supprimerPlusieursBrut("usages", plan.supprimer);
   const autres = await revaloriserStocks([voulu.stockProduitId, ...existants.map((u) => u.stockProduit)]);
   return autres;

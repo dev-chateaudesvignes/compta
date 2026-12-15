@@ -35,6 +35,7 @@ import {
   type Texte,
 } from "./livraisons";
 
+import { auPlusFortReste } from "./prorata";
 export { lireNombreFr } from "./livraisons";
 export type { Cellule, Texte };
 
@@ -511,6 +512,10 @@ export function repartirAidePac(entree: {
     proposeesCts.set(c.syntheseId, v);
     acc += v;
   });
+  if ([...proposeesCts.values()].some((v) => v < 0)) {
+    const v = auPlusFortReste(resteAPartagerCts, libres.map((c) => c.surfaceHa ?? 0));
+    libres.forEach((c, i) => proposeesCts.set(c.syntheseId, v[i]));
+  }
 
   const parts = cultures.map((c): PartAidePac => {
     const s = saisie(c.syntheseId);
@@ -529,7 +534,7 @@ export function repartirAidePac(entree: {
   const totalCts = parts.reduce((a, p) => a + cts(p.retenueEur), 0);
   const resteEur = m === null ? 0 : (cts(m) - totalCts) / 100;
   const erreurs: RepartitionAidePac["erreurs"] = [];
-  if (!m) erreurs.push("montant");
+  if (!m || cts(m) === 0) erreurs.push("montant");
   else if (resteEur !== 0) erreurs.push("reste");
   return {
     parts,

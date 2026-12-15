@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { OngletsCulture } from "@/components/OngletsCulture";
 import { slugNom, type OngletVue } from "@/components/onglets";
+import { parametres } from "@/lib/url";
 import { exigerSession } from "@/lib/auth/session";
 import { resumeOnglet, sousTitreOnglet, type OngletVentes } from "@/lib/calculs/ventes";
 import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
@@ -36,7 +37,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/ventes">["s
   await exigerSession();
   const { campagne: slug, culture: slugChoisi } = await searchParams;
   const toutes = await chargerCampagnes();
-  const { courante, liste } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined);
+  const { courante, liste, choisie } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined);
   const ecran = await chargerVentes(courante);
 
   const onglets = ecran.onglets.map((o) => complet(o, slugNom(o.nom.valeur, o.cultureId ?? o.syntheseId)));
@@ -48,16 +49,16 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/ventes">["s
 
   return (
     <div className="page ventes">
-      <BarreHaut active="ventes" campagnes={liste} courante={campagneSlug} />
+      <BarreHaut active="ventes" campagnes={liste} courante={campagneSlug} choisie={choisie} />
       <main className="contenu">
         <div className="entete-ligne">
           <h1>Ventes — campagne {courante?.nom ?? ""}</h1>
           <div className="boutons-entete">
-            <Link href={`/ventes/aide-pac/nouvelle${campagneSlug ? `?campagne=${campagneSlug}` : ""}`} className="bouton-nouveau secondaire">
+            <Link href={`/ventes/aide-pac/nouvelle${parametres({ campagne: choisie && campagneSlug })}`} className="bouton-nouveau secondaire">
               <span aria-hidden="true" className="plus">+</span> Aides PAC
             </Link>
             <Link
-              href={`/ventes/nouvelle?${campagneSlug ? `campagne=${campagneSlug}&` : ""}${cur && cur.slug !== SLUG_SANS_CULTURE ? `culture=${cur.slug}` : ""}`}
+              href={`/ventes/nouvelle${parametres({ campagne: choisie && campagneSlug, culture: cur && cur.slug !== SLUG_SANS_CULTURE && cur.slug })}`}
               className="bouton-nouveau"
             >
               <span aria-hidden="true" className="plus">+</span> Nouvelle vente

@@ -23,6 +23,7 @@ import { stockProduit as defStock } from "@/lib/airtable/schemas/stock-produit";
 import { synthese as defSynthese } from "@/lib/airtable/schemas/synthese";
 import { usages as defUsages } from "@/lib/airtable/schemas/usages";
 import { culturesAchat, prochaineCleFacture, type CultureAchat } from "@/lib/calculs/achats";
+import { normaliser } from "@/lib/calculs/recherche";
 import {
   achatEcrit,
   estRecId,
@@ -35,6 +36,9 @@ import {
   type ProduitCatalogue,
   type UsageVoulu,
 } from "@/lib/formulaires/achat";
+import { empreinteFacture, type EmpreinteFacture } from "@/lib/formulaires/empreinte-achat";
+import { creeDepuisEssais } from "@/lib/formulaires/essais";
+import { assurerUnique } from "./numero-unique";
 import { revaloriserStocks } from "./revalorisation";
 
 const FA = TABLES.achats.fields;
@@ -82,6 +86,11 @@ export async function lireFacture(cle: string): Promise<FactureLue> {
   if (estRecId(cle)) lignes = (await lireParIds(defAchats, [cle])).filter((a) => !a.cleFacture);
   else if (/^[\w-]{1,40}$/.test(cle)) lignes = await lire(defAchats, formuleCle(cle));
   else lignes = [];
+  return completer(cle, lignes);
+}
+
+/** Usages et produits des lignes lues. */
+async function completer(cle: string, lignes: AchatLu[]): Promise<FactureLue> {
   const [usages, stocks] = await Promise.all([
     lireParIds(defUsages, [...new Set(lignes.flatMap((a) => a.usages))]),
     lireParIds(defStock, [...new Set(lignes.flatMap((a) => (a.stockProduit ? [a.stockProduit] : [])))]),
@@ -95,12 +104,46 @@ export async function lireFacture(cle: string): Promise<FactureLue> {
   return { cle, lignes, usages, produitDeLigne, campagneId: lignes.find((a) => a.campagne)?.campagne };
 }
 
-/** Clé d'une nouvelle facture de la campagne : `AANN-A001`, `AANN-A002`… (décision du 10/12). */
-export async function cleNouvelleFacture(anneeRecolte: number): Promise<string> {
+/** Lignes des factures saisies dans l'app pour la campagne (clé `AANN-A…`). */
+async function lignesDeLApp(anneeRecolte: number): Promise<AchatLu[]> {
   const aann = `${String((anneeRecolte - 1) % 100).padStart(2, "0")}${String(anneeRecolte % 100).padStart(2, "0")}-A`;
-  const existantes = await lire(defAchats, `LEFT({${FA.cleFacture.id}}, ${aann.length})=${JSON.stringify(aann)}`);
-  return prochaineCleFacture(anneeRecolte, existantes);
+  return lire(defAchats, `LEFT({${FA.cleFacture.id}}, ${aann.length})=${JSON.stringify(aann)}`);
 }
+
+/** Clé d'une nouvelle facture de la campagne : `AANN-A001`, `AANN-A002`… (décision du 10/12). */
+const cleNouvelleFacture = async (anneeRecolte: number) => prochaineCleFacture(anneeRecolte, await lignesDeLApp(anneeRecolte));
+
+const cts = (x: number | null | undefined) => Math.round((x ?? 0) * 100);
+
+/**
+ * Lignes écrites par les essais précédents d'une nouvelle facture (réponse perdue, arrêt en route), reconnues à leurs
+ * valeurs et à leur heure de création. Jamais par la clé seule : une autre personne peut avoir reçu la même.
+ */
+export async function retrouverFacture(anneeRecolte: number, ecouleMs: number, essais: readonly AchatEcrit[]): Promise<FactureLue | undefined> {
+  const recente = creeDepuisEssais({ ecouleMs });
+  const lignes = (await lignesDeLApp(anneeRecolte)).filter(
+    (a) =>
+      recente(a) &&
+      essais.some(
+        (e) =>
+          a.date === e.date &&
+          (a.fournisseur ?? "") === (e.fournisseur ?? "") &&
+          (a.numeroFacture ?? "") === (e.numeroFacture ?? "") &&
+          e.lignes.some(
+            (l) =>
+              a.type === l.type &&
+              a.famille === l.famille &&
+              (a.quantite ?? null) === l.quantite &&
+              cts(a.montantProduitEur) === cts(l.montantProduitEur) &&
+              cts(a.taxesEur) === cts(l.taxesEur),
+          ),
+      ),
+  );
+  return lignes.length ? completer(lignes[0].cleFacture!, lignes) : undefined;
+}
+
+/** État de la facture à l'ouverture du formulaire (pour refuser d'écraser la modification d'un autre). */
+export const empreinteDe = (f: FactureLue): EmpreinteFacture => empreinteFacture(f.lignes, f.usages, f.produitDeLigne);
 
 // ---------- Écriture ----------
 
@@ -113,7 +156,8 @@ async function resoudreProduits(lignes: readonly LigneEcrite[]): Promise<{ ids: 
   for (const l of lignes) {
     if (!l.produit || "id" in l.produit) continue;
     if (produitDuNom(catalogue, l.famille, l.produit.nouveau)) continue;
-    aCreer.set(`${l.famille}|${l.produit.nouveau.toLowerCase()}`, { nom: l.produit.nouveau, famille: l.famille, unite: l.produit.unite });
+    // Même comparaison que `produitDuNom` : accents et majuscules ignorés.
+    aCreer.set(`${l.famille}|${normaliser(l.produit.nouveau.trim())}`, { nom: l.produit.nouveau, famille: l.famille, unite: l.produit.unite });
   }
   const crees = await creerPlusieursBrut(
     "produits",
@@ -160,24 +204,31 @@ async function resoudreStocks(campagne: Campagne, produitIds: readonly (string |
 const egal = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
- * Enregistre la facture `cle` (nouvelle ou existante) telle que voulue, puis revalorise les sorties de stock des
- * produits touchés ; renvoie le nombre de sorties revalorisées. `LignesDisparues` : une ligne du formulaire n'est plus
+ * Enregistre la facture telle que voulue (`cle` absente = nouvelle : le numéro est donné ici, et changé s'il est pris au
+ * même moment par un autre), puis revalorise les sorties de stock des produits touchés ; renvoie sa clé et le nombre de
+ * sorties revalorisées. `LignesDisparues` : une ligne du formulaire n'est plus
  * dans la facture (supprimée ailleurs).
  */
 export async function enregistrerAchat(entree: {
-  cle: string;
+  cle?: string;
+  /** Nouvelle facture : lignes écrites par un essai interrompu (`retrouverFacture`). */
+  reprise?: FactureLue;
   campagne: Campagne;
   voulu: AchatEcrit;
   /** Fournisseur affiché au départ (Modifier) : s'il n'a pas changé, `Fournisseur` vide n'est pas rempli. */
   fournisseurInitial?: string;
-}): Promise<number> {
+}): Promise<{ cle: string | null; autres: number }> {
   const { campagne, fournisseurInitial } = entree;
   const voulu = achatEcrit.parse(entree.voulu);
-  const facture = await lireFacture(entree.cle);
+  const facture: FactureLue = entree.cle
+    ? await lireFacture(entree.cle)
+    : (entree.reprise ?? { cle: "", lignes: [], usages: [], produitDeLigne: {} });
   const plan = planLignes(facture.lignes, voulu.lignes);
   if (plan.disparues.length) throw new LignesDisparues();
   // Une ligne sans Clé facture reçoit une clé d'app si la facture en a besoin (plusieurs lignes).
-  const cle = estRecId(entree.cle) ? (voulu.lignes.length > 1 ? await cleNouvelleFacture(campagne.anneeDeRecolte!) : null) : entree.cle;
+  const sansCle = entree.cle !== undefined && estRecId(entree.cle);
+  const numeroter = entree.cle === undefined || (sansCle && voulu.lignes.length > 1);
+  let cle = numeroter ? (entree.reprise?.cle ?? (await cleNouvelleFacture(campagne.anneeDeRecolte!))) : sansCle ? null : entree.cle!;
 
   const { ids: produitIds, noms } = await resoudreProduits(voulu.lignes);
   const stockDuProduit = await resoudreStocks(campagne, produitIds, noms);
@@ -237,6 +288,16 @@ export async function enregistrerAchat(entree: {
     return Object.keys(champs).length ? [{ id: a.id, champs }] : [];
   });
   await modifierPlusieursBrut("achats", modifs);
+  if (numeroter) {
+    const lignes = [...achatIdDe.values()];
+    cle = await assurerUnique({
+      numero: cle!,
+      miens: new Set([...lignes, ...facture.lignes.map((a) => a.id)]),
+      porteurs: (n) => lire(defAchats, formuleCle(n)),
+      suivant: () => cleNouvelleFacture(campagne.anneeDeRecolte!),
+      renumeroter: (n) => modifierPlusieursBrut("achats", lignes.map((id) => ({ id, champs: { [FA.cleFacture.id]: n } }))),
+    });
+  }
 
   // 2. Usages de chaque ligne.
   const cultures = new Set(campagne.synthese);
@@ -288,7 +349,7 @@ export async function enregistrerAchat(entree: {
   const utilises = new Set(produitIds.flatMap((p) => (p ? [stockDuProduit.get(p)] : [])));
   await nettoyerStocksVides(avant.filter((s) => !utilises.has(s)));
   // 4. Sorties de stock des produits touchés : revalorisées au PMP glissant (decisions.md 14/12).
-  return revaloriserStocks([...avant, ...utilises]);
+  return { cle, autres: await revaloriserStocks([...avant, ...utilises]) };
 }
 
 async function supprimerLignes(ids: readonly string[], facture: FactureLue): Promise<void> {

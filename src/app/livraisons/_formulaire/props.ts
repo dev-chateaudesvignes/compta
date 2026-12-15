@@ -19,6 +19,3 @@ export function propsFormulaire(campagne: Campagne, choix: ChoixCultureVue[]) {
   const retours = Object.fromEntries(choix.map((c) => [c.cultureId, `${retour}&culture=${slugNom(c.nom, c.cultureId)}`]));
   return { campagne: { slug, nom: campagne.nom! }, cultures, retours, retour };
 }
-
-/** Date du jour en France (aaaa-mm-jj), proposée par défaut. */
-export const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });

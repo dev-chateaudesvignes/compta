@@ -4,6 +4,17 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import type { ChoixCampagne as Choix } from "@/lib/donnees/campagnes";
 
+/**
+ * Page de la même rubrique dans une autre campagne. « Modifier » porte sur une ligne d'UNE campagne : retour à la liste
+ * (S-17) ; « Nouvelle campagne » : retour à la synthèse.
+ */
+function adresse(chemin: string, slug: string): string {
+  if (chemin === "/nouvelle-campagne") return `/?campagne=${slug}`;
+  if (!chemin.endsWith("/modifier")) return `${chemin}?campagne=${slug}`;
+  const rubrique = `/${chemin.split("/")[1]}`;
+  return `${rubrique}?campagne=${slug}${chemin.startsWith("/admin/champs/") ? "&onglet=champs" : ""}`;
+}
+
 export function ChoixCampagne({ campagnes, courante }: { campagnes: Choix[]; courante?: string }) {
   const [ouvert, setOuvert] = useState(false);
   const chemin = usePathname();
@@ -19,10 +30,11 @@ export function ChoixCampagne({ campagnes, courante }: { campagnes: Choix[]; cou
       {ouvert && (
         <div role="listbox" aria-label="Campagnes" className="liste-campagnes">
           {campagnes.map((c) => (
-            <Link key={c.slug} role="option" aria-selected={c.slug === courante} href={`${chemin}?campagne=${c.slug}`} onClick={() => setOuvert(false)} className={c.slug === courante ? "on" : ""}>
+            <Link key={c.slug} role="option" aria-selected={c.slug === courante} href={adresse(chemin, c.slug)} onClick={() => setOuvert(false)} className={c.slug === courante ? "on" : ""}>
               {c.nom}
             </Link>
           ))}
+          <Link href="/nouvelle-campagne" onClick={() => setOuvert(false)} className="nouvelle">+ Nouvelle campagne</Link>
         </div>
       )}
     </div>

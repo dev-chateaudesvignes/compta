@@ -495,6 +495,7 @@ export type PropositionReport = {
   produitId: string;
   stockProduitId: string;
   nom: Texte;
+  famille: string | null;
   unite: string;
   /** Quantité proposée en gris = quantité restante au 30/06 de N-1. */
   quantite: number;
@@ -507,32 +508,39 @@ export type PropositionReport = {
 };
 
 /**
- * Report d'une campagne close vers la suivante : quantité et valeur restantes au 30/06 de N-1, produit par produit
- * (= `Stock au 30/06` de la base pour les campagnes importées, pris tel quel ; sinon état final du rejeu). Un
- * produit sans stock n'est pas reporté (CLAUDE.md §7).
+ * Report d'une campagne vers la suivante : quantité et valeur restantes, produit par produit.
+ * - Campagne close (ou non précisée) : `Stock au 30/06` de la base, pris tel quel ; sinon état final du rejeu.
+ * - Campagne en cours : toujours l'état final du rejeu. Le `Stock au 30/06` de la base n'y est pas significatif (0
+ *   pour une campagne saisie dans l'app, valeur provisoire pour un import partiel).
+ * Un produit sans stock n'est pas reporté (CLAUDE.md §7). Campagne en cours : un stock « à vérifier » reste proposé,
+ * même à 0, pour ne pas disparaître sans être vu.
  */
 export function propositionsReport(entree: {
   stocks: readonly StockProduitCalc[];
   achats: readonly AchatStockCalc[];
   usages: readonly UsageStockCalc[];
+  campagne?: CampagneStockCalc;
 }): PropositionReport[] {
+  const close = !entree.campagne || estClose(entree.campagne);
   return etatsDeLaCampagne({ ...entree, campagne: { statut: "Terminée" } })
-    .filter((e) => e.produitId && (e.stockAu3006Qte.valeur ?? 0) > 0)
+    .filter((e) => e.produitId)
     .map((e) => {
-      const quantite = e.stockAu3006Qte.valeur ?? 0;
-      const valeurEur = e.stockAu3006Eur.valeur;
+      const quantite = Math.max(0, close ? (e.stockAu3006Qte.valeur ?? 0) : e.rejeu.quantite);
+      const valeurEur = close ? e.stockAu3006Eur.valeur : quantite > 0 ? e.rejeu.valeurEur : 0;
       return {
         produitId: e.produitId as string,
         stockProduitId: e.stockProduitId,
         nom: e.nom,
+        famille: e.famille,
         unite: e.unite,
         quantite,
         valeurEur,
-        pmp: valeurEur === null ? null : valeurEur / quantite,
+        pmp: quantite > 0 ? (valeurEur === null ? null : valeurEur / quantite) : e.rejeu.pmp,
         stockAu3006Eur: valeurEur,
-        aVerifier: e.aVerifier || e.stockAu3006Eur.aVerifier,
+        aVerifier: e.aVerifier || (close && e.stockAu3006Eur.aVerifier),
       };
-    });
+    })
+    .filter((p) => p.quantite > 0 || (!close && p.aVerifier));
 }
 
 /** Valeur reportée pour une quantité tapée : la proposition si la quantité n'a pas changé, sinon quantité × PMP. */

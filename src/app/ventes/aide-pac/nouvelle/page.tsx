@@ -19,7 +19,8 @@ export default function PageNouvelleAidePac({ searchParams }: PageProps<"/ventes
 async function Contenu({ searchParams }: { searchParams: PageProps<"/ventes/aide-pac/nouvelle">["searchParams"] }) {
   await exigerSession();
   const { campagne: slug } = await searchParams;
-  const { courante, liste } = choisirCampagne(await chargerCampagnes(), typeof slug === "string" ? slug : undefined);
+  const toutes = await chargerCampagnes();
+  const { courante, liste, choisie } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined, "vente");
   const campagneSlug = courante?.nom ? slugCampagne(courante.nom) : undefined;
   const { synthese } = courante ? await chargerContexteVente(courante) : { synthese: [] };
   const cultures = culturesAidePac(synthese);
@@ -27,7 +28,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/ventes/aide
   if (!courante || cultures.length === 0) {
     return (
       <div className="page ventes">
-        <BarreHaut active="ventes" campagnes={liste} courante={campagneSlug} />
+        <BarreHaut active="ventes" campagnes={liste} courante={campagneSlug} choisie={choisie} />
         <main className="contenu">
           <h1>Nouvelle aide PAC</h1>
           <p className="aucune">Aucune culture avec une surface dans cette campagne.</p>
@@ -39,7 +40,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/ventes/aide
   const { campagne, retour } = liensVentes(courante, synthese);
   return (
     <div className="page ventes">
-      <BarreHaut active="ventes" campagnes={liste} courante={campagneSlug} />
+      <BarreHaut active="ventes" campagnes={liste} courante={campagneSlug} choisie={choisie} />
       <FormulaireAidePac campagne={campagne} retour={retour} cultures={cultures} initiale={{ date: "", montantEur: "", parts: {} }} />
     </div>
   );

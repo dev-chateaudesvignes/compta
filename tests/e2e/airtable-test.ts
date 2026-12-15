@@ -55,10 +55,11 @@ export async function nettoyerLivraisons(): Promise<number> {
 }
 
 /**
- * Date qui marque les ventes et aides PAC créées par les tests (aucune vente réelle à cette date) :
+ * Date qui marque les ventes et aides PAC créées par les tests (aucune vente réelle à cette date ;
+ * dans la campagne 2003 / 2004, car une date hors de toute campagne est refusée) :
  * le formulaire Vente n'a pas de champ Note où écrire [TEST-AUTO].
  */
-export const DATE_TEST = "2001-01-02";
+export const DATE_TEST = "2003-07-02";
 
 /** Supprime les ventes de test (date DATE_TEST). */
 export async function nettoyerVentes(): Promise<number> {
@@ -127,4 +128,19 @@ export async function nettoyerAdmin(): Promise<number> {
   await supprimer("Synthèse", synthese.map((r) => r.id));
   await supprimer("Cultures", cultures.map((r) => r.id));
   return assol.size + champs.length + parcelles.length + synthese.length + cultures.length;
+}
+
+/**
+ * Supprime une campagne créée par les tests et tout ce qu'elle contient (lignes d'achat, Stock produit, Synthèse,
+ * assolement, champs). Refusé si elle a des ventes, des livraisons ou des usages : ce ne serait plus un test.
+ */
+export async function supprimerCampagneDeTest(nom: string): Promise<void> {
+  for (const c of await lister("Campagnes", `{Nom}=${JSON.stringify(nom)}`)) {
+    const liens = (k: string) => (c.fields[k] as string[] | undefined) ?? [];
+    const synthese = (await lister("Synthèse", "TRUE()")).filter((s) => liens("Synthèse").includes(s.id));
+    if (synthese.some((s) => ["Ventes", "Livraisons", "Usages"].some((k) => ((s.fields[k] as string[] | undefined) ?? []).length)))
+      throw new Error(`La campagne ${nom} contient des saisies : suppression refusée.`);
+    for (const t of ["Achats", "Stock produit", "Assolement", "Synthèse", "Champs"]) await supprimer(t, liens(t));
+    await supprimer("Campagnes", [c.id]);
+  }
 }

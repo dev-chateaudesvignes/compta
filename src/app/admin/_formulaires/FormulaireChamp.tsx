@@ -5,6 +5,8 @@
  * somme des parts des parcelles choisies.
  */
 import { useState, useTransition } from "react";
+import { appeler } from "@/components/envoi";
+import { Neuf } from "@/components/Neuf";
 import {
   optionsParcelles,
   parcellesChoisies,
@@ -13,7 +15,7 @@ import {
   type ChampCalc,
   type ParcelleCalc,
 } from "@/lib/calculs/admin";
-import { enregistrerChampAction } from "../actions";
+import { enregistrerChampAction, type ResultatFormulaire } from "../actions";
 import { attrs, Bandeau, Case, Entete, Fait, Pied } from "./communs";
 
 export type SaisieChampForm = { nom: string; parcelles: string[]; surfacePac: string };
@@ -29,7 +31,11 @@ type Props = {
 
 const texteHa = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: 4 });
 
-export function FormulaireChamp({ id, campagne, parcelles, champs, initiale, retour }: Props) {
+export function FormulaireChamp(props: Props) {
+  return <Neuf signature={JSON.stringify(props.initiale)} formulaire={Formulaire} props={props} />;
+}
+
+function Formulaire({ id, campagne, parcelles, champs, initiale, retour, enregistre }: Props & { enregistre: () => void }) {
   const modifier = id !== undefined;
   const [s, setS] = useState<SaisieChampForm>(initiale);
   const [recherche, setRecherche] = useState<string | null>(null);
@@ -46,8 +52,12 @@ export function FormulaireChamp({ id, campagne, parcelles, champs, initiale, ret
   function enregistrer() {
     if (enCours) return;
     demarrer(async () => {
-      const r = await enregistrerChampAction({ id, campagne: campagne.slug, saisie: s });
+      const r = await appeler<ResultatFormulaire<CaseChamp>>(
+        () => enregistrerChampAction({ id, campagne: campagne.slug, saisie: s }),
+        (message) => ({ ok: false, erreurs: {}, bandeau: message }),
+      );
       if (r.ok) {
+        enregistre();
         setRecap(r.recap);
         setErreurs({});
         setBandeau(null);

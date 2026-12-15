@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
 import { ChampRecherche } from "@/components/ChampRecherche";
+import { useEnQuittant } from "@/components/Neuf";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
 import { supprimerAchatAction } from "../actions";
 import { FILTRE_PAR_DEFAUT, FAMILLES_INTRANTS, listerFactures, suggestionsFactures, texteNombreFactures, TRIS, type EcranAchats, type Tri } from "@/lib/calculs/achats";
@@ -58,6 +59,7 @@ export function EcranAchatsClient({
   const [recherche, setRecherche] = useState(rechercheInitiale);
   const [tri, setTri] = useState<Tri>(triInitial);
   const [menu, setMenu] = useState<string | null>(null);
+  useEnQuittant(() => setMenu(null));
   const [onglet, setOnglet] = useState<Onglet>(ongletInitial);
   const [aSupprimer, setASupprimer] = useState<{ id: string; question: string } | null>(null);
   const router = useRouter();

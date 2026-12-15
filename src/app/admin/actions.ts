@@ -171,11 +171,17 @@ export async function supprimerChampAction(id: string): Promise<ResultatSimple> 
 
 // ---------- Assolement ----------
 
-export type ResultatAssolementAction = { ok: true } | { ok: false; erreurs: string[][]; bandeau: string };
+/** `ids` : ligne enregistrée de chaque ligne envoyée, dans l'ordre. */
+export type ResultatAssolementAction = { ok: true; ids: string[] } | { ok: false; erreurs: string[][]; bandeau: string };
 
-export async function enregistrerAssolementAction(brut: { campagne: string; lignes: z.input<typeof saisieAssolementSchema> }): Promise<ResultatAssolementAction> {
+export async function enregistrerAssolementAction(brut: {
+  campagne: string;
+  lignes: z.input<typeof saisieAssolementSchema>;
+  /** Lignes affichées au départ (une ligne ajoutée entre-temps ailleurs ne doit pas être supprimée). */
+  affichees: string[];
+}): Promise<ResultatAssolementAction> {
   await exigerSession();
-  const e = z.strictObject({ campagne: z.string().max(40), lignes: saisieAssolementSchema }).safeParse(brut);
+  const e = z.strictObject({ campagne: z.string().max(40), lignes: saisieAssolementSchema, affichees: z.array(ID).max(300) }).safeParse(brut);
   if (!e.success) return { ok: false, erreurs: [], bandeau: MSG_PANNE };
   try {
     const toutes = await chargerCampagnes();
@@ -185,10 +191,9 @@ export async function enregistrerAssolementAction(brut: { campagne: string; lign
     const champsCampagne = champs
       .filter((c) => c.campagne === campagne.id)
       .map((c) => ({ id: c.id, nom: { valeur: c.nom ?? null, aVerifier: false }, surfacePacHa: { valeur: c.surfacePacHa ?? null, aVerifier: false } }));
-    const r = validerAssolement(e.data.lignes, { champs: champsCampagne, cultures: new Set(cultures.map((c) => c.id)), existantes });
+    const r = validerAssolement(e.data.lignes, { champs: champsCampagne, cultures: new Set(cultures.map((c) => c.id)), existantes, affichees: e.data.affichees });
     if (!r.ok) return r;
-    await enregistrerAssolement(campagne, r.lignes);
-    return { ok: true };
+    return { ok: true, ids: await enregistrerAssolement(campagne, r.lignes, e.data.affichees) };
   } catch (err) {
     logError("admin.assolement", err, { campagne: e.data.campagne });
     return {

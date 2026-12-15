@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
 import { ChampRecherche } from "@/components/ChampRecherche";
+import { useEnQuittant } from "@/components/Neuf";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
 import { listerUsages, ongletsUsages, suggestionsRecherche, ONGLET_PAR_DEFAUT, TRIS_USAGES, type EcranUsages, type TriUsages } from "@/lib/calculs/usages";
 import { supprimerUsageAction } from "../actions";
@@ -34,6 +35,7 @@ export function EcranUsagesClient({
   const [recherche, setRecherche] = useState(rechercheInitiale);
   const [tri, setTri] = useState<TriUsages>(triInitial);
   const [menu, setMenu] = useState<string | null>(null);
+  useEnQuittant(() => setMenu(null));
   const [aSupprimer, setASupprimer] = useState<{ numero: string; question: string } | null>(null);
   const router = useRouter();
 

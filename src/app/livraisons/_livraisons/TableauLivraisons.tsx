@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
 import { supprimerLivraisonAction } from "../actions";
+import { useEnQuittant } from "@/components/Neuf";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, ICONE, VoileMenu } from "@/components/MenuActions";
 import { COLONNES, type Aff, type LigneVue } from "./vue";
 
@@ -12,6 +13,7 @@ const lienModifier = (l: LigneVue) => `/livraisons/${l.id}/modifier`;
 export function TableauLivraisons({ lignes, culture, couleur }: { lignes: LigneVue[]; culture: Aff; couleur: string }) {
   const router = useRouter();
   const [menu, setMenu] = useState<string | null>(null);
+  useEnQuittant(() => setMenu(null));
   const [detail, setDetail] = useState<LigneVue | null>(null);
   const [aSupprimer, setASupprimer] = useState<LigneVue | null>(null);
 

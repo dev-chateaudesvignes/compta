@@ -4,6 +4,7 @@
  * Calculs repris de src/lib/calculs/achats.ts (montant total, répartition par culture, contrôle du total).
  */
 import { z } from "zod";
+import { dateDansUneCampagne, dateValide, MESSAGE_DATE_HORS_CAMPAGNES, type CampagneDatee } from "@/lib/calculs/dates";
 import {
   aUnCatalogue,
   FAMILLES_FORMULAIRE,
@@ -16,7 +17,7 @@ import {
   type CultureAchat,
   type TypeFormulaire,
 } from "@/lib/calculs/achats";
-import { lireNombreFr } from "@/lib/calculs/livraisons";
+import { lireNombreFr, messagePoint } from "@/lib/calculs/livraisons";
 import { normaliser } from "@/lib/calculs/recherche";
 
 const nb = z.number().finite();
@@ -115,6 +116,11 @@ export const saisieAchatSchema = z.strictObject({
 export type ProduitCatalogue = { id: string; nom: string; famille?: string; unite?: string };
 
 export type ContexteAchat = {
+  /** Une date n'est acceptée que dans une campagne de la base, sauf celle déjà enregistrée (décision du 15/12/2026). */
+  campagnes?: readonly CampagneDatee[];
+  dateActuelle?: string;
+  /** Lignes enregistrées sans produit (type et famille en base) : les seules à pouvoir rester sans produit. */
+  sansProduit?: ReadonlyMap<string, { type?: string; famille?: string }>;
   cultures: readonly CultureAchat[];
   produits: readonly ProduitCatalogue[];
 };
@@ -165,13 +171,6 @@ export type ResultatAchat = { ok: true; valeurs: AchatEcrit } | { ok: false; err
 
 const texte = (s: string | undefined) => (s ?? "").trim();
 
-function dateValide(iso: string): boolean {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return false;
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
-}
-
 /** Nombre facultatif : vide → null ; illisible → erreur. */
 function nombre(s: string | undefined): { v: number | null; illisible: boolean } {
   const t = texte(s);
@@ -180,6 +179,7 @@ function nombre(s: string | undefined): { v: number | null; illisible: boolean }
   return v === null ? { v: null, illisible: true } : { v, illisible: false };
 }
 
+const illisible = (t: string | undefined) => messagePoint(t) ?? MESSAGES.illisible;
 const cts = (x: number) => Math.sign(x) * Math.round(Math.abs(x) * 100);
 
 /** Familles proposées pour une ligne : celles du type, plus « Hors culture » si c'est la famille enregistrée. */
@@ -228,6 +228,13 @@ export function bandeauAchat(n: number, ecart: boolean): string {
 
 // ---------- Contrôles ----------
 
+/** La ligne est enregistrée sans produit, avec le même type et la même famille (`ctx.sansProduit` absent = pas de contrôle). */
+const resteSansProduit = (ctx: ContexteAchat, achatId: string, type: string, famille: string) => {
+  if (!ctx.sansProduit) return true;
+  const a = ctx.sansProduit.get(achatId);
+  return a?.type === type && a?.famille === famille;
+};
+
 /**
  * Contrôles au clic sur « Enregistrer » (decisions.md 27/11 « Erreurs de saisie ») : date, fournisseur / libellé,
  * total de la facture (= Σ lignes) ; par ligne : type, famille, produit (catalogue) ou libellé, montant ≠ 0 (avoir
@@ -241,6 +248,7 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
   const date = texte(s.date);
   if (!date) entete.date = MESSAGES.date;
   else if (!dateValide(date)) entete.date = MESSAGES.dateInvalide;
+  else if (ctx.campagnes && date !== ctx.dateActuelle && !dateDansUneCampagne(ctx.campagnes, date)) entete.date = MESSAGE_DATE_HORS_CAMPAGNES;
   const fournisseur = texte(s.fournisseur);
   if (!fournisseur) entete.fournisseur = MESSAGES.fournisseur;
 
@@ -263,7 +271,7 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
       else if (nom) {
         const existant = produitDuNom(ctx.produits, famille, nom);
         produit = existant ? { id: existant.id } : { nouveau: nom, unite: uniteNouveauProduit(famille) };
-      } else if (l.achatId && texte(l.libelle)) libelle = texte(l.libelle);
+      } else if (l.achatId && texte(l.libelle) && resteSansProduit(ctx, l.achatId, type, famille)) libelle = texte(l.libelle);
       // Ligne enregistrée sans produit (historique : ristournes, épandages…) : elle garde son libellé.
       else e.produit = MESSAGES.produit;
     } else {
@@ -272,12 +280,12 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
     }
 
     const q = nombre(l.quantite);
-    if (q.illisible) e.quantite = MESSAGES.illisible;
+    if (q.illisible) e.quantite = illisible(l.quantite);
     const m = nombre(l.montant);
-    if (m.illisible) e.montant = MESSAGES.illisible;
-    else if (!m.v) e.montant = MESSAGES.montant;
+    if (m.illisible) e.montant = illisible(l.montant);
+    else if (!m.v || cts(m.v) === 0) e.montant = MESSAGES.montant;
     const tx = type === "Intrants" ? nombre(l.taxes) : { v: null, illisible: false };
-    if (tx.illisible) e.taxes = MESSAGES.illisible;
+    if (tx.illisible) e.taxes = illisible(l.taxes);
 
     let destination: Destination | null = null;
     if (type === "Intrants") {
@@ -289,8 +297,8 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
     let usages: UsageEcrit[] | null = null;
     const rep = type && !e.taxes ? repartitionDeLigne({ ...l, type, famille, destination: destination ?? undefined }, ctx.cultures) : null;
     if (rep) {
-      const saisieIllisible = Object.values(l.saisies ?? {}).some((v) => nombre(v).illisible);
-      if (saisieIllisible) e.repartition = MESSAGES.illisible;
+      const saisieIllisible = Object.values(l.saisies ?? {}).find((v) => nombre(v).illisible);
+      if (saisieIllisible !== undefined) e.repartition = illisible(saisieIllisible);
       else if (m.v && rep.erreur) e.repartition = rep.message;
       usages = rep.parts
         .filter((p) => p.cochee && cts(p.montantEur) !== 0)
@@ -318,7 +326,7 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
   const tf = nombre(s.totalFacture);
   const totalLignes = totalDesLignes(s.lignes);
   let ecart = false;
-  if (tf.illisible) entete.totalFacture = MESSAGES.illisible;
+  if (tf.illisible) entete.totalFacture = illisible(s.totalFacture);
   else if (!tf.v) entete.totalFacture = MESSAGES.totalFacture;
   else if (cts(tf.v) !== cts(totalLignes)) {
     entete.totalFacture = MESSAGES.ecart;

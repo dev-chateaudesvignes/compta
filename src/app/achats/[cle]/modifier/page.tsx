@@ -4,8 +4,8 @@ import { BarreHaut } from "@/components/BarreHaut";
 import { Moulin } from "@/components/Moulin";
 import { exigerSession } from "@/lib/auth/session";
 import { achatPourFormulaire } from "@/lib/calculs/achats";
-import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
-import { chargerContexteAchat, lireFacture } from "@/lib/donnees/formulaire-achat";
+import { campagnesDuFormulaire, chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
+import { chargerContexteAchat, empreinteDe, lireFacture } from "@/lib/donnees/formulaire-achat";
 import { FormulaireAchat } from "../../_formulaire/FormulaireAchat";
 import { factureVersSaisie } from "../../_formulaire/lignes";
 
@@ -52,6 +52,8 @@ async function Contenu({ params }: { params: PageProps<"/achats/[cle]/modifier">
       <FormulaireAchat
         cle={cle}
         campagne={{ slug, nom: campagne.nom! }}
+        campagnes={campagnesDuFormulaire(toutes, () => true)}
+        depart={empreinteDe(facture)}
         cultures={ctx.cultures}
         produits={ctx.produits}
         entete={entete}

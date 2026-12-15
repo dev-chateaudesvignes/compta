@@ -6,6 +6,17 @@ const nextConfig: NextConfig = {
   // Serveur de test (Playwright, base de test) à côté du `npm run dev` habituel : dossier de build séparé.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   cacheComponents: true,
+  // L'app ne s'affiche pas dans la page d'un autre site (clics détournés), et ne lui donne pas ses adresses.
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "same-origin" },
+      ],
+    },
+  ],
   partialPrefetching: true,
   turbopack: {
     rules: {

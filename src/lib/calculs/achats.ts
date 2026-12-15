@@ -32,6 +32,7 @@ import { normaliser, proposerTextes } from "./recherche";
 import { dateFr, estAVerifier, nombre, somme, type Cellule, type ChampsAVerifier, type Texte } from "./livraisons";
 import { auCentime, montantLigne } from "./stock";
 
+import { auPlusFortReste } from "./prorata";
 export { lireNombreFr, afficherNombre } from "./livraisons";
 export type { Cellule, Texte };
 
@@ -598,7 +599,7 @@ export type RepartitionAchat = {
   /** Σ des % (mode pct). */
   totalPct: number;
   /** « aucune-culture » : rien de coché ; « reste » : la répartition ne tombe pas juste. Null si correct ou sans montant. */
-  erreur: "aucune-culture" | "reste" | null;
+  erreur: "aucune-culture" | "negatif" | "reste" | null;
   /** Texte sous le bloc (maquette). */
   message: string;
 };
@@ -611,6 +612,7 @@ export type RepartitionAchat = {
  * répartir » montre ce qui manque.
  * Mode « pct » : les saisies sont des % du montant ; si elles font 100 %, l'arrondi au centime va sur la dernière
  * culture saisie (Σ = montant).
+ * Une part de signe contraire au montant est refusée (décision du 15/12/2026) ; un avoir a des parts négatives.
  */
 export function repartirAchat(entree: {
   montantEur: number | null;
@@ -664,6 +666,11 @@ export function repartirAchat(entree: {
     proposeesCts.set(c.syntheseId, v);
     acc += v;
   });
+  // Quelques centimes sur beaucoup de cultures : les arrondis donneraient une part de signe contraire.
+  if (memeSigne && [...proposeesCts.values()].some((v) => v * mCts < 0)) {
+    const v = auPlusFortReste(aPartager, libres.map((c) => c.surfaceHa ?? 0));
+    libres.forEach((c, i) => proposeesCts.set(c.syntheseId, v[i]));
+  }
 
   const parts = cultures.map((c): PartAchat => {
     const cochee = cochees.has(c.syntheseId);
@@ -690,15 +697,20 @@ export function repartirAchat(entree: {
       : parts.reduce((a, p) => a + (p.pct ?? 0), 0);
   let erreur: RepartitionAchat["erreur"] = null;
   if (!actives.length) erreur = "aucune-culture";
+  else if (parts.some((p) => cts(p.montantEur) * mCts < 0)) erreur = "negatif";
   else if (m !== null && resteEur !== 0) erreur = "reste";
   const message =
     erreur === "aucune-culture"
       ? "Cochez au moins une culture"
-      : erreur === "reste"
-        ? mode === "pct"
-          ? `Total : ${totalPct.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % au lieu de 100 %`
-          : `Reste à répartir : ${resteEur.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
-        : "✓ Tout est réparti";
+      : erreur === "negatif"
+        ? mCts < 0
+          ? "Une part d'avoir ne peut pas être positive"
+          : "Une part ne peut pas être négative"
+        : erreur === "reste"
+          ? mode === "pct"
+            ? `Total : ${totalPct.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % au lieu de 100 %`
+            : `Reste à répartir : ${resteEur.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+          : "✓ Tout est réparti";
   return { parts, totalEur: totalCts / 100, resteEur, totalPct, erreur, message };
 }
 

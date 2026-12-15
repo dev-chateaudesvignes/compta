@@ -79,6 +79,8 @@ type Forme<K extends TableKey> = { [F in ChampKey<K>]?: z.ZodType };
 
 export type Lu<S extends z.ZodRawShape> = z.output<z.ZodObject<S>> & {
   id: string;
+  /** Création dans Airtable (ISO) : reconnaître ce qu'un essai interrompu vient d'écrire. */
+  creeLe?: string;
   aVerifier: AVerifier[];
 };
 
@@ -123,7 +125,7 @@ export function definirTable<K extends TableKey, S extends Forme<K> & z.ZodRawSh
         // Tous les champs sont facultatifs : sans les valeurs fautives, la lecture passe forcément.
         if (!res.success) throw new Error(`Lecture ${table} ${brut.id} : ${res.error.message}`);
       }
-      return { ...res.data, id: brut.id, aVerifier } as Lu<S>;
+      return { ...res.data, id: brut.id, ...(brut.createdTime && { creeLe: brut.createdTime }), aVerifier } as Lu<S>;
     },
   };
 }

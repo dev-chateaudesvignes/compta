@@ -14,7 +14,7 @@ import {
   type ChampDeCampagne,
   type CultureAdminCalc,
 } from "@/lib/calculs/admin";
-import { lireNombreFr } from "@/lib/calculs/livraisons";
+import { lireNombreFr, messagePoint } from "@/lib/calculs/livraisons";
 
 const id = z.string().regex(/^rec[A-Za-z0-9]{14}$/);
 
@@ -77,13 +77,30 @@ export type ResultatAssolement =
  */
 export function validerAssolement(
   saisie: SaisieAssolement,
-  ctx: { champs: readonly ChampDeCampagne[]; cultures: ReadonlySet<string>; existantes: readonly AssolementAdminCalc[] },
+  ctx: {
+    champs: readonly ChampDeCampagne[];
+    cultures: ReadonlySet<string>;
+    existantes: readonly AssolementAdminCalc[];
+    /** Lignes affichées à l'ouverture de l'écran : seules celles-là peuvent avoir été retirées. */
+    affichees: readonly string[];
+  },
 ): ResultatAssolement {
   const lignes = saisie.map((l) => ({ champId: l.champId, cultureId: l.cultureId, surfaceHa: lireNombreFr(l.surface) }));
   const k = controleSurfaces(ctx.champs, lignes, ctx.cultures);
-  const erreurs = k.erreursLignes.map((e) => e.map((x) => MESSAGES_ASSOLEMENT[x]));
+  const parId = new Map(ctx.existantes.map((a) => [a.id, a]));
+  const erreurs = k.erreursLignes.map((e, i) => {
+    const l = saisie[i];
+    const point = messagePoint(l.surface);
+    const messages = e.map((x) => (x === "surface" && point ? point : MESSAGES_ASSOLEMENT[x]));
+    // Même règle que « Retirer » : les livraisons resteraient sur l'ancienne culture.
+    const a = l.id ? parId.get(l.id) : undefined;
+    const change = a && ((a.champ && a.champ !== l.champId) || (a.culture && a.culture !== l.cultureId));
+    if (change && a.livraisons?.length) messages.push(MESSAGE_LIGNE_LIVREE);
+    return messages;
+  });
   const gardees = new Set(saisie.map((l) => l.id).filter(Boolean));
-  const retireesAvecLivraisons = ctx.existantes.filter((a) => !gardees.has(a.id) && (a.livraisons?.length ?? 0) > 0);
+  const affichees = new Set(ctx.affichees);
+  const retireesAvecLivraisons = ctx.existantes.filter((a) => affichees.has(a.id) && !gardees.has(a.id) && (a.livraisons?.length ?? 0) > 0);
   const n = erreurs.filter((e) => e.length).length + retireesAvecLivraisons.length;
   if (n) {
     const bandeau = retireesAvecLivraisons.length
@@ -97,6 +114,8 @@ export function validerAssolement(
   };
 }
 
+export const MESSAGE_LIGNE_LIVREE = "Des livraisons sont rattachées à cette ligne : son champ et sa culture ne se changent pas.";
+
 export type PlanAssolement = {
   creer: LigneAssolementVoulue[];
   modifier: { id: string; ligne: LigneAssolementVoulue }[];
@@ -107,9 +126,10 @@ const mil4 = (x: number | undefined) => Math.round((x ?? 0) * 10000);
 
 /**
  * Plan d'écriture de l'assolement. Une ligne ajoutée reprend une ligne existante non utilisée de même champ et même
- * culture (essai précédent interrompu : pas de doublon). Seules les lignes qui changent sont écrites.
+ * culture (essai précédent interrompu : pas de doublon). Seules les lignes qui changent sont écrites. Une ligne absente
+ * n'est supprimée que si elle était affichée : une ligne ajoutée entre-temps dans un autre onglet est gardée.
  */
-export function planAssolement(existantes: readonly AssolementAdminCalc[], voulues: readonly LigneAssolementVoulue[]): PlanAssolement {
+export function planAssolement(existantes: readonly AssolementAdminCalc[], voulues: readonly LigneAssolementVoulue[], affichees: readonly string[]): PlanAssolement {
   const plan: PlanAssolement = { creer: [], modifier: [], supprimer: [] };
   const parId = new Map(existantes.map((a) => [a.id, a]));
   const prises = new Set(voulues.map((v) => v.id).filter((x): x is string => !!x && parId.has(x)));
@@ -123,7 +143,7 @@ export function planAssolement(existantes: readonly AssolementAdminCalc[], voulu
     else if (a.champ !== v.champId || a.culture !== v.cultureId || mil4(a.surfaceHa) !== mil4(v.surfaceHa) || a.aVerifier.length)
       plan.modifier.push({ id: a.id, ligne: { ...v, id: a.id } });
   }
-  plan.supprimer = existantes.filter((a) => !prises.has(a.id)).map((a) => a.id);
+  plan.supprimer = existantes.filter((a) => !prises.has(a.id) && affichees.includes(a.id)).map((a) => a.id);
   return plan;
 }
 
