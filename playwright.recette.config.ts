@@ -27,7 +27,8 @@ export default defineConfig({
           url: `${baseURL}/connexion`,
           reuseExistingServer: true,
           timeout: 120_000,
-          env: { NEXT_DIST_DIR: ".next-test", AIRTABLE_MODE: "test", BUG_TOKEN: "", NODE_OPTIONS: `--require ${process.cwd()}/tests/recette/detourner.cjs` },
+          env: { NEXT_DIST_DIR: ".next-test", AIRTABLE_MODE: "test", BUG_TOKEN: "faux", BUG_BASE_ID: "appFAUXBUGTRACKER", // détournés vers le faux Airtable, comme le reste
+            NODE_OPTIONS: `--require ${process.cwd()}/tests/recette/detourner.cjs` },
         },
       ],
 });

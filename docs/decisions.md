@@ -9,6 +9,17 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 15/12/2026 — Bouton « Un problème, une remarque ? » sur toutes les pages
+- **Décision** : un bouton en bas à droite du site permet d'envoyer un problème ou une remarque, avec la page concernée (ou « Tout le site (général) ») et un message. Il écrit dans le bug tracker (table Signalements).
+- **Par** : Nardis. Agent (à valider) :
+  - trois types : « Problème », « Chiffre faux », « Remarque » (libellés courts « Type », « Page », « Explication » : Nardis) ;
+  - le bug tracker n'a pas de colonne « type » : le type est en tête du `Message` (`[BUG]`, `[CHIFFRE À VÉRIFIER]`, `[REMARQUE]`), sans changement de structure ; Source « signalé », Statut « Nouveau », page dans `Contexte` ;
+  - la page ouverte est proposée d'office ; l'adresse, la base (Farm TEST ou base de travail), la taille d'écran et le navigateur sont ajoutés dans `Détails` ;
+  - même message encore ouvert : noté dans le signalement existant, pas de doublon ;
+  - bouton absent de la page de connexion.
+- **Pourquoi** : le client teste l'app et doit pouvoir signaler sans outil technique.
+- **Impact** : `src/app/_signalement/`, `src/lib/formulaires/signalement.ts`, `src/lib/bugs/signalements.ts`, `src/app/layout.tsx` ; tests `signalement.spec.ts`. Demande `BUG_TOKEN` et `BUG_BASE_ID` dans Vercel.
+
 ### 15/12/2026 — Budget prévisionnel : valeurs grises par hectare
 - **Décision** : les valeurs grises du premier budget viennent **de la campagne précédente** :
   - montants (recettes hors grain, intrants, prestations, frais généraux) = montant ÷ surface de l'an dernier × surface de cette année, culture par culture ;
@@ -243,6 +254,7 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
   - **Deux agents Claude Code** (`.claude/agents/`) : **testeur** (lance tous les tests sur la base de test, essaie les écrans comme un utilisateur maladroit, enregistre chaque problème, ne touche pas au code) et **correcteur** (prend les « Nouveau », reproduit, corrige au plus juste avec un test, passe à « Résolu » avec une note ; renvoie à Nardis en « [À TRANCHER] » tout ce qui demande une règle métier ; ne commite pas, n'écrit pas dans `decisions.md`).
   - Outil commun : `npm run bugs -- lister | creer | statut` (`scripts/bugs/signalements.mts`, `src/lib/bugs/signalements.ts`).
   - Pas de bouton « Signaler un problème » dans l'app pour l'instant.
+    → remplacée le 15/12/2026 (voir « Bouton « Un problème, une remarque ? » sur toutes les pages »)
 - **Par** : Nardis (bug tracker, deux agents, pas de bouton) ; agent (à valider) pour l'anti-doublon, le délai de 10 minutes, prod / test et le fonctionnement des agents
 - **Pourquoi** : suivre les bugs sans GitHub côté client ; recette continue (CLAUDE.md §7).
 - **Impact** : `src/lib/logger.ts`, `src/lib/bugs/`, `scripts/bugs/`, `package.json` (`bugs`), `.claude/agents/`, `.env.example` ; variables `BUG_TOKEN` et `BUG_BASE_ID` à ajouter dans Vercel. CLAUDE.md §1 (« Roadmap et bugs : GitHub Issues ») : le champ « Issue GitHub » du signalement fait le lien quand un bug devient une issue.

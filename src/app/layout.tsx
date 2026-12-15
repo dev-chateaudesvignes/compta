@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Atkinson_Hyperlegible } from "next/font/google";
 import { modeAirtable } from "@/lib/airtable/base";
+import { Suspense } from "react";
+import { BoutonSignalement } from "./_signalement/BoutonSignalement";
 import "./globals.css";
 
 // Police très lisible (maquettes) : conçue pour les personnes qui voient mal.
@@ -21,6 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {modeAirtable() === "test" && <div className="bandeau-test">MODE TEST</div>}
         {children}
+        <Suspense>
+          <BoutonSignalement />
+        </Suspense>
       </body>
     </html>
   );

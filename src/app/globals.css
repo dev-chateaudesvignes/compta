@@ -567,3 +567,19 @@ button.bouton-ajouter { border: 0; cursor: pointer; font: inherit; font-size: 21
 .nom-budget .message-case { margin-left: 0; max-width: none; }
 .actualiser-budget { font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px 18px; border: 2px solid #1c2b22; border-radius: 12px; background: #fff; color: #1c2b22; cursor: pointer; }
 .formule-budget { flex-basis: 100%; margin: 0; font-size: 16px; line-height: 1.5; color: #3f4e45; }
+
+/* ---------- Bouton « Un problème, une remarque ? » (toutes les pages) ---------- */
+.bouton-signalement { position: fixed; right: 20px; bottom: 20px; z-index: 30; display: inline-flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 20px; border: 3px solid #1c2b22; border-radius: 28px; background: #facc15; color: #1c2b22; font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.bouton-signalement:focus-visible { outline: 4px solid #1f5130; outline-offset: 2px; }
+/* Place en bas de page : le bouton ne cache jamais la fin d'un formulaire. */
+main.contenu { padding-bottom: 110px; }
+.fenetre-signalement form { display: flex; flex-direction: column; gap: 12px; }
+.fenetre-signalement h2:focus { outline: none; }
+.fenetre-signalement fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px; }
+.fenetre-signalement fieldset label { display: flex; align-items: center; gap: 14px; min-height: 56px; box-sizing: border-box; padding: 6px 16px; border: 3px solid #c9cec6; border-radius: 12px; font-size: 21px; font-weight: 700; cursor: pointer; }
+.fenetre-signalement fieldset label.on { border-color: #15803d; background: #e3efe5; }
+.fenetre-signalement fieldset.en-erreur label { border-color: #b91c1c; }
+.fenetre-signalement fieldset input { width: 26px; height: 26px; flex: none; accent-color: #15803d; }
+.fenetre-signalement textarea { font-weight: 400; line-height: 1.4; resize: vertical; }
+/* Petit écran : « Envoyer » reste visible quand la fenêtre défile. */
+.fenetre-signalement form .boutons-detail { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 10px 0 20px; background: #fff; }

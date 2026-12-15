@@ -88,7 +88,7 @@ async function ouvertIdentique(message: string, contexte: string): Promise<Signa
 
 /**
  * Crée un signalement, sauf s'il en existe déjà un ouvert identique (même message, même contexte) :
- * renvoie alors celui-là (`nouveau: false`). Message et contexte tronqués (champs d'une ligne).
+ * renvoie alors celui-là (`nouveau: false`) et son statut. Message et contexte tronqués (champs d'une ligne).
  */
 export async function creerSignalement(s: {
   message: string;
@@ -96,11 +96,11 @@ export async function creerSignalement(s: {
   details?: string;
   source: Source;
   environnement: Environnement;
-}): Promise<{ id: string; nouveau: boolean }> {
+}): Promise<{ id: string; nouveau: boolean; statut: Statut }> {
   const message = s.message.replace(/\s+/g, " ").trim().slice(0, 250);
   const contexte = s.contexte.replace(/\s+/g, " ").trim().slice(0, 250);
   const existant = await ouvertIdentique(message, contexte);
-  if (existant) return { id: existant.id, nouveau: false };
+  if (existant) return { id: existant.id, nouveau: false, statut: existant.statut ?? "Nouveau" };
   const r = (await appel(TABLE, {
     method: "POST",
     body: JSON.stringify({
@@ -118,7 +118,7 @@ export async function creerSignalement(s: {
       ],
     }),
   })) as { records: Brut[] };
-  return { id: r.records[0].id, nouveau: true };
+  return { id: r.records[0].id, nouveau: true, statut: "Nouveau" };
 }
 
 /** Change le statut ; `note` est ajoutée à la fin des détails (date + texte). */

@@ -108,8 +108,25 @@ function filtre(t, formule) {
   if (m) { const v = JSON.parse(m[2]); return (r) => String(r.fields[m[1]] ?? "").startsWith(v); }
   throw new Refus(`FORMULE NON GÉRÉE ${formule.slice(0, 80)}`);
 }
+/** Bug tracker (autre base) : table « Signalements », champs par nom ; vidé par /_reset. */
+let bugs = [];
+function traiterBug(methode, suite, corps) {
+  if (suite === "listRecords") {
+    const egal = [...(corps.filterByFormula ?? "").matchAll(/\{([^}]+)\}(!?=)("(?:[^"\\]|\\.)*")/g)];
+    return { records: bugs.filter((b) => egal.every(([, champ, op, v]) => (b.fields[champ] === JSON.parse(v)) === (op === "="))) };
+  }
+  if (methode === "POST") {
+    const r = corps.records.map((x) => ({ id: nouvelId(), fields: x.fields }));
+    bugs.push(...r);
+    return { records: r };
+  }
+  const b = bugs.find((x) => x.id === suite);
+  if (methode === "PATCH") Object.assign(b.fields, corps.fields);
+  return b;
+}
 function traiter(methode, url, corps) {
   const [, , , tableId, suite] = url.pathname.split("/");
+  if (tableId === "Signalements") return traiterBug(methode, suite, corps);
   const t = tables.get(decodeURIComponent(tableId));
   if (suite === "listRecords") {
     let rs = [...db.get(t.id).values()].filter(filtre(t, corps.filterByFormula)).map((r) => lecture(t, r));
@@ -136,15 +153,16 @@ http.createServer((req, res) => {
   req.on("data", (d) => (s += d)).on("end", async () => {
     const json = (o, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
     const url = new URL(req.url, "http://x"), corps = s ? JSON.parse(s) : {};
-    if (url.pathname === "/_reset") { reset(); return json({}); }
+    if (url.pathname === "/_reset") { reset(); bugs = []; return json({}); }
     if (url.pathname === "/_fautes") { fautes = corps.map((x) => ({ apres: 0, fois: 1, ...x, vu: 0 })); return json({}); }
     if (url.pathname === "/_journal") return json(journal);
+    if (url.pathname === "/_table/Signalements") return json(bugs);
     if (url.pathname.startsWith("/_table/")) { const t = tables.get(decodeURIComponent(url.pathname.slice(8))); return json([...db.get(t.id).values()].map((r) => lecture(t, r, true))); }
     if (url.pathname === "/_modifier") { const t = tables.get(corps.table); let r = db.get(t.id).get(corps.id); if (!r) { r = { id: corps.id ?? nouvelId(), createdTime: new Date().toISOString(), fields: {} }; db.get(t.id).set(r.id, r); } ecrire(t, r, corps.champs); return json({ id: r.id }); }
     const lu = url.pathname.endsWith("/listRecords"), t = tables.get(decodeURIComponent(url.pathname.split("/")[3] ?? ""));
     const methode = lu ? "LECTURE" : req.method;
     if (process.env.RECETTE_LATENCE) await new Promise((r) => setTimeout(r, Number(process.env.RECETTE_LATENCE)));
-    const f = fautes.find((x) => (!x.method || x.method === methode) && (!x.table || x.table === t?.name) && ++x.vu > x.apres && x.vu <= x.apres + x.fois);
+    const f = fautes.find((x) => (!x.method || x.method === methode) && (!x.table || x.table === (t?.name ?? decodeURIComponent(url.pathname.split("/")[3] ?? ""))) && ++x.vu > x.apres && x.vu <= x.apres + x.fois);
     if (!lu) journal.push({ methode, table: t?.name, faute: f?.mode, corps: corps.records ?? corps.fields ?? url.search });
     if (f?.mode === "coupure") return req.socket.destroy();
     if (f && f.mode !== "ecrit-puis-500") return json({ error: { type: "SIMULE" } }, Number(f.mode));
