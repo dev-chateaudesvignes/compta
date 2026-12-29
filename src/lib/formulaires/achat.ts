@@ -4,7 +4,8 @@
  * Calculs repris de src/lib/calculs/achats.ts (montant total, répartition par culture, contrôle du total).
  */
 import { z } from "zod";
-import { dateDansUneCampagne, dateValide, MESSAGE_DATE_HORS_CAMPAGNES, type CampagneDatee } from "@/lib/calculs/dates";
+import { estIdAirtable, idAirtable } from "@/lib/airtable/id";
+import { erreurDate, MESSAGE_DATE_INVALIDE, MESSAGE_ILLISIBLE, messageIllisible, nombreTape, tape, type ContexteDate } from "./saisie";
 import {
   aUnCatalogue,
   FAMILLES_FORMULAIRE,
@@ -17,20 +18,17 @@ import {
   type CultureAchat,
   type TypeFormulaire,
 } from "@/lib/calculs/achats";
-import { lireNombreFr, messagePoint } from "@/lib/calculs/livraisons";
 import { normaliser } from "@/lib/calculs/recherche";
 
 const nb = z.number().finite();
-const recId = z.string().regex(/^rec[A-Za-z0-9]{14}$/);
-export const estRecId = (s: unknown): s is string => recId.safeParse(s).success;
 
 export const MESSAGES = {
   date: "Indiquez la date.",
-  dateInvalide: "Cette date n'existe pas.",
+  dateInvalide: MESSAGE_DATE_INVALIDE,
   fournisseur: "Indiquez le fournisseur ou un libellé.",
   totalFacture: "Indiquez le total imprimé sur la facture.",
   ecart: "Le total des lignes ne correspond pas au total de la facture.",
-  illisible: "Tapez un nombre, par exemple 1 234,56.",
+  illisible: MESSAGE_ILLISIBLE,
   type: "Choisissez le type de ligne.",
   famille: "Choisissez la famille.",
   produit: "Choisissez un produit.",
@@ -115,10 +113,7 @@ export const saisieAchatSchema = z.strictObject({
 
 export type ProduitCatalogue = { id: string; nom: string; famille?: string; unite?: string };
 
-export type ContexteAchat = {
-  /** Une date n'est acceptée que dans une campagne de la base, sauf celle déjà enregistrée (décision du 15/12/2026). */
-  campagnes?: readonly CampagneDatee[];
-  dateActuelle?: string;
+export type ContexteAchat = ContexteDate & {
   /** Lignes enregistrées sans produit (type et famille en base) : les seules à pouvoir rester sans produit. */
   sansProduit?: ReadonlyMap<string, { type?: string; famille?: string }>;
   cultures: readonly CultureAchat[];
@@ -128,18 +123,18 @@ export type ContexteAchat = {
 // ---------- Valeurs écrites ----------
 
 export const usageEcrit = z.strictObject({
-  syntheseId: recId,
+  syntheseId: idAirtable,
   montantEur: nb.refine((v) => v !== 0),
   mode: z.enum(["Saisi", "Prorata surfaces"]),
 });
 export type UsageEcrit = z.infer<typeof usageEcrit>;
 
 export const ligneEcrite = z.strictObject({
-  achatId: recId.nullable(),
+  achatId: idAirtable.nullable(),
   type: z.enum(TYPES_FORMULAIRE),
   famille: z.string().min(1),
   /** Produit du catalogue (existant ou à créer) ; null hors catalogue. */
-  produit: z.union([z.strictObject({ id: recId }), z.strictObject({ nouveau: z.string().min(1), unite: z.string() })]).nullable(),
+  produit: z.union([z.strictObject({ id: idAirtable }), z.strictObject({ nouveau: z.string().min(1), unite: z.string() })]).nullable(),
   /** Libellé tapé (hors catalogue) ; null pour une ligne de catalogue (nom du produit). */
   libelle: z.string().min(1).nullable(),
   quantite: nb.nullable(),
@@ -169,17 +164,6 @@ export type ResultatAchat = { ok: true; valeurs: AchatEcrit } | { ok: false; err
 
 // ---------- Outils ----------
 
-const texte = (s: string | undefined) => (s ?? "").trim();
-
-/** Nombre facultatif : vide → null ; illisible → erreur. */
-function nombre(s: string | undefined): { v: number | null; illisible: boolean } {
-  const t = texte(s);
-  if (!t) return { v: null, illisible: false };
-  const v = lireNombreFr(t);
-  return v === null ? { v: null, illisible: true } : { v, illisible: false };
-}
-
-const illisible = (t: string | undefined) => messagePoint(t) ?? MESSAGES.illisible;
 const cts = (x: number) => Math.sign(x) * Math.round(Math.abs(x) * 100);
 
 /** Familles proposées pour une ligne : celles du type, plus « Hors culture » si c'est la famille enregistrée. */
@@ -199,10 +183,10 @@ export function repartitionDeLigne(l: SaisieLigneBrute, cultures: readonly Cultu
   const type = (TYPES_FORMULAIRE as readonly string[]).includes(l.type ?? "") ? (l.type as TypeFormulaire) : null;
   if (!type) return null;
   if (!repartitionNecessaire({ type, famille: l.famille ?? "", destination: l.destination })) return null;
-  const montant = montantTotalLigne(nombre(l.montant).v, nombre(l.taxes).v, type);
+  const montant = montantTotalLigne(nombreTape(l.montant).v, nombreTape(l.taxes).v, type);
   const ids = new Set(cultures.map((c) => c.syntheseId));
   const saisies: Record<string, number | null> = {};
-  for (const [id, v] of Object.entries(l.saisies ?? {})) if (ids.has(id) && texte(v)) saisies[id] = nombre(v).v;
+  for (const [id, v] of Object.entries(l.saisies ?? {})) if (ids.has(id) && tape(v)) saisies[id] = nombreTape(v).v;
   return repartirAchat({
     montantEur: montant,
     mode: l.mode ?? "eur",
@@ -217,7 +201,7 @@ export function totalDesLignes(lignes: readonly SaisieLigneBrute[]): number {
   return (
     lignes.reduce((a, l) => {
       const type = (TYPES_FORMULAIRE as readonly string[]).includes(l.type ?? "") ? (l.type as TypeFormulaire) : "Travaux";
-      return a + cts(montantTotalLigne(nombre(l.montant).v, nombre(l.taxes).v, type) ?? 0);
+      return a + cts(montantTotalLigne(nombreTape(l.montant).v, nombreTape(l.taxes).v, type) ?? 0);
     }, 0) / 100
   );
 }
@@ -245,11 +229,10 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
   const lignesErr: Partial<Record<CleLigne, string>>[] = [];
   let n = 0;
 
-  const date = texte(s.date);
-  if (!date) entete.date = MESSAGES.date;
-  else if (!dateValide(date)) entete.date = MESSAGES.dateInvalide;
-  else if (ctx.campagnes && date !== ctx.dateActuelle && !dateDansUneCampagne(ctx.campagnes, date)) entete.date = MESSAGE_DATE_HORS_CAMPAGNES;
-  const fournisseur = texte(s.fournisseur);
+  const date = tape(s.date);
+  const erreurDeDate = date ? erreurDate(date, ctx) : MESSAGES.date;
+  if (erreurDeDate) entete.date = erreurDeDate;
+  const fournisseur = tape(s.fournisseur);
   if (!fournisseur) entete.fournisseur = MESSAGES.fournisseur;
 
   const lignes: LigneEcrite[] = [];
@@ -257,7 +240,7 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
     const e: Partial<Record<CleLigne, string>> = {};
     const type = (TYPES_FORMULAIRE as readonly string[]).includes(l.type ?? "") ? (l.type as TypeFormulaire) : null;
     if (!type) e.type = MESSAGES.type;
-    const famille = texte(l.famille);
+    const famille = tape(l.famille);
     // « Hors culture » : seulement pour garder la famille d'une ligne déjà enregistrée (import).
     if (type && !FAMILLES_FORMULAIRE[type].includes(famille) && !(l.achatId && famille === HORS_CULTURE)) e.famille = MESSAGES.famille;
 
@@ -266,26 +249,26 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
     let libelle: string | null = null;
     if (type && aUnCatalogue(type, famille)) {
       const choisi = l.produitId ? ctx.produits.find((p) => p.id === l.produitId && p.famille === famille) : undefined;
-      const nom = texte(l.nouveauProduit);
+      const nom = tape(l.nouveauProduit);
       if (choisi) produit = { id: choisi.id };
       else if (nom) {
         const existant = produitDuNom(ctx.produits, famille, nom);
         produit = existant ? { id: existant.id } : { nouveau: nom, unite: uniteNouveauProduit(famille) };
-      } else if (l.achatId && texte(l.libelle) && resteSansProduit(ctx, l.achatId, type, famille)) libelle = texte(l.libelle);
+      } else if (l.achatId && tape(l.libelle) && resteSansProduit(ctx, l.achatId, type, famille)) libelle = tape(l.libelle);
       // Ligne enregistrée sans produit (historique : ristournes, épandages…) : elle garde son libellé.
       else e.produit = MESSAGES.produit;
     } else {
-      libelle = texte(l.libelle) || null;
+      libelle = tape(l.libelle) || null;
       if (!libelle) e.libelle = MESSAGES.libelle;
     }
 
-    const q = nombre(l.quantite);
-    if (q.illisible) e.quantite = illisible(l.quantite);
-    const m = nombre(l.montant);
-    if (m.illisible) e.montant = illisible(l.montant);
+    const q = nombreTape(l.quantite);
+    if (q.illisible) e.quantite = messageIllisible(l.quantite);
+    const m = nombreTape(l.montant);
+    if (m.illisible) e.montant = messageIllisible(l.montant);
     else if (!m.v || cts(m.v) === 0) e.montant = MESSAGES.montant;
-    const tx = type === "Intrants" ? nombre(l.taxes) : { v: null, illisible: false };
-    if (tx.illisible) e.taxes = illisible(l.taxes);
+    const tx = type === "Intrants" ? nombreTape(l.taxes) : { v: null, illisible: false };
+    if (tx.illisible) e.taxes = messageIllisible(l.taxes);
 
     let destination: Destination | null = null;
     if (type === "Intrants") {
@@ -297,8 +280,8 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
     let usages: UsageEcrit[] | null = null;
     const rep = type && !e.taxes ? repartitionDeLigne({ ...l, type, famille, destination: destination ?? undefined }, ctx.cultures) : null;
     if (rep) {
-      const saisieIllisible = Object.values(l.saisies ?? {}).find((v) => nombre(v).illisible);
-      if (saisieIllisible !== undefined) e.repartition = illisible(saisieIllisible);
+      const saisieIllisible = Object.values(l.saisies ?? {}).find((v) => nombreTape(v).illisible);
+      if (saisieIllisible !== undefined) e.repartition = messageIllisible(saisieIllisible);
       else if (m.v && rep.erreur) e.repartition = rep.message;
       usages = rep.parts
         .filter((p) => p.cochee && cts(p.montantEur) !== 0)
@@ -309,7 +292,7 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
     lignesErr.push(e);
     if (type && m.v)
       lignes.push({
-        achatId: l.achatId && estRecId(l.achatId) ? l.achatId : null,
+        achatId: estIdAirtable(l.achatId) ? l.achatId : null,
         type,
         famille,
         produit,
@@ -323,10 +306,10 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
   }
 
   // Total de la facture : obligatoire, égal à Σ lignes.
-  const tf = nombre(s.totalFacture);
+  const tf = nombreTape(s.totalFacture);
   const totalLignes = totalDesLignes(s.lignes);
   let ecart = false;
-  if (tf.illisible) entete.totalFacture = illisible(s.totalFacture);
+  if (tf.illisible) entete.totalFacture = messageIllisible(s.totalFacture);
   else if (!tf.v) entete.totalFacture = MESSAGES.totalFacture;
   else if (cts(tf.v) !== cts(totalLignes)) {
     entete.totalFacture = MESSAGES.ecart;
@@ -338,7 +321,7 @@ export function validerAchat(s: SaisieAchatBrute, ctx: ContexteAchat): ResultatA
   const valeurs = achatEcrit.parse({
     date,
     fournisseur,
-    numeroFacture: texte(s.numeroFacture) || null,
+    numeroFacture: tape(s.numeroFacture) || null,
     totalFactureEur: tf.v,
     lignes,
   });

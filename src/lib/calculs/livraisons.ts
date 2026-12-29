@@ -12,18 +12,26 @@
  * - `preremplir(saisie)` (+ `poidsNetPropose`, `poidsCalibrePropose`, `orgettesProposees`) → valeurs grises.
  * - `lireNombreFr("12,5")` → 12.5 ; `afficherNombre(cellule, decimales, unite)` → texte français.
  *
- * Données imparfaites (convention de synthese.ts) : une valeur « à vérifier » donne une cellule
- * `{ valeur: null, aVerifier: true }` et rend « à vérifier » les totaux qui en dépendent. Rien ne plante.
+ * Données imparfaites : voir cellule.ts.
  */
+import {
+  aVerif,
+  COULEUR_INCONNUE,
+  dateFr,
+  enTonnes,
+  estAVerifier,
+  nombre,
+  parOrdre,
+  ratio,
+  somme,
+  texte,
+  texteAVerif,
+  vide,
+  type Cellule,
+  type ChampsAVerifier,
+  type Texte,
+} from "./cellule";
 import { nombreFr, type Affichage } from "./format";
-import type { Cellule } from "./synthese";
-
-export type { Cellule };
-
-/** Un texte (date, n° de bon, nom de champ) : vide (null) ou « à vérifier ». */
-export type Texte = { valeur: string | null; aVerifier: boolean };
-
-export type ChampsAVerifier = { aVerifier: readonly { cle: string }[] };
 
 // ---------- Entrées (mêmes clés que les schémas de lecture, pour pouvoir les étaler) ----------
 
@@ -137,49 +145,11 @@ export type EcranLivraisons = {
 
 // ---------- Outils ----------
 
-const vide: Cellule = { valeur: null, aVerifier: false };
-const aVerif: Cellule = { valeur: null, aVerifier: true };
-const val = (valeur: number | null): Cellule => ({ valeur, aVerifier: false });
-const texte = (valeur: string | null | undefined): Texte => ({ valeur: valeur ?? null, aVerifier: false });
-const texteAVerif: Texte = { valeur: null, aVerifier: true };
-
-export const estAVerifier = (x: ChampsAVerifier, cle: string) => x.aVerifier.some((a) => a.cle === cle);
-
-/** Nombre d'un enregistrement lu : « à vérifier » si le champ l'est, vide s'il manque. */
-export function nombre<T extends ChampsAVerifier>(x: T, cle: keyof T & string): Cellule {
-  if (estAVerifier(x, cle)) return aVerif;
-  const v = x[cle];
-  return typeof v === "number" && Number.isFinite(v) ? val(v) : vide;
-}
-
 /** Valeur obligatoire et ≠ 0 (poids net, surface d'assolement) : vide ou 0 = à vérifier. */
 function obligatoire<T extends ChampsAVerifier>(x: T, cle: keyof T & string): Cellule {
   const c = nombre(x, cle);
   return c.valeur ? c : aVerif;
 }
-
-export function somme(cells: Cellule[]): Cellule {
-  if (cells.some((c) => c.aVerifier)) return aVerif;
-  return val(cells.reduce((a, c) => a + (c.valeur ?? 0), 0));
-}
-
-export function ratio(num: Cellule, den: Cellule): Cellule {
-  if (num.aVerifier || den.aVerifier) return aVerif;
-  if (!den.valeur || !num.valeur) return vide;
-  return val(num.valeur / den.valeur);
-}
-
-const enTonnes = (kg: Cellule): Cellule => (kg.valeur === null ? kg : val(kg.valeur / 1000));
-
-export function dateFr(iso: Texte): Texte {
-  if (iso.aVerifier || iso.valeur === null) return iso;
-  const m = iso.valeur.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return m ? texte(`${m[3]}/${m[2]}/${m[1]}`) : texteAVerif;
-}
-
-/** Ordre des cultures : `Cultures.Ordre` (sans ordre à la fin), puis nom. */
-export const parOrdre = (a: { ordre?: number; nom?: string }, b: { ordre?: number; nom?: string }) =>
-  (a.ordre ?? 999) - (b.ordre ?? 999) || (a.nom ?? "").localeCompare(b.nom ?? "", "fr");
 
 /** Tri du tableau : date croissante (sans date à la fin), puis n° de bon. */
 function parDateEtBon(a: LigneLivraison, b: LigneLivraison): number {
@@ -303,7 +273,7 @@ export function construireLivraisons(entree: {
     return {
       cultureId: c.id,
       nom: c.nom && !estAVerifier(c, "nom") ? texte(c.nom) : texteAVerif,
-      couleur: c.couleur ?? "#6B7280",
+      couleur: c.couleur ?? COULEUR_INCONNUE,
       nbBons: lignes.length,
       poidsBrutKg: somme(lignes.map((l) => l.poidsBrutKg)),
       poidsNetKg: net,
@@ -450,6 +420,30 @@ export function preremplir(s: SaisieLivraison): { proposees: Calcules; retenues:
     proposees: { poidsNetKg: netP, poidsCalibreKg: calP, orgettesKg: orgP },
     retenues: { poidsNetKg: net, poidsCalibreKg: cal, orgettesKg: s.orgettesKg ?? orgP },
   };
+}
+
+/** Valeur calculée → cases dont elle dépend directement. */
+const SOURCES = {
+  poidsNetKg: ["poidsBrutKg", "impuretesPct"],
+  poidsCalibreKg: ["poidsNetKg", "calibragePct"],
+  orgettesKg: ["poidsNetKg", "poidsCalibreKg"],
+} as const;
+
+/**
+ * Livraison modifiée : une valeur calculée déjà enregistrée est vidée (la valeur proposée la remplace) dès qu'une case
+ * dont elle dépend change, et revient si cette case reprend sa valeur. Une valeur retapée (`retapees`) n'est pas touchée.
+ */
+export function recalculerSaisie(
+  initiale: Readonly<Record<string, string>>,
+  saisie: Readonly<Record<string, string>>,
+  retapees: ReadonlySet<string>,
+): Record<string, string> {
+  const s: Record<string, string> = { ...saisie };
+  const change = (k: string) => lireNombreFr(s[k]) !== lireNombreFr(initiale[k]);
+  for (const [k, sources] of Object.entries(SOURCES)) {
+    if (initiale[k] && !retapees.has(k)) s[k] = sources.some(change) ? "" : initiale[k];
+  }
+  return s;
 }
 
 /** Texte d'une case de nombre, sans espaces ni « € » final, signe moins ordinaire. */

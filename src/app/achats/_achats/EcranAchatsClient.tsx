@@ -6,8 +6,10 @@
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { recopierDansUrl } from "@/components/adresse";
+import { classe, type Aff } from "@/components/affichage";
 import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
-import { ChampRecherche } from "@/components/ChampRecherche";
+import { ChampRecherche, ChampTri } from "@/components/ChampRecherche";
 import { useEnQuittant } from "@/components/Neuf";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
 import { supprimerAchatAction } from "../actions";
@@ -20,12 +22,9 @@ import {
   messageVide,
   slugFiltre,
   TRI_PAR_DEFAUT,
-  type Aff,
   type FiltreVue,
   type StockVue,
 } from "./vue";
-
-const classe = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
 
 function Montant({ a }: { a: Aff }) {
   return <b className={classe(a.aVerifier && "averif")}>{a.texte}</b>;
@@ -65,16 +64,13 @@ export function EcranAchatsClient({
   const router = useRouter();
 
   // Recopie dans l'URL (la campagne et les autres paramètres sont gardés).
-  const majUrl = (f: string, q: string, t: Tri, o: Onglet = onglet) => {
-    const p = new URLSearchParams(window.location.search);
-    const poser = (cle: string, v: string, defaut: string) => (v && v !== defaut ? p.set(cle, v) : p.delete(cle));
-    poser("famille", slugFiltre(f), slugFiltre(FILTRE_PAR_DEFAUT));
-    poser("vue", (FAMILLES_INTRANTS as readonly string[]).includes(f) ? o : "factures", "factures");
-    poser("q", q, "");
-    poser("tri", t, TRI_PAR_DEFAUT);
-    const s = p.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${s ? `?${s}` : ""}`);
-  };
+  const majUrl = (f: string, q: string, t: Tri, o: Onglet = onglet) =>
+    recopierDansUrl({
+      famille: { valeur: slugFiltre(f), defaut: slugFiltre(FILTRE_PAR_DEFAUT) },
+      vue: { valeur: (FAMILLES_INTRANTS as readonly string[]).includes(f) ? o : "factures", defaut: "factures" },
+      q: { valeur: q },
+      tri: { valeur: t, defaut: TRI_PAR_DEFAUT },
+    });
   const choisir = (f: string) => {
     setFiltre(f);
     setMenu(null);
@@ -136,31 +132,23 @@ export function EcranAchatsClient({
             {lignes.length === 0 && <p className="aucune">{messageVide(filtre, recherche)}</p>}
             <div className="recherche-tri">
               <ChampRecherche
-              id="q"
-              placeholder="Libellé, produit…"
-              recherche={recherche}
-              appliquer={(q) => {
-                setRecherche(q);
-                majUrl(filtre, q, tri);
-              }}
-              proposer={(saisie) => suggestionsFactures(listerFactures(ecran, { filtre }).lignes.map((l) => l.facture), saisie)}
-            />
-            <div className="champ-tri">
-                <label htmlFor="tri">Trier par</label>
-                <select
-                  id="tri"
-                  value={tri}
-                  onChange={(e) => {
-                    const t = e.target.value as Tri;
-                    setTri(t);
-                    majUrl(filtre, recherche, t);
-                  }}
-                >
-                  {TRIS.map((o) => (
-                    <option key={o.cle} value={o.cle}>{o.libelle}</option>
-                  ))}
-                </select>
-              </div>
+                id="q"
+                placeholder="Libellé, produit…"
+                recherche={recherche}
+                appliquer={(q) => {
+                  setRecherche(q);
+                  majUrl(filtre, q, tri);
+                }}
+                proposer={(saisie) => suggestionsFactures(listerFactures(ecran, { filtre }).lignes.map((l) => l.facture), saisie)}
+              />
+              <ChampTri
+                tri={tri}
+                tris={TRIS}
+                changer={(t) => {
+                  setTri(t);
+                  majUrl(filtre, recherche, t);
+                }}
+              />
             </div>
             {lignes.length > 0 && (
               <table className="tableau-achats">

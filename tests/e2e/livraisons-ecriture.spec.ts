@@ -127,6 +127,21 @@ test("modifier : seuls les champs changés sont écrits", async ({ page }) => {
   expect({ ...apres.fields, "Humidité (%)": 12.5 }).toEqual(avant.fields);
 });
 
+test("modifier le poids brut ou les impuretés : le poids net est recalculé et enregistré", async ({ page }) => {
+  const [avant] = await lister("Livraisons", FORMULE_BON);
+  await ouvrir(page, `/livraisons/${avant.id}/modifier`);
+  const net = page.getByLabel("Poids net");
+  await expect(net).toHaveValue("24592");
+  await page.getByLabel("Poids brut").fill("30 000");
+  await page.getByLabel("Impuretés").fill("5");
+  await expect(net).toHaveValue("");
+  await expect(net).toHaveAttribute("placeholder", nombreFr("28 500"));
+  await enregistrer(page).click();
+  await expect(page.getByRole("status").filter({ hasText: "Livraison modifiée" })).toBeVisible();
+  const [apres] = await lister("Livraisons", FORMULE_BON);
+  expect(apres.fields["Poids net (kg)"]).toBe(28500);
+});
+
 test("supprimer : « Non, garder » garde, « Oui, supprimer » supprime", async ({ page }) => {
   await page.goto("/livraisons?campagne=2024-2025");
   await ouvrirOnglet(page, "Blé");

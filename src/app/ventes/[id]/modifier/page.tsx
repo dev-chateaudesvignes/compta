@@ -1,14 +1,16 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { Moulin } from "@/components/Moulin";
+import { PageMessage } from "@/components/PageMessage";
 import { exigerSession } from "@/lib/auth/session";
+import { versSaisie } from "@/lib/calculs/format";
+import { NUMERO_AIDE_PAC } from "@/lib/calculs/ventes";
 import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
 import { chargerContexteVente, lireVente } from "@/lib/donnees/formulaire-vente";
 import { culturesVente } from "../../_formulaire/cultures";
 import { FormulaireVente } from "../../_formulaire/FormulaireVente";
-import { liensVentes, versSaisie } from "../../_formulaire/props";
+import { liensVentes } from "../../_formulaire/props";
 
 export default function PageModifierVente({ params }: PageProps<"/ventes/[id]/modifier">) {
   return (
@@ -23,25 +25,22 @@ async function Contenu({ params }: { params: PageProps<"/ventes/[id]/modifier">[
   const { id } = await params;
   const [toutes, v] = await Promise.all([chargerCampagnes(), lireVente(id)]);
   const campagne = toutes.find((c) => c.id === v?.campagneId);
-  const { liste } = choisirCampagne(toutes, campagne?.nom ? slugCampagne(campagne.nom) : undefined);
+  const { liste } = choisirCampagne(toutes);
 
   // Une part d'aide PAC se modifie avec toute l'aide.
-  if (v?.type === "Aides PAC" && v.numeroAidePac && /^PAC-\d{4}-\d+$/.test(v.numeroAidePac)) {
+  if (v?.type === "Aides PAC" && v.numeroAidePac && NUMERO_AIDE_PAC.test(v.numeroAidePac)) {
     redirect(`/ventes/aide-pac/${v.numeroAidePac}/modifier`);
   }
 
   if (!v || !campagne || v.type === "Aides PAC") {
     return (
-      <div className="page ventes">
-        <BarreHaut active="ventes" campagnes={liste} />
-        <main className="contenu">
-          <h1>Modifier la vente</h1>
-          <p className="aucune">
-            {!v ? "Cette vente n'existe plus." : "Cette vente n'est rattachée à aucune campagne ou à aucune aide : à vérifier dans Airtable."}
-          </p>
-          <Link href="/ventes" className="annuler">Retour aux ventes</Link>
-        </main>
-      </div>
+      <PageMessage
+        page="ventes"
+        titre="Modifier la vente"
+        message={!v ? "Cette vente n'existe plus." : "Cette vente n'est rattachée à aucune campagne ou à aucune aide : à vérifier dans Airtable."}
+        retour={{ href: "/ventes", texte: "Retour aux ventes" }}
+        campagnes={liste}
+      />
     );
   }
 

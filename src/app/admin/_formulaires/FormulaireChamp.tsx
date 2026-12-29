@@ -4,8 +4,11 @@
  * seulement (Nardis, 14/12 : pas de cases « Campagnes »). Parcelles facultatives ; surface PAC proposée en gris =
  * somme des parts des parcelles choisies.
  */
-import { useState, useTransition } from "react";
-import { appeler } from "@/components/envoi";
+import Link from "next/link";
+import { useState } from "react";
+import { useEnregistrement } from "@/components/envoi";
+import { attrs, Bandeau, Case, Entete, Fait, Pied } from "@/components/formulaire";
+import { VoileMenu } from "@/components/MenuActions";
 import { Neuf } from "@/components/Neuf";
 import {
   optionsParcelles,
@@ -15,8 +18,8 @@ import {
   type ChampCalc,
   type ParcelleCalc,
 } from "@/lib/calculs/admin";
+import type { Recap } from "@/lib/formulaires/resultats";
 import { enregistrerChampAction, type ResultatFormulaire } from "../actions";
-import { attrs, Bandeau, Case, Entete, Fait, Pied } from "./communs";
 
 export type SaisieChampForm = { nom: string; parcelles: string[]; surfacePac: string };
 
@@ -39,10 +42,8 @@ function Formulaire({ id, campagne, parcelles, champs, initiale, retour, enregis
   const modifier = id !== undefined;
   const [s, setS] = useState<SaisieChampForm>(initiale);
   const [recherche, setRecherche] = useState<string | null>(null);
-  const [erreurs, setErreurs] = useState<Partial<Record<CaseChamp, string>>>({});
-  const [bandeau, setBandeau] = useState<string | null>(null);
-  const [recap, setRecap] = useState<{ k: string; v: string }[] | null>(null);
-  const [enCours, demarrer] = useTransition();
+  const { erreurs, bandeau, enCours, envoyer } = useEnregistrement<SaisieChampForm, ResultatFormulaire<CaseChamp>>();
+  const [recap, setRecap] = useState<Recap | null>(null);
 
   const ctx = { parcelles, champs, campagneId: campagne.id, champId: id };
   const choisies = parcellesChoisies(ctx, s.parcelles);
@@ -50,46 +51,36 @@ function Formulaire({ id, campagne, parcelles, champs, initiale, retour, enregis
   const options = recherche === null ? [] : optionsParcelles(ctx, s.parcelles, recherche);
 
   function enregistrer() {
-    if (enCours) return;
-    demarrer(async () => {
-      const r = await appeler<ResultatFormulaire<CaseChamp>>(
-        () => enregistrerChampAction({ id, campagne: campagne.slug, saisie: s }),
-        (message) => ({ ok: false, erreurs: {}, bandeau: message }),
-      );
-      if (r.ok) {
+    envoyer({
+      saisie: s,
+      action: (saisie) => enregistrerChampAction({ id, campagne: campagne.slug, saisie }),
+      reussi: (r) => {
         enregistre();
         setRecap(r.recap);
-        setErreurs({});
-        setBandeau(null);
-      } else {
-        setErreurs(r.erreurs);
-        setBandeau(r.bandeau);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+      },
     });
   }
 
   return (
     <main className="contenu formulaire formulaire-achat formulaire-usage formulaire-admin">
-      {recherche !== null && <button type="button" tabIndex={-1} aria-label="Fermer le menu" className="voile-menu" onClick={() => setRecherche(null)} />}
-      <Entete titre={modifier ? "Modifier le champ" : "Nouveau champ"} sousTitre={`Campagne ${campagne.nom}`} retour={retour} />
+      {recherche !== null && <VoileMenu fermer={() => setRecherche(null)} />}
+      <Entete titre={modifier ? "Modifier le champ" : "Nouveau champ"} sousTitre={`Campagne ${campagne.nom}`} retour={retour} texteRetour="Retour à l'admin" />
       {recap ? (
-        <Fait
-          titre={modifier ? "Champ modifié" : "Champ enregistré"}
-          recap={recap}
-          retour={retour}
-          encore={
-            modifier
-              ? undefined
-              : {
-                  libelle: "+ Saisir un autre champ",
-                  action: () => {
-                    setRecap(null);
-                    setS({ nom: "", parcelles: [], surfacePac: "" });
-                  },
-                }
-          }
-        />
+        <Fait titre={modifier ? "Champ modifié" : "Champ enregistré"} recap={recap}>
+          {!modifier && (
+            <button
+              type="button"
+              className="enregistrer"
+              onClick={() => {
+                setRecap(null);
+                setS({ nom: "", parcelles: [], surfacePac: "" });
+              }}
+            >
+              + Saisir un autre champ
+            </button>
+          )}
+          <Link href={retour} className="enregistrer secondaire">Retour à l&apos;admin</Link>
+        </Fait>
       ) : (
         <>
           <Bandeau texte={bandeau} />

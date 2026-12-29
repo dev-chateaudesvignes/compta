@@ -4,9 +4,11 @@
  * réponse ; changer de campagne garde la saisie et montre la nouvelle répartition avant d'enregistrer.
  */
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { jourFr } from "@/lib/calculs/cellule";
 import { campagneDeLaDate } from "@/lib/calculs/dates";
 import type { CampagneDuFormulaire } from "@/lib/donnees/campagnes";
+import { useFenetre } from "./fenetre";
 
 type Question = { date: string; affichee: string; autre: CampagneDuFormulaire };
 
@@ -43,7 +45,16 @@ export function useQuestionCampagne(o: {
   };
 }
 
-export function QuestionCampagne({ question, chemin, garder, fermer }: {
+export function QuestionCampagne({ qc, enregistrer, ...o }: { qc: ReturnType<typeof useQuestionCampagne>; chemin?: string; enregistrer: () => void }) {
+  if (!qc.question) return null;
+  const garder = () => {
+    qc.confirmer();
+    enregistrer();
+  };
+  return <Fenetre {...o} question={qc.question} fermer={qc.fermer} garder={garder} />;
+}
+
+function Fenetre({ question, chemin, garder, fermer }: {
   question: Question;
   /** Adresse du formulaire, pour changer de campagne ; absent = Modifier (la campagne ne change pas). */
   chemin?: string;
@@ -51,13 +62,7 @@ export function QuestionCampagne({ question, chemin, garder, fermer }: {
   fermer: () => void;
 }) {
   const router = useRouter();
-  const premier = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    premier.current?.focus();
-    const touche = (e: KeyboardEvent) => e.key === "Escape" && fermer();
-    window.addEventListener("keydown", touche);
-    return () => window.removeEventListener("keydown", touche);
-  }, [fermer]);
+  const premier = useFenetre(fermer);
   const { date, affichee, autre } = question;
   return (
     <div className="fond-detail">
@@ -65,7 +70,7 @@ export function QuestionCampagne({ question, chemin, garder, fermer }: {
       <div role="alertdialog" aria-modal="true" aria-labelledby="qc-titre" aria-describedby="qc-texte" className="fenetre-detail fenetre-campagne">
         <h2 id="qc-titre">Quelle campagne ?</h2>
         <p id="qc-texte">
-          Le {date.split("-").reverse().join("/")} est dans la campagne <b>{autre.nom}</b>. La campagne affichée est <b>{affichee}</b>.
+          Le {jourFr(date)} est dans la campagne <b>{autre.nom}</b>. La campagne affichée est <b>{affichee}</b>.
         </p>
         <div className="boutons-detail">
           <button type="button" ref={premier} className="bouton-fermer" onClick={fermer}>Changer la date</button>

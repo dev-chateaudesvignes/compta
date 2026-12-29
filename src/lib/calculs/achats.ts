@@ -24,22 +24,36 @@
  * - `achatPourFormulaire(cle, achats, usages, synthese)` → valeurs de départ de « Modifier l'achat ».
  * - `prochaineCleFacture(anneeRecolte, achats)` → clé d'une nouvelle facture saisie dans l'app.
  *
- * Données imparfaites (convention de synthese.ts / livraisons.ts) : une valeur « à vérifier » donne une cellule
- * `{ valeur: null, aVerifier: true }` et rend « à vérifier » les totaux qui en dépendent. Rien ne plante.
+ * Données imparfaites : voir cellule.ts.
  * Un achat sans date est normal (historique, décision « Pas de fausse date » du 07/12).
  */
-import { normaliser, proposerTextes } from "./recherche";
-import { dateFr, estAVerifier, nombre, somme, type Cellule, type ChampsAVerifier, type Texte } from "./livraisons";
-import { auCentime, montantLigne } from "./stock";
-
+import {
+  aVerif,
+  commun,
+  COULEUR_INCONNUE,
+  dateFr,
+  estAVerifier,
+  nombre,
+  parDate,
+  parOrdreDeCulture,
+  rangSuivant,
+  somme,
+  texte,
+  texteAVerif,
+  val,
+  vide,
+  type Cellule,
+  type ChampsAVerifier,
+  type Texte,
+} from "./cellule";
+import { euros } from "./format";
 import { auPlusFortReste } from "./prorata";
-export { lireNombreFr, afficherNombre } from "./livraisons";
-export type { Cellule, Texte };
+import { normaliser, proposerTextes } from "./recherche";
+import { auCentime, enCentimes as cts, MIS_EN_STOCK, montantLigne, USAGE_IMMEDIAT } from "./stock";
 
 // ---------- Référentiels (noms = options Airtable) ----------
 
-export const TYPES_ACHAT = ["Intrants", "Travaux", "Frais généraux", "Report stock"] as const;
-export type TypeAchat = (typeof TYPES_ACHAT)[number];
+const TYPES_ACHAT: readonly string[] = ["Intrants", "Travaux", "Frais généraux", "Report stock"];
 /** Types d'une ligne saisie dans le formulaire (le report se fait dans Nouvelle campagne). */
 export const TYPES_FORMULAIRE = ["Intrants", "Travaux", "Frais généraux"] as const;
 export type TypeFormulaire = (typeof TYPES_FORMULAIRE)[number];
@@ -169,18 +183,6 @@ export type SyntheseAchatCalc = ChampsAVerifier & {
   surfacePacHa?: number;
 };
 
-// ---------- Outils ----------
-
-const vide: Cellule = { valeur: null, aVerifier: false };
-const aVerif: Cellule = { valeur: null, aVerifier: true };
-const val = (valeur: number | null): Cellule => ({ valeur, aVerifier: false });
-const texte = (valeur: string | null | undefined): Texte => ({ valeur: valeur || null, aVerifier: false });
-const texteAVerif: Texte = { valeur: null, aVerifier: true };
-const cts = (x: number) => Math.sign(x) * Math.round(Math.abs(x) * 100);
-
-/** Minuscules sans accents, pour la recherche (défini dans recherche.ts). */
-export { normaliser };
-
 // ---------- Groupes (filtres de gauche) ----------
 
 /** Clé d'un groupe : nom de la famille (intrants), « Travaux », « Frais généraux », ou « à vérifier ». */
@@ -265,11 +267,9 @@ export type Facture = {
   aVerifier: boolean;
 };
 
-const MIS_EN_STOCK = "Mis en stock";
-
 function ligne(a: AchatCalc): LigneAchat {
   const groupe = groupeDeLigne(a);
-  const typeOk = !estAVerifier(a, "type") && (TYPES_ACHAT as readonly string[]).includes(a.type ?? "");
+  const typeOk = !estAVerifier(a, "type") && TYPES_ACHAT.includes(a.type ?? "");
   const familleOk = !estAVerifier(a, "famille") && !!a.famille;
   const montantEur = montantLigne(a);
   const resteARepartirEur = nombre(a, "resteARepartir");
@@ -300,14 +300,6 @@ function ligne(a: AchatCalc): LigneAchat {
       a.aVerifier.length > 0 || !typeOk || !familleOk || groupe === A_VERIFIER || montantEur.aVerifier || resteAnormal,
     source: a,
   };
-}
-
-/** Valeur commune des lignes ; « à vérifier » si elles diffèrent (en-tête répété). */
-function commun(lignes: readonly AchatCalc[], cle: "date" | "fournisseur" | "numeroFacture"): Texte {
-  if (lignes.some((a) => estAVerifier(a, cle))) return texteAVerif;
-  const valeurs = new Set(lignes.map((a) => a[cle] || ""));
-  if (valeurs.size > 1) return texteAVerif;
-  return texte([...valeurs][0]);
 }
 
 function facture(cle: string, sources: AchatCalc[]): Facture {
@@ -446,17 +438,9 @@ const familleDe = (f: Facture) => {
 
 /** Tri de la maquette ; sans date toujours à la fin ; à égalité, ordre des clés facture. */
 export function trier(factures: readonly Facture[], tri: Tri): Facture[] {
-  const date = (dir: 1 | -1) => (a: Facture, b: Facture) => {
-    const p = a.date.valeur;
-    const q = b.date.valeur;
-    if (p === q) return 0;
-    if (p === null) return 1;
-    if (q === null) return -1;
-    return dir * p.localeCompare(q);
-  };
   const cmp: Record<Tri, (a: Facture, b: Facture) => number> = {
-    "date-desc": date(-1),
-    "date-asc": date(1),
+    "date-desc": parDate(-1),
+    "date-asc": parDate(1),
     "montant-desc": (a, b) => montantDe(b) - montantDe(a),
     "montant-asc": (a, b) => montantDe(a) - montantDe(b),
     libelle: (a, b) => libelleDe(a).localeCompare(libelleDe(b), "fr"),
@@ -546,7 +530,7 @@ export function repartitionNecessaire(l: {
   destination?: string | null;
 }): boolean {
   if (l.famille === BONUS_TSA || l.famille === HORS_CULTURE) return false;
-  if (l.type === "Intrants") return l.destination === "Usage immédiat";
+  if (l.type === "Intrants") return l.destination === USAGE_IMMEDIAT;
   return true;
 }
 
@@ -562,11 +546,11 @@ export type CultureAchat = {
 export function culturesAchat(synthese: readonly SyntheseAchatCalc[]): CultureAchat[] {
   return synthese
     .filter((s) => (s.surfacePacHa ?? 0) > 0 || estAVerifier(s, "surfacePacHa"))
-    .sort((a, b) => (a.ordre ?? 999) - (b.ordre ?? 999) || (a.nomCulture ?? "").localeCompare(b.nomCulture ?? "", "fr"))
+    .sort(parOrdreDeCulture)
     .map((s) => ({
       syntheseId: s.id,
       nom: s.nomCulture && !estAVerifier(s, "nomCulture") ? s.nomCulture : A_VERIFIER,
-      couleur: s.couleur && !estAVerifier(s, "couleur") ? s.couleur : "#6B7280",
+      couleur: s.couleur && !estAVerifier(s, "couleur") ? s.couleur : COULEUR_INCONNUE,
       surfaceHa: estAVerifier(s, "surfacePacHa") ? null : (s.surfacePacHa ?? null),
       jachere: s.seLivre === false,
     }));
@@ -709,7 +693,7 @@ export function repartirAchat(entree: {
         : erreur === "reste"
           ? mode === "pct"
             ? `Total : ${totalPct.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % au lieu de 100 %`
-            : `Reste à répartir : ${resteEur.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+            : `Reste à répartir : ${euros(resteEur)}`
           : "✓ Tout est réparti";
   return { parts, totalEur: totalCts / 100, resteEur, totalPct, erreur, message };
 }
@@ -808,7 +792,7 @@ export function texteControleTotal(e: ErreursAchat): string {
   if (e.controleTotal === "a-indiquer") return "Total de la facture à indiquer";
   if (e.controleTotal === "ecart") {
     const ecart = -(e.ecartTotalEur ?? 0); // maquette : Σ lignes − total imprimé
-    return `✗ Écart avec la facture : ${ecart.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    return `✗ Écart avec la facture : ${euros(ecart)}`;
   }
   return "✓ Égal au total de la facture";
 }
@@ -929,10 +913,5 @@ export function achatPourFormulaire(
 export function prochaineCleFacture(anneeRecolte: number, achats: readonly { cleFacture?: string }[]): string {
   const aann = `${String((anneeRecolte - 1) % 100).padStart(2, "0")}${String(anneeRecolte % 100).padStart(2, "0")}`;
   const prefixe = `${aann}-A`;
-  const n = achats
-    .map((a) => a.cleFacture ?? "")
-    .filter((c) => c.startsWith(prefixe))
-    .map((c) => Number(c.slice(prefixe.length)))
-    .filter((x) => Number.isInteger(x));
-  return `${prefixe}${String(Math.max(0, ...n) + 1).padStart(3, "0")}`;
+  return `${prefixe}${String(rangSuivant(prefixe, achats.map((a) => a.cleFacture))).padStart(3, "0")}`;
 }

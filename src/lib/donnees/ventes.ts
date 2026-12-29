@@ -14,6 +14,6 @@ import { construireVentes, type EcranVentes } from "@/lib/calculs/ventes";
 
 export async function chargerVentes(campagne: Campagne | undefined): Promise<EcranVentes> {
   const lignesSynthese = campagne ? await lireParIds(defSynthese, campagne.synthese) : [];
-  const ventes = await lireParIds(defVentes, [...new Set(lignesSynthese.flatMap((s) => s.ventes))]);
+  const ventes = await lireParIds(defVentes, lignesSynthese.flatMap((s) => s.ventes));
   return construireVentes({ synthese: lignesSynthese, ventes });
 }

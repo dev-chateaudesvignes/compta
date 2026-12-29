@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import type { Aff } from "@/components/affichage";
 import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
-import { supprimerLivraisonAction } from "../actions";
-import { useEnQuittant } from "@/components/Neuf";
+import { useFenetre } from "@/components/fenetre";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, ICONE, VoileMenu } from "@/components/MenuActions";
-import { COLONNES, type Aff, type LigneVue } from "./vue";
+import { useEnQuittant } from "@/components/Neuf";
+import { supprimerLivraisonAction } from "../actions";
+import { COLONNES, type LigneVue } from "./vue";
 
 const lienModifier = (l: LigneVue) => `/livraisons/${l.id}/modifier`;
 
@@ -70,13 +72,7 @@ export function TableauLivraisons({ lignes, culture, couleur }: { lignes: LigneV
 }
 
 function FenetreDetail({ ligne, culture, couleur, fermer }: { ligne: LigneVue; culture: Aff; couleur: string; fermer: () => void }) {
-  const boutonFermer = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    boutonFermer.current?.focus();
-    const touche = (e: KeyboardEvent) => e.key === "Escape" && fermer();
-    window.addEventListener("keydown", touche);
-    return () => window.removeEventListener("keydown", touche);
-  }, [fermer]);
+  const boutonFermer = useFenetre(fermer);
 
   return (
     <div className="fond-detail">

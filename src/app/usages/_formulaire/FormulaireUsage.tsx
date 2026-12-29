@@ -6,16 +6,19 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { memeCulture, reprendreParts, useChangementDeCampagne } from "@/components/changement-campagne";
-import { appeler, useEssais } from "@/components/envoi";
+import { useEnregistrement } from "@/components/envoi";
+import { attrs, Bandeau, Entete, Fait, FlecheBas, MessageErreur, PartCulture, Pied } from "@/components/formulaire";
+import { VoileMenu } from "@/components/MenuActions";
 import { Neuf } from "@/components/Neuf";
 import { QuestionCampagne, useQuestionCampagne } from "@/components/QuestionCampagne";
 import type { CultureAchat } from "@/lib/calculs/achats";
-import { nombreFr } from "@/lib/calculs/format";
+import { euros, nombreFr, quantiteFr } from "@/lib/calculs/format";
 import { produitsEnStock } from "@/lib/calculs/usages";
-import { calculerUsage, type DonneesStock, type ErreursUsage, type SaisieUsageBrute } from "@/lib/formulaires/usage";
+import { calculerUsage, type DonneesStock, type SaisieUsageBrute } from "@/lib/formulaires/usage";
 import type { CampagneDuFormulaire } from "@/lib/donnees/campagnes";
+import type { Recap } from "@/lib/formulaires/resultats";
 import { enregistrerUsageAction, type ResultatUsage } from "../actions";
 
 type Props = {
@@ -29,11 +32,6 @@ type Props = {
   retour: string;
 };
 
-const eur = (x: number) => `${nombreFr(x, 2)} €`;
-const qte = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
-const COCHE = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>;
-const FLECHE = <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
-
 export function FormulaireUsage(props: Props) {
   return <Neuf signature={JSON.stringify(props.initiale)} formulaire={Formulaire} props={props} />;
 }
@@ -42,12 +40,9 @@ function Formulaire({ numero, campagne, campagnes, cultures, donnees, initiale, 
   const router = useRouter();
   const modifier = numero !== undefined;
   const [s, setS] = useState<SaisieUsageBrute>(initiale);
-  const [erreurs, setErreurs] = useState<ErreursUsage>({});
-  const [bandeau, setBandeau] = useState<string | null>(null);
-  const [recap, setRecap] = useState<{ k: string; v: string }[] | null>(null);
+  const { erreurs, bandeau, effacerErreurs, enCours, envoyer } = useEnregistrement<SaisieUsageBrute, ResultatUsage>();
+  const [recap, setRecap] = useState<Recap | null>(null);
   const [recherche, setRecherche] = useState<string | null>(null);
-  const [enCours, demarrer] = useTransition();
-  const essais = useEssais<SaisieUsageBrute>();
   const qc = useQuestionCampagne({ campagne, campagnes, dateEnregistree: modifier ? initiale.date : undefined });
   useChangementDeCampagne(campagne.slug, { cultures, stocks: donnees.stocks }, (avant) => {
     const trouver = memeCulture(avant.cultures, cultures);
@@ -60,8 +55,7 @@ function Formulaire({ numero, campagne, campagnes, cultures, donnees, initiale, 
         saisies: reprendreParts(x.saisies, trouver),
       };
     });
-    setErreurs({});
-    setBandeau(null);
+    effacerErreurs();
   });
 
   const maj = (o: Partial<SaisieUsageBrute>) => setS((x) => ({ ...x, ...o }));
@@ -76,28 +70,16 @@ function Formulaire({ numero, campagne, campagnes, cultures, donnees, initiale, 
   const rep = c.repartition;
 
   function enregistrer(confirme = false) {
-    if (enCours) return;
     const controler = !confirme && qc.aPoser(s.date);
-    demarrer(async () => {
-      const debut = Date.now();
-      const saisie = { ...s, saisies: Object.fromEntries(Object.entries(s.saisies).filter(([, v]) => v.trim() !== "")) };
-      const r = await appeler<ResultatUsage>(
-        () => enregistrerUsageAction({ numero, campagne: campagne.slug, controler, saisie, essais: essais.joindre() }),
-        (message) => ({ ok: false, erreurs: {}, bandeau: message, incertain: true }),
-      );
-      essais.noter(saisie, debut, r);
-      if (r.ok) {
+    envoyer({
+      saisie: { ...s, saisies: Object.fromEntries(Object.entries(s.saisies).filter(([, v]) => v.trim() !== "")) },
+      action: (saisie, essais) => enregistrerUsageAction({ numero, campagne: campagne.slug, controler, saisie, essais }),
+      reussi: (r) => {
         enregistre();
         setRecap(r.recap);
-        setErreurs({});
-        setBandeau(null);
         router.refresh(); // stock à jour pour « + Saisir un autre usage »
-      } else {
-        setErreurs(r.erreurs);
-        setBandeau(r.bandeau);
-        if (r.aConfirmer) return qc.demander(s.date);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+      },
+      aConfirmer: () => qc.demander(s.date),
     });
   }
 
@@ -108,75 +90,29 @@ function Formulaire({ numero, campagne, campagnes, cultures, donnees, initiale, 
 
   return (
     <main className="contenu formulaire formulaire-achat formulaire-usage">
-      {qc.question && (
-        <QuestionCampagne
-          question={qc.question}
-          chemin={modifier ? undefined : "/usages/nouvel"}
-          fermer={qc.fermer}
-          garder={() => {
-            qc.confirmer();
-            enregistrer(true);
-          }}
-        />
-      )}
-      {recherche !== null && <button type="button" tabIndex={-1} aria-label="Fermer le menu" className="voile-menu" onClick={() => setRecherche(null)} />}
-      <div className="entete-formulaire">
-        <div>
-          <h1>{modifier ? "Modifier l'usage" : "Nouvel usage"}</h1>
-          <p className="campagne-formulaire">Campagne {campagne.nom}</p>
-        </div>
-        <Link href={retour} className="annuler">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-          Retour aux usages
-        </Link>
-      </div>
+      <QuestionCampagne qc={qc} chemin={modifier ? undefined : "/usages/nouvel"} enregistrer={() => enregistrer(true)} />
+      {recherche !== null && <VoileMenu fermer={() => setRecherche(null)} />}
+      <Entete titre={modifier ? "Modifier l'usage" : "Nouvel usage"} sousTitre={`Campagne ${campagne.nom}`} retour={retour} texteRetour="Retour aux usages" />
 
       {recap ? (
-        <div className="fait">
-          <div className="rond-fait">
-            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>
-          </div>
-          <h2 role="status">{modifier ? "Usage modifié" : "Usage enregistré"}</h2>
-          <dl className="recap">
-            {recap.map((r) => (
-              <div key={r.k}>
-                <dt>{r.k}</dt>
-                <dd>{r.v}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="boutons-fait">
-            {!modifier && (
-              <button type="button" className="enregistrer" onClick={recommencer}>
-                + Saisir un autre usage
-              </button>
-            )}
-            <Link href={retour} className="enregistrer secondaire">Voir les usages</Link>
-          </div>
-        </div>
+        <Fait titre={modifier ? "Usage modifié" : "Usage enregistré"} recap={recap}>
+          {!modifier && (
+            <button type="button" className="enregistrer" onClick={recommencer}>
+              + Saisir un autre usage
+            </button>
+          )}
+          <Link href={retour} className="enregistrer secondaire">Voir les usages</Link>
+        </Fait>
       ) : (
         <>
-          {bandeau && (
-            <div role="alert" className="bandeau-erreur">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.5" /></svg>
-              {bandeau}
-            </div>
-          )}
+          <Bandeau texte={bandeau} />
 
           <section aria-label="L'usage" className="cadre-usage">
             <div className="famille-produit">
               <div className="groupe">
                 <label htmlFor="u-date" className="etiquette">Date</label>
-                <input
-                  id="u-date"
-                  className={`saisie${erreurs.date ? " en-erreur" : ""}`}
-                  type="date"
-                  value={s.date}
-                  onChange={(e) => maj({ date: e.target.value })}
-                  aria-invalid={!!erreurs.date}
-                  aria-describedby={erreurs.date ? "eu-date" : undefined}
-                />
-                {erreurs.date && <span id="eu-date" role="alert" className="message-erreur">{erreurs.date}</span>}
+                <input {...attrs("u-date", erreurs.date, "eu-date")} type="date" value={s.date} onChange={(e) => maj({ date: e.target.value })} />
+                <MessageErreur id="eu-date" texte={erreurs.date} />
               </div>
 
               <div className="groupe choix-produit">
@@ -191,9 +127,9 @@ function Formulaire({ numero, campagne, campagnes, cultures, donnees, initiale, 
                   onClick={() => setRecherche(recherche === null ? "" : null)}
                 >
                   <span>{choisi ? `${choisi.nom} — ${choisi.texteDisponible}` : "Choisir un produit en stock"}</span>
-                  {FLECHE}
+                  <FlecheBas />
                 </button>
-                {erreurs.produit && <span id="eu-produit" role="alert" className="message-erreur">{erreurs.produit}</span>}
+                <MessageErreur id="eu-produit" texte={erreurs.produit} />
                 {recherche !== null && (
                   <div className="menu-produits">
                     <label htmlFor="u-recherche" className="sr-only">Rechercher un produit</label>
@@ -236,24 +172,15 @@ function Formulaire({ numero, campagne, campagnes, cultures, donnees, initiale, 
               <div className="groupe">
                 <label htmlFor="u-quantite" className="etiquette">Quantité sortie du stock</label>
                 <div className="saisie-unite">
-                  <input
-                    id="u-quantite"
-                    className={`saisie${erreurs.quantite ? " en-erreur" : ""}`}
-                    type="text"
-                    inputMode="decimal"
-                    value={s.quantite}
-                    onChange={(e) => maj({ quantite: e.target.value })}
-                    aria-invalid={!!erreurs.quantite}
-                    aria-describedby={erreurs.quantite ? "eu-quantite" : undefined}
-                  />
+                  <input {...attrs("u-quantite", erreurs.quantite, "eu-quantite")} type="text" inputMode="decimal" value={s.quantite} onChange={(e) => maj({ quantite: e.target.value })} />
                   <span className="unite">{unite || "—"}</span>
                 </div>
-                {sim && <span className="formule">Disponible : {qte(sim.disponibleQte)}{unite ? ` ${unite}` : ""}</span>}
-                {erreurs.quantite && <span id="eu-quantite" role="alert" className="message-erreur">{erreurs.quantite}</span>}
+                {sim && <span className="formule">Disponible : {quantiteFr(sim.disponibleQte)}{unite ? ` ${unite}` : ""}</span>}
+                <MessageErreur id="eu-quantite" texte={erreurs.quantite} />
               </div>
               <div className="bloc-valeur">
                 <span className="etiquette">Valeur de l&apos;usage</span>
-                <b>{sim?.valeurEur != null ? eur(sim.valeurEur) : "—"}</b>
+                <b>{sim?.valeurEur != null ? euros(sim.valeurEur) : "—"}</b>
                 <span className="formule">
                   = quantité × prix moyen pondéré ·{" "}
                   {sim?.pmp != null ? `Prix moyen pondéré : ${nombreFr(sim.pmp, 2)} €/${unite}` : "Choisissez un produit"}
@@ -278,39 +205,18 @@ function Formulaire({ numero, campagne, campagnes, cultures, donnees, initiale, 
               <div role="group" aria-labelledby="u-lab-cultures" className="lignes-usage">
                 {cultures.map((cu, i) => {
                   const p = rep.parts[i];
-                  const on = p.cochee;
                   return (
-                    <div key={cu.syntheseId} className="ligne-usage" style={{ borderColor: on ? cu.couleur : "#C9CEC6" }}>
-                      <button
-                        type="button"
-                        aria-pressed={on}
-                        className="coche-culture"
-                        onClick={() =>
-                          maj({ cochees: on ? s.cochees.filter((x) => x !== cu.syntheseId) : [...s.cochees, cu.syntheseId], saisies: {} })
-                        }
-                      >
-                        <span className={`case${on ? " on" : ""}`}>{on && COCHE}</span>
-                        <span className="pastille-culture" style={{ background: cu.couleur }} />
-                        {cu.nom}
-                      </button>
-                      {on && (
-                        <>
-                          <span className="saisie-unite">
-                            <input
-                              type="text"
-                              inputMode="decimal"
-                              aria-label={`Part ${cu.nom}`}
-                              className="saisie part-usage"
-                              value={s.saisies[cu.syntheseId] ?? ""}
-                              placeholder={p.proposee === null ? "" : s.mode === "pct" ? nombreFr(p.proposee, 0) : qte(p.proposee)}
-                              onChange={(e) => maj({ saisies: { ...s.saisies, [cu.syntheseId]: e.target.value } })}
-                            />
-                            <span className="unite">{s.mode === "pct" ? "%" : unite}</span>
-                          </span>
-                          <b className="montant-usage">{p.montantEur === null ? "—" : eur(p.montantEur)}</b>
-                        </>
-                      )}
-                    </div>
+                    <PartCulture
+                      key={cu.syntheseId}
+                      culture={cu}
+                      cochee={p.cochee}
+                      basculer={() => maj({ cochees: p.cochee ? s.cochees.filter((x) => x !== cu.syntheseId) : [...s.cochees, cu.syntheseId], saisies: {} })}
+                      valeur={s.saisies[cu.syntheseId]}
+                      proposee={p.proposee === null ? "" : s.mode === "pct" ? nombreFr(p.proposee, 0) : quantiteFr(p.proposee)}
+                      unite={s.mode === "pct" ? "%" : unite}
+                      montant={p.montantEur === null ? "—" : euros(p.montantEur)}
+                      changer={(v) => maj({ saisies: { ...s.saisies, [cu.syntheseId]: v } })}
+                    />
                   );
                 })}
               </div>
@@ -321,18 +227,12 @@ function Formulaire({ numero, campagne, campagnes, cultures, donnees, initiale, 
                     {rep.message}
                   </span>
                 </span>
-                <b>{rep.montantAffecteEur === null ? "—" : eur(rep.montantAffecteEur)}</b>
+                <b>{rep.montantAffecteEur === null ? "—" : euros(rep.montantAffecteEur)}</b>
               </div>
             </div>
           </section>
 
-          <div className="pied-formulaire">
-            <Link href={retour} className="annuler">Annuler</Link>
-            <button type="button" className="enregistrer" onClick={() => enregistrer()} disabled={enCours} aria-busy={enCours}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>
-              {enCours ? "Enregistrement…" : modifier ? "Enregistrer les modifications" : "Enregistrer l'usage"}
-            </button>
-          </div>
+          <Pied retour={retour} enCours={enCours} enregistrer={() => enregistrer()} libelle={modifier ? "Enregistrer les modifications" : "Enregistrer l'usage"} />
         </>
       )}
     </main>

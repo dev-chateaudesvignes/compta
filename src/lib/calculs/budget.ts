@@ -8,6 +8,7 @@
  * - surface = celle de l'assolement ; tonnage = surface × rendement ; ventes de grain = tonnage × prix ;
  * - Bonus TSA : colonne Total seulement ; totaux, marge, résultat et « par ha » toujours calculés.
  */
+import { estAVerifier, jourFr } from "./cellule";
 import { aDesDonnees, construireCompte, type CleMontant, type ColonneSource, type CompteExploitation } from "./synthese";
 
 /** Poste (option de `Budget valeurs.Poste`) → champ de la Synthèse. */
@@ -86,7 +87,7 @@ export type BaseBudget = {
  * donne pas un prix divisé par deux.
  */
 function valeurDe(c: Source | undefined, cle: CleMontant): number | undefined {
-  if (!c || c.aVerifier.some((a) => a.cle === cle)) return undefined;
+  if (!c || estAVerifier(c, cle)) return undefined;
   const v = cle === "prixUnitaireEurT" && c.quantiteVendueT && c.ventesNettesDeGrainEur ? c.ventesNettesDeGrainEur / c.quantiteVendueT : c[cle];
   return v || undefined;
 }
@@ -201,7 +202,7 @@ export function construireBudget(base: BaseBudget, saisies: Readonly<Record<stri
 
 /** « Budget du 15/12/2026 », puis « Budget du 15/12/2026 (2) » le même jour. */
 export function nomNouveauBudget(iso: string, existants: readonly string[]): string {
-  const nom = `Budget du ${iso.split("-").reverse().join("/")}`;
+  const nom = `Budget du ${jourFr(iso)}`;
   if (!existants.includes(nom)) return nom;
   let n = 2;
   while (existants.includes(`${nom} (${n})`)) n++;

@@ -1,7 +1,6 @@
 /** Onglets culture (Livraisons, Ventes) : types et clé d'URL. Pur : ni React ni Airtable. */
 
-/** Texte affiché ; `aVerifier` = en rouge. */
-export type Aff = { texte: string; aVerifier: boolean };
+import type { Aff } from "./affichage";
 
 export type OngletVue = {
   slug: string;

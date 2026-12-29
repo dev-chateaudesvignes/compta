@@ -9,6 +9,7 @@ import {
   poidsCalibrePropose,
   poidsNetPropose,
   preremplir,
+  recalculerSaisie,
   type AssolementCalc,
   type CultureCalc,
   type LivraisonCalc,
@@ -348,5 +349,28 @@ describe("données imparfaites", () => {
   it("campagne vide : aucun onglet, rien ne plante", () => {
     const e = construireLivraisons({ cultures: CULTURES, livraisons: [], assolement: [] });
     expect(e).toEqual({ onglets: [], sansCulture: [] });
+  });
+});
+
+describe("recalculerSaisie (livraison modifiée)", () => {
+  const initiale = { poidsBrutKg: "10000", impuretesPct: "0", poidsNetKg: "10000", calibragePct: "90", poidsCalibreKg: "9000", orgettesKg: "1000" };
+  const changer = (modifs: Record<string, string>, retapees: string[] = []) => recalculerSaisie(initiale, { ...initiale, ...modifs }, new Set(retapees));
+
+  it("poids brut ou impuretés changés : net, calibré et orgettes repassent à la valeur proposée", () => {
+    const s = changer({ poidsBrutKg: "30 000", impuretesPct: "5" });
+    expect([s.poidsNetKg, s.poidsCalibreKg, s.orgettesKg]).toEqual(["", "", ""]);
+    expect(poidsNetPropose(lireNombreFr(s.poidsBrutKg), lireNombreFr(s.impuretesPct))).toBe(28500);
+  });
+  it("poids net retapé : gardé ; calibré et orgettes suivent", () => {
+    const s = changer({ poidsBrutKg: "30000", poidsNetKg: "29000" }, ["poidsNetKg"]);
+    expect([s.poidsNetKg, s.poidsCalibreKg, s.orgettesKg]).toEqual(["29000", "", ""]);
+  });
+  it("calibrage changé : le net ne bouge pas", () => {
+    const s = changer({ calibragePct: "80" });
+    expect([s.poidsNetKg, s.poidsCalibreKg, s.orgettesKg]).toEqual(["10000", "", ""]);
+  });
+  it("rien de changé, autre case, ou valeur remise : l'enregistré est gardé", () => {
+    expect(changer({ humiditePct: "13" })).toEqual({ ...initiale, humiditePct: "13" });
+    expect(recalculerSaisie(initiale, { ...initiale, poidsBrutKg: "10 000", poidsNetKg: "" }, new Set(["poidsBrutKg"])).poidsNetKg).toBe("10000");
   });
 });

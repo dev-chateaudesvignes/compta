@@ -11,10 +11,9 @@
  */
 import { z } from "zod";
 import { TABLES, type TableKey } from "./fields";
+import { idAirtable } from "./id";
 
 // ---------- Types de champ ----------
-
-const recId = z.string().regex(/^rec[A-Za-z0-9]{14}$/);
 
 export const champ = {
   texte: () => z.string().optional(),
@@ -34,13 +33,13 @@ export const champ = {
   /** Lien vers plusieurs enregistrements. */
   liens: () =>
     z
-      .array(recId)
+      .array(idAirtable)
       .optional()
       .transform((v) => v ?? []),
   /** Lien attendu vers UN enregistrement : renvoie son ID ; deux liens ou plus = « à vérifier ». */
   lien: () =>
     z
-      .array(recId)
+      .array(idAirtable)
       .max(1, "plusieurs liens au lieu d'un")
       .optional()
       .transform((v) => v?.[0]),

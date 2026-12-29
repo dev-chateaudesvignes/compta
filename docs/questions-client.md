@@ -53,6 +53,16 @@ _Questions ouvertes sur l'app, à trancher avec le client. Mettre la réponse et
     - Sacs EVPP : 3 sacs à 15 € en report, mais achat 25/26 passé à 5 € (« 5-2-2 = 1 U ») dans Factures 25-26 du 14/12.
     - Dates avant le 01/07/2026 : Groupama (30/01), fientes (30/05), reliquats (30/06) ; compost sans date lisible.
     _En attendant : importé tel quel dans « Farm TEST » ; le client peut corriger dans l'app pendant ses tests._
+    _28/12/2026 : lot importé aussi dans la base de travail, tel quel._
+
+30. **Rapport de tests de Guillaume (27/12/2026)** : règles à trancher (rapport « Gestion ferme — rapport de tests », 18 points)
+    - **Campagne terminée** : un achat daté dedans est accepté (« Usage immédiat » change les intrants ; « Mis en stock » change le montant acheté mais pas le stock au 30/06). Le refuser, comme une sortie de stock, ou l'autoriser pour corriger ?
+    - **Prix unitaire d'une récolte à moitié vendue** : blé 2026 = 97,51 €/t (ventes ÷ tonnage livré, règle du FARM) alors que le prix de vente est de 200 €/t. Diviser par la quantité vendue ?
+    - **Grain non vendu** : seulement en tonnes (fait le 28/12), ou aussi compté en euros dans la marge ?
+    - **Prévisionnel, culture absente l'an dernier** (orge fourragère) : part de zéro (règle du 15/12). Le signaler, ou reprendre une culture proche ?
+    - **Livraison datée hors de sa campagne** : acceptée si la date tombe dans une campagne existante (15/01/2024 en 25/26). Demander confirmation ?
+    - **Humidité** : aucune réfaction sur le poids net. En faut-il une au-dessus de la norme ?
+    - **88,66 ha au parcellaire contre 75,33 ha de champs** : les 13,33 ha sont-ils bien hors exploitation ?
 
 ## Tranchées
 

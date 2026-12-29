@@ -28,12 +28,22 @@
  * - `propositionsReport(stocksN1, …)` / `valeurReport(proposition, quantite)` → étape « Report de stock » de
  *   Nouvelle campagne ; `controleReport(stocksN1, stocksN)` → contrôle produit par produit (ouverture N = 30/06 N-1).
  *
- * Données imparfaites : une valeur « à vérifier » donne `{ valeur: null, aVerifier: true }` et rend « à vérifier »
- * ce qui en dépend. Un lien vide ou inconnu n'est jamais supposé rempli. Rien ne plante.
+ * Données imparfaites : voir cellule.ts. Un lien vide ou inconnu n'est jamais supposé rempli. Rien ne plante.
  */
-import { dateFr, estAVerifier, nombre, somme, type Cellule, type ChampsAVerifier, type Texte } from "./livraisons";
-
-export type { Cellule, Texte };
+import {
+  aVerif,
+  dateFr,
+  estAVerifier,
+  nombre,
+  somme,
+  texte,
+  texteAVerif,
+  val,
+  vide,
+  type Cellule,
+  type ChampsAVerifier,
+  type Texte,
+} from "./cellule";
 
 // ---------- Entrées (mêmes clés que les schémas de lecture) ----------
 
@@ -93,14 +103,10 @@ export type CampagneStockCalc = { nom?: string; statut?: string };
 
 // ---------- Outils ----------
 
-const vide: Cellule = { valeur: null, aVerifier: false };
-const aVerif: Cellule = { valeur: null, aVerifier: true };
-const val = (valeur: number | null): Cellule => ({ valeur, aVerifier: false });
-const texte = (valeur: string | null | undefined): Texte => ({ valeur: valeur || null, aVerifier: false });
-const texteAVerif: Texte = { valeur: null, aVerifier: true };
-
 /** Arrondi au centime (symétrique pour les négatifs). */
 export const auCentime = (x: number) => (Math.sign(x) * Math.round(Math.abs(x) * 100)) / 100 || 0;
+/** En centimes (entier). */
+export const enCentimes = (x: number) => Math.round(auCentime(x) * 100);
 /** Arrondi des quantités (3 décimales en base). */
 const auMillieme = (x: number) => Math.round(x * 1000) / 1000 || 0;
 
@@ -119,7 +125,7 @@ export const estClose = (c: CampagneStockCalc | undefined) => c?.statut === "Ter
 
 /** « 2024 / 2025 » → « 23/24 » (campagne précédente, pour « report 23/24 »). */
 export function campagnePrecedenteCourte(nom: string | undefined): string | null {
-  const m = (nom ?? "").match(/^(\d{4})\s*\/\s*(\d{4})$/);
+  const m = (nom ?? "").match(/^\s*(\d{4})\s*\/\s*(\d{4})\s*$/);
   if (!m) return null;
   const a = Number(m[1]);
   return `${String((a - 1) % 100).padStart(2, "0")}/${String(a % 100).padStart(2, "0")}`;
@@ -214,8 +220,9 @@ export function rejouerStock(entree: {
   return { mouvements, quantite: q, valeurEur: v, pmp, aVerifier };
 }
 
-const MIS_EN_STOCK = "Mis en stock";
-const USAGE_IMMEDIAT = "Usage immédiat";
+/** Options de `Achats.Destination`. */
+export const MIS_EN_STOCK = "Mis en stock";
+export const USAGE_IMMEDIAT = "Usage immédiat";
 
 /**
  * Mouvements d'un Stock produit : entrées = lignes « Intrants » liées sauf « Usage immédiat » (une ligne liée sans

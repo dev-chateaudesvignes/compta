@@ -4,8 +4,9 @@
  * 15/12 « Assistant Nouvelle campagne ».
  */
 import { z } from "zod";
-import { lireNombreFr, surfaceProposee, type ChampCalc, type ParcelleCalc } from "@/lib/calculs/admin";
-import { messagePoint } from "@/lib/calculs/livraisons";
+import { idAirtable } from "@/lib/airtable/id";
+import { surfaceProposee, type ChampCalc, type ParcelleCalc } from "@/lib/calculs/admin";
+import { lireNombreFr, messagePoint } from "@/lib/calculs/livraisons";
 import { normaliser } from "@/lib/calculs/recherche";
 import { valeurReport, type PropositionReport } from "@/lib/calculs/stock";
 
@@ -50,7 +51,7 @@ export const ligneChampSchema = z.strictObject({
   nouveau: z.boolean(),
   nom: z.string().max(100),
   repris: z.boolean(),
-  parcelles: z.array(z.string().regex(/^rec[A-Za-z0-9]{14}$/)).max(60),
+  parcelles: z.array(idAirtable).max(60),
   /** Surface tapée ; "" = surface proposée. */
   surface: z.string().max(30),
 });
@@ -272,7 +273,6 @@ export const saisieCampagneSchema = z.strictObject({
   /** Année de récolte affichée : refusée si la campagne à préparer a changé entre-temps. */
   annee: z.number().int(),
   champs: z.array(ligneChampSchema).max(200),
-  cultures: z.array(z.string().regex(/^rec[A-Za-z0-9]{14}$/)).max(60),
+  cultures: z.array(idAirtable).max(60),
   quantites: z.record(z.string().max(40), z.string().max(30)),
 });
-export type SaisieCampagne = z.infer<typeof saisieCampagneSchema>;

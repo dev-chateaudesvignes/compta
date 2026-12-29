@@ -3,7 +3,7 @@ import "server-only";
  * Formulaires Vente et Aide PAC : lectures pour les afficher et écritures dans Airtable.
  * Contrôles de saisie : src/lib/formulaires/vente.ts (pur).
  */
-import { lire, lireParIds } from "@/lib/airtable/acces";
+import { formuleEgal, formulePrefixe, lire, lireParIds } from "@/lib/airtable/acces";
 import {
   creerBrut,
   creerPlusieursBrut,
@@ -14,33 +14,28 @@ import {
   type ChampsEcrits,
 } from "@/lib/airtable/client";
 import { TABLES } from "@/lib/airtable/fields";
-import type { Lu } from "@/lib/airtable/lecture";
-import type { Campagne } from "@/lib/airtable/schemas";
+import { estIdAirtable } from "@/lib/airtable/id";
+import type { Campagne, LigneSynthese, Vente } from "@/lib/airtable/schemas";
 import { synthese as defSynthese } from "@/lib/airtable/schemas/synthese";
 import { ventes as defVentes } from "@/lib/airtable/schemas/ventes";
 import { prochainNumeroAidePac } from "@/lib/calculs/ventes";
 import { planAidePac, venteEcrite, type AidePacEcrite, type PlanAidePac, type VenteEcrite } from "@/lib/formulaires/vente";
-
 import { creeDepuisEssais } from "@/lib/formulaires/essais";
+import { champsChanges } from "./changements";
 import { assurerUnique } from "./numero-unique";
 
 const F = TABLES.ventes.fields;
 
-export type VenteLue = Lu<typeof defVentes.schema.shape>;
-export type SyntheseLue = Lu<typeof defSynthese.schema.shape>;
-
 /** Lignes Synthèse et ventes de la campagne. */
-export async function chargerContexteVente(campagne: Campagne): Promise<{ synthese: SyntheseLue[]; ventes: VenteLue[] }> {
+export async function chargerContexteVente(campagne: Campagne): Promise<{ synthese: LigneSynthese[]; ventes: Vente[] }> {
   const synthese = await lireParIds(defSynthese, campagne.synthese);
-  const ventes = await lireParIds(defVentes, [...new Set(synthese.flatMap((s) => s.ventes))]);
+  const ventes = await lireParIds(defVentes, synthese.flatMap((s) => s.ventes));
   return { synthese, ventes };
 }
 
-const recValide = (id: string) => /^rec[A-Za-z0-9]{14}$/.test(id);
-
 /** Une vente et sa campagne (par sa ligne Synthèse) ; undefined si elle n'existe plus. */
-export async function lireVente(id: string): Promise<(VenteLue & { campagneId?: string }) | undefined> {
-  if (!recValide(id)) return undefined;
+export async function lireVente(id: string): Promise<(Vente & { campagneId?: string }) | undefined> {
+  if (!estIdAirtable(id)) return undefined;
   const [v] = await lireParIds(defVentes, [id]);
   if (!v) return undefined;
   const [s] = v.synthese ? await lireParIds(defSynthese, [v.synthese]) : [];
@@ -60,8 +55,8 @@ function versChamps(v: VenteEcrite): ChampsEcrits {
 }
 
 /** Champs qui changent vraiment (une valeur « à vérifier » lue est réécrite). */
-export function champsModifiesVente(a: VenteLue, v: VenteEcrite): ChampsEcrits {
-  const actuel: Record<string, unknown> = {
+export function champsModifiesVente(a: Vente, v: VenteEcrite): ChampsEcrits {
+  const actuel: ChampsEcrits = {
     [F.synthese.id]: a.synthese ? [a.synthese] : [],
     [F.type.id]: a.type ?? null,
     [F.date.id]: a.date ?? null,
@@ -70,14 +65,11 @@ export function champsModifiesVente(a: VenteLue, v: VenteEcrite): ChampsEcrits {
     [F.taxesEur.id]: a.taxesEur ?? null,
     [F.cotisationsEur.id]: a.cotisationsEur ?? null,
   };
-  const aVerifier = new Set<string>(a.aVerifier.map((x) => F[x.cle as keyof typeof F]?.id));
-  return Object.fromEntries(
-    Object.entries(versChamps(v)).filter(([id, val]) => aVerifier.has(id) || JSON.stringify(actuel[id]) !== JSON.stringify(val)),
-  );
+  return champsChanges(F, a, actuel, versChamps(v));
 }
 
 /** Vente écrite par un essai précédent (réponse perdue) : créée depuis, et identique à l'un d'eux. */
-export function retrouverVente(ventes: readonly VenteLue[], ecouleMs: number, essais: readonly VenteEcrite[]): VenteLue | undefined {
+export function retrouverVente(ventes: readonly Vente[], ecouleMs: number, essais: readonly VenteEcrite[]): Vente | undefined {
   const recente = creeDepuisEssais({ ecouleMs });
   return ventes.find((v) => recente(v) && !v.numeroAidePac && essais.some((e) => Object.keys(champsModifiesVente(v, e)).length === 0));
 }
@@ -86,7 +78,7 @@ export async function creerVente(v: VenteEcrite): Promise<string> {
   return creerBrut("ventes", versChamps(venteEcrite.parse(v)));
 }
 
-export async function modifierVente(a: VenteLue, v: VenteEcrite): Promise<string[]> {
+export async function modifierVente(a: Vente, v: VenteEcrite): Promise<string[]> {
   const changes = champsModifiesVente(a, venteEcrite.parse(v));
   await modifierBrut("ventes", a.id, changes);
   return Object.keys(changes);
@@ -98,11 +90,9 @@ export async function supprimerVente(id: string): Promise<void> {
 
 // ---------- Aide PAC ----------
 
-const formuleNumero = (numero: string) => `{${F.numeroAidePac.id}}=${JSON.stringify(numero)}`;
-
 /** Parts (ventes) d'une aide PAC, toutes campagnes, et la campagne de la première part liée. */
-export async function lireAidePac(numero: string): Promise<{ parts: VenteLue[]; campagneId?: string }> {
-  const parts = await lire(defVentes, formuleNumero(numero));
+export async function lireAidePac(numero: string): Promise<{ parts: Vente[]; campagneId?: string }> {
+  const parts = await lire(defVentes, formuleEgal(F.numeroAidePac.id, numero));
   const syntheseId = parts.find((p) => p.synthese)?.synthese;
   const [s] = syntheseId ? await lireParIds(defSynthese, [syntheseId]) : [];
   return { parts, campagneId: s?.campagne };
@@ -110,8 +100,7 @@ export async function lireAidePac(numero: string): Promise<{ parts: VenteLue[]; 
 
 /** N° d'une nouvelle aide de la campagne : `PAC-<année de récolte>-<n>`, n = plus grand existant (toutes ventes) + 1. */
 async function numeroNouvelleAide(anneeRecolte: number): Promise<string> {
-  const prefixe = `PAC-${anneeRecolte}-`;
-  const existantes = await lire(defVentes, `LEFT({${F.numeroAidePac.id}}, ${prefixe.length})=${JSON.stringify(prefixe)}`);
+  const existantes = await lire(defVentes, formulePrefixe(F.numeroAidePac.id, `PAC-${anneeRecolte}-`));
   return prochainNumeroAidePac(anneeRecolte, existantes);
 }
 
@@ -124,7 +113,7 @@ const champsPart = (numero: string, date: string | null, syntheseId: string, mon
 });
 
 /** Parts écrites par les essais précédents d'une nouvelle aide : mêmes date, culture et montant, et récentes. */
-export function retrouverAidePac(ventes: readonly VenteLue[], ecouleMs: number, essais: readonly AidePacEcrite[]): VenteLue[] {
+export function retrouverAidePac(ventes: readonly Vente[], ecouleMs: number, essais: readonly AidePacEcrite[]): Vente[] {
   const recente = creeDepuisEssais({ ecouleMs });
   const cts = (x: number | undefined) => Math.round((x ?? 0) * 100);
   return ventes.filter(
@@ -142,7 +131,7 @@ export function retrouverAidePac(ventes: readonly VenteLue[], ecouleMs: number, 
  * changé s'il est pris au même moment par un autre. Plan rejouable : relancer la même demande ne crée pas de doublon.
  */
 export async function enregistrerAidePac(
-  aide: { numero: string } | { anneeRecolte: number; reprise: readonly VenteLue[] },
+  aide: { numero: string } | { anneeRecolte: number; reprise: readonly Vente[] },
   voulu: AidePacEcrite,
 ): Promise<PlanAidePac> {
   const nouvelle = "anneeRecolte" in aide;

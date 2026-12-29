@@ -9,6 +9,25 @@ _Journal des décisions prises sur l'app + liste des variables / catégories né
 
 ## Décisions
 
+### 28/12/2026 — Campagne 26/27 dans la base de travail avant la prod
+- **Décision** : la campagne 2026 / 2027 est importée dans la base de travail depuis la source (`lot_2627.json`, Factures 26-27 du 14/12/2026). Aucune donnée de test de « Farm TEST » n'est recopiée. Appliqué le 28/12/2026 : 173 créations, 16 mises à jour, 11 contrôles sur 11 OK.
+- **Par** : Nardis
+- **Pourquoi** : ces achats et ce stock reporté sont de vraies données, absentes de la base de travail.
+- **Impact** : base de travail (Produits, Synthèse, Assolement, Stock produit, Achats, Usages). La culture « Orge fourragère » (22/12) et le budget du 17/12 créés par Guillaume dans « Farm TEST » sont des essais : non repris.
+
+### 28/12/2026 — Retours de Guillaume : 5 corrections
+- **Décision** :
+  1. **Total prestations** : calcul inchangé (Bonus TSA dans la colonne Total seulement, décision du 07/12). La ligne « Autres travaux Bonus TSA » reste visible **même quand le bloc Prestations est replié**, si elle n'est pas nulle ; toujours visible dans le prévisionnel (case à saisir).
+  2. **Grain non vendu (t)** : nouvelle ligne du bloc Informations, après « Tonnage livré » = tonnage livré − quantité vendue, par culture et au total. Compte réel seulement. En tonnes, pas en euros : le chiffre d'affaires et la marge ne changent pas.
+  3. **Barre du haut** toujours visible au défilement, au-dessus de 900 px de large ; les en-têtes de tableau s'arrêtent dessous.
+  4. **Livraison modifiée** : changer le poids brut ou les impuretés remplace le poids net enregistré par la valeur proposée (en gris) ; même règle pour le poids calibré et les orgettes. Une valeur retapée depuis l'ouverture du formulaire est gardée ; remettre l'ancienne valeur remet l'ancien poids net.
+  5. **Historique** : page `/historique`, 3e bouton de la Synthèse. Un graphique par chiffre (chiffre d'affaires, intrants, marge brute, prestations, frais généraux, résultat), au total ou pour une culture, et le tableau des mêmes valeurs. Mêmes calculs que la Synthèse. Seules les campagnes qui ont un chiffre d'affaires sont montrées.
+- **Par** : Nardis (demandes de Guillaume, 27/12) ; agent (à valider) pour la manière de faire de chaque point.
+- **Pourquoi** : les 244 € de 25/26 sont le Bonus TSA (−242,65 €, compté dans le Total mais dans aucune culture) et les arrondis à l'euro ; replié, le bloc ne le montrait pas.
+- **Impact** : `src/lib/calculs/` (`synthese.ts`, `livraisons.ts`, `historique.ts`), `src/lib/donnees/historique.ts`, `src/app/historique/`, `TableauSynthese.tsx`, `FormulaireLivraison.tsx`, `ChoixCompte.tsx`, `globals.css`. Aucun changement de structure Airtable.
+- **Limite** : en 13/14 et 15/16, « Grain non vendu » montre des tonnages sans vente enregistrée (blé 43,4 t et maïs 56,3 t en 2014 ; blé 20,4 t et orge de printemps 21,7 t en 2016) : ventes sans quantité dans l'import, pas du stock réel.
+- **Écarté** : répartir le Bonus TSA entre les cultures (contraire à la décision du 04/12) ; un seul graphique avec six courbes (illisible).
+
 ### 15/12/2026 — Bouton « Un problème, une remarque ? » sur toutes les pages
 - **Décision** : un bouton en bas à droite du site permet d'envoyer un problème ou une remarque, avec la page concernée (ou « Tout le site (général) ») et un message. Il écrit dans le bug tracker (table Signalements).
 - **Par** : Nardis. Agent (à valider) :

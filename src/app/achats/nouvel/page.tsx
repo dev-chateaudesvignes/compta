@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { Moulin } from "@/components/Moulin";
+import { PageMessage } from "@/components/PageMessage";
 import { exigerSession } from "@/lib/auth/session";
-import { campagnesDuFormulaire, chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
+import { campagnesDuFormulaire, chargerCampagnes, choisirCampagne } from "@/lib/donnees/campagnes";
 import { chargerContexteAchat } from "@/lib/donnees/formulaire-achat";
 import { FAMILLES_INTRANTS } from "@/lib/calculs/achats";
 import { aujourdhui } from "@/lib/donnees/dates";
@@ -22,19 +23,17 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/achats/nouv
   await exigerSession();
   const { campagne: slug, famille: slugFamille } = await searchParams;
   const toutes = await chargerCampagnes();
-  const { courante, liste, choisie } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined, "achat");
-  const campagneSlug = courante?.nom ? slugCampagne(courante.nom) : undefined;
+  const { courante, slugCourante: campagneSlug, liste, choisie } = choisirCampagne(toutes, slug, "achat");
   const ctx = courante ? await chargerContexteAchat(courante) : undefined;
 
   if (!courante || !campagneSlug || !ctx || ctx.cultures.length === 0) {
     return (
-      <div className="page achats">
-        <BarreHaut active="achats" campagnes={liste} courante={campagneSlug} choisie={choisie} />
-        <main className="contenu">
-          <h1>Nouvel achat</h1>
-          <p className="aucune">Aucune culture dans cette campagne.</p>
-        </main>
-      </div>
+      <PageMessage
+        page="achats"
+        titre="Nouvel achat"
+        message="Aucune culture dans cette campagne."
+        campagnes={liste} courante={campagneSlug} choisie={choisie}
+      />
     );
   }
 

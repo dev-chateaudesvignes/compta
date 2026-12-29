@@ -35,9 +35,16 @@ test("créer, enregistrer, copier, vider, supprimer : relu dans Airtable", async
   const [campagne] = await lister("Campagnes", `{Nom}="2026 / 2027"`);
   const [ble] = await lister("Synthèse", `{Clé}="Blé-2027"`);
   expect(b.fields["Campagne"]).toEqual([campagne.id]);
+  type Valeur = [synthese: string | undefined, poste: unknown, valeur: unknown];
+  const trier = (l: Valeur[]) => l.sort((x, y) => `${x[1]}${x[0]}`.localeCompare(`${y[1]}${y[0]}`));
   const lues = async (id: string) =>
-    (await nouveaux("Budget valeurs")).filter((v) => !figee(v) && (v.fields["Budget"] as string[])[0] === id).map((v) => [v.fields["Synthèse"], v.fields["Poste"], v.fields["Valeur"]]).sort((x, y) => String(x[1]).localeCompare(String(y[1])));
-  expect(await lues(b.id)).toEqual([[undefined, "Bonus TSA", -12.34], [[ble.id], "Rendement (t/ha)", 7.5]]);
+    trier((await lister("Budget valeurs", "TRUE()")).filter((v) => !figee(v) && (v.fields["Budget"] as string[])[0] === id).map((v) => [(v.fields["Synthèse"] as string[] | undefined)?.[0], v.fields["Poste"], v.fields["Valeur"]]));
+  // Le budget créé copie les valeurs tapées du dernier budget déjà là (saisi par le client) ; les deux cases du test les remplacent.
+  const precedent = ((campagne.fields["Budgets"] as string[] | undefined) ?? []).filter((id) => avant.includes(id)).at(-1);
+  const reprises = (precedent ? await lues(precedent) : []).filter(([s, poste]) => poste !== "Bonus TSA" && !(s === ble.id && poste === "Rendement (t/ha)"));
+  const sansRendement = trier([...reprises, [undefined, "Bonus TSA", -12.34]]);
+  const attendues = trier([...sansRendement, [ble.id, "Rendement (t/ha)", 7.5]]);
+  expect(await lues(b.id)).toEqual(attendues);
 
   await nouveau.click();
   await expect(page.getByRole("tab")).toHaveCount(deja + 2, { timeout: 30_000 });
@@ -46,15 +53,15 @@ test("créer, enregistrer, copier, vider, supprimer : relu dans Airtable", async
   await enregistrer.click();
   await expect(status).toContainText("Budget enregistré", { timeout: 30_000 });
   const copie = (await nouveaux("Budgets")).find((x) => x.id !== b.id)!;
-  expect(await lues(copie.id)).toEqual([[undefined, "Bonus TSA", -12.34]]);
-  expect(await lues(b.id)).toHaveLength(2);
+  expect(await lues(copie.id)).toEqual(sansRendement);
+  expect(await lues(b.id)).toEqual(attendues);
 
   await page.getByRole("button", { name: "Supprimer ce budget" }).click();
   await page.getByRole("button", { name: "Oui, supprimer" }).click();
   await expect(page.getByRole("tab")).toHaveCount(deja + 1, { timeout: 30_000 });
   expect(await nouveaux("Budgets")).toHaveLength(1);
   const restent = await nouveaux("Budget valeurs");
-  expect(restent.filter((v) => !figee(v))).toHaveLength(2);
+  expect(restent.filter((v) => !figee(v))).toHaveLength(attendues.length);
   expect(restent.every((v) => (v.fields["Budget"] as string[])[0] === b.id)).toBe(true);
   // Figé : la surface relue est celle de la Synthèse, et rien n'est à actualiser.
   expect(restent.find((v) => v.fields["Clé"] === `${b.id}-${ble.id}-Surface-figé`)?.fields["Valeur"]).toBeCloseTo(ble.fields["Surface PAC (ha)"] as number, 2);

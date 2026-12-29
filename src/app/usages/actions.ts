@@ -8,9 +8,10 @@ import { z } from "zod";
 import { lireParIds } from "@/lib/airtable/acces";
 import { stockProduit as defStock } from "@/lib/airtable/schemas/stock-produit";
 import { exigerSession } from "@/lib/auth/session";
-import { nombreFr } from "@/lib/calculs/format";
+import { jourFr } from "@/lib/calculs/cellule";
+import { euros, quantiteFr } from "@/lib/calculs/format";
 import { estClose } from "@/lib/calculs/stock";
-import { chargerCampagnes, slugCampagne } from "@/lib/donnees/campagnes";
+import { campagneDuSlug, chargerCampagnes } from "@/lib/donnees/campagnes";
 import {
   chargerContexteUsage,
   enregistrerSortie,
@@ -20,20 +21,15 @@ import {
 } from "@/lib/donnees/formulaire-usage";
 import { saisieUsageSchema, validerUsage, type ErreursUsage } from "@/lib/formulaires/usage";
 import { essaisSchema } from "@/lib/formulaires/essais";
+import { interrompu, MSG_PANNE, MSG_SUPPRESSION_PARTIELLE, refus, type Recap, type ResultatSimple } from "@/lib/formulaires/resultats";
 import { logError } from "@/lib/logger";
 
-const MSG_PANNE = "L'enregistrement n'a pas marché, rien n'a été changé. Réessayez dans un moment.";
 const MSG_DISPARU = "Cet usage n'existe plus : il a peut-être été supprimé.";
-const MSG_PARTIEL =
-  "L'enregistrement s'est arrêté en route. Cliquez de nouveau sur « Enregistrer » pour le terminer : rien ne sera compté deux fois.";
 const MSG_CLOSE = "La campagne est terminée : ses sorties de stock ne se changent plus.";
-const eur = (x: number) => `${nombreFr(x, 2)} €`;
-const qte = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
-const dateFr = (iso: string) => iso.split("-").reverse().join("/");
 const NUMERO = /^(S-\d{4}-\d{1,6}|rec[A-Za-z0-9]{14})$/;
 
 export type ResultatUsage =
-  | { ok: true; recap: { k: string; v: string }[] }
+  | { ok: true; recap: Recap }
   | { ok: false; erreurs: ErreursUsage; bandeau: string | null; incertain?: boolean; aConfirmer?: boolean };
 
 const entree = z.strictObject({
@@ -49,19 +45,19 @@ const entree = z.strictObject({
 export async function enregistrerUsageAction(brut: z.input<typeof entree>): Promise<ResultatUsage> {
   await exigerSession();
   const e = entree.safeParse(brut);
-  if (!e.success) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+  if (!e.success) return refus(MSG_PANNE);
   const { numero, saisie, essais } = e.data;
   let ecritureCommencee = false;
   try {
     const toutes = await chargerCampagnes();
     let existants = numero ? await lireSortie(numero) : [];
-    if (numero && !existants.length) return { ok: false, erreurs: {}, bandeau: MSG_DISPARU };
+    if (numero && !existants.length) return refus(MSG_DISPARU);
     // Campagne : celle du stock de la sortie (Modifier), sinon celle de la page.
     const stockAvant = existants[0]?.stockProduit ? (await lireParIds(defStock, [existants[0].stockProduit]))[0] : undefined;
     const campagne = stockAvant?.campagne
       ? toutes.find((c) => c.id === stockAvant.campagne)
-      : toutes.find((c) => c.nom && slugCampagne(c.nom) === e.data.campagne);
-    if (!campagne || campagne.anneeDeRecolte === undefined) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+      : campagneDuSlug(toutes, e.data.campagne);
+    if (!campagne || campagne.anneeDeRecolte === undefined) return refus(MSG_PANNE);
 
     const ctx = await chargerContexteUsage(campagne);
     if (!numero && essais) existants = await retrouverSortie(campagne.anneeDeRecolte, essais, ctx);
@@ -88,23 +84,21 @@ export async function enregistrerUsageAction(brut: z.input<typeof entree>): Prom
     return {
       ok: true,
       recap: [
-        { k: "Date", v: dateFr(v.date) },
+        { k: "Date", v: jourFr(v.date) },
         { k: "Produit", v: stock?.nomProduit ?? "" },
-        { k: "Quantité", v: `${qte(v.quantite)}${unite}` },
-        { k: "Cultures", v: v.parts.map((p) => `${nomCulture(p.syntheseId)} ${qte(p.quantite)}${unite}`).join(", ") },
-        { k: "Valeur", v: eur(v.valeurEur) },
+        { k: "Quantité", v: `${quantiteFr(v.quantite)}${unite}` },
+        { k: "Cultures", v: v.parts.map((p) => `${nomCulture(p.syntheseId)} ${quantiteFr(p.quantite)}${unite}`).join(", ") },
+        { k: "Valeur", v: euros(v.valeurEur) },
         ...(autres ? [{ k: "Autres sorties recalculées", v: String(autres) }] : []),
       ],
     };
   } catch (err) {
     logError("usages.enregistrer", err, { numero });
-    return { ok: false, erreurs: {}, bandeau: ecritureCommencee ? MSG_PARTIEL : MSG_PANNE, incertain: ecritureCommencee };
+    return interrompu(ecritureCommencee);
   }
 }
 
-export type ResultatSuppression = { ok: true } | { ok: false; message: string };
-
-export async function supprimerUsageAction(numero: string): Promise<ResultatSuppression> {
+export async function supprimerUsageAction(numero: string): Promise<ResultatSimple> {
   await exigerSession();
   if (typeof numero !== "string" || !NUMERO.test(numero)) return { ok: false, message: MSG_PANNE };
   try {
@@ -117,9 +111,6 @@ export async function supprimerUsageAction(numero: string): Promise<ResultatSupp
     return { ok: true };
   } catch (err) {
     logError("usages.supprimer", err, { numero });
-    return {
-      ok: false,
-      message: "La suppression s'est arrêtée en route. Cliquez de nouveau sur « Oui, supprimer » pour la terminer.",
-    };
+    return { ok: false, message: MSG_SUPPRESSION_PARTIELLE };
   }
 }

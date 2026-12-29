@@ -3,11 +3,13 @@
  * Assistant « Nouvelle campagne » (maquette NouvelleCampagne.dc.html) : Champs → Cultures → Report de stock.
  * Rien n'est écrit avant « Créer la campagne », confirmé dans une fenêtre.
  */
-import { appeler } from "@/components/envoi";
 import Link from "next/link";
 import { useRef, useState, useTransition, type KeyboardEvent } from "react";
+import { appeler } from "@/components/envoi";
+import { Fait, MessageErreur } from "@/components/formulaire";
+import { VoileMenu } from "@/components/MenuActions";
 import { optionsParcelles, type ParcelleCalc } from "@/lib/calculs/admin";
-import { nombreFr } from "@/lib/calculs/format";
+import { nombreFr, quantiteFr } from "@/lib/calculs/format";
 import { valeurReport, type PropositionReport } from "@/lib/calculs/stock";
 import {
   contexteChamp,
@@ -23,6 +25,7 @@ import {
   type LigneChampSaisie,
   type SourceChamp,
 } from "@/lib/formulaires/campagne";
+import type { Recap } from "@/lib/formulaires/resultats";
 import { creerCampagneAction } from "../actions";
 
 type Props = {
@@ -38,7 +41,6 @@ type Props = {
 };
 
 const ETAPES = ["Champs", "Cultures", "Report de stock"] as const;
-const quantite = (x: number) => x.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
 
 export function AssistantCampagne({ annee, nom, precedente, cloture, sources, parcelles, cultures, propositions }: Props) {
   const [etape, setEtape] = useState(1);
@@ -50,7 +52,7 @@ export function AssistantCampagne({ annee, nom, precedente, cloture, sources, pa
   const [erreursReport, setErreursReport] = useState<Record<string, string>>({});
   const [bandeau, setBandeau] = useState<string | null>(null);
   const [confirmer, setConfirmer] = useState(false);
-  const [fait, setFait] = useState<{ slug: string; recap: { k: string; v: string }[] } | null>(null);
+  const [fait, setFait] = useState<{ slug: string; recap: Recap } | null>(null);
   const [enCours, demarrer] = useTransition();
   const compteur = useRef(0);
 
@@ -115,7 +117,7 @@ export function AssistantCampagne({ annee, nom, precedente, cloture, sources, pa
 
   return (
     <main className="contenu formulaire formulaire-achat formulaire-usage formulaire-admin assistant-campagne">
-      {recherche && <button type="button" tabIndex={-1} aria-label="Fermer le menu" className="voile-menu" onClick={() => setRecherche(null)} />}
+      {recherche && <VoileMenu fermer={() => setRecherche(null)} />}
       <div className="entete-formulaire">
         <div>
           <h1>Nouvelle campagne {nom}</h1>
@@ -125,24 +127,10 @@ export function AssistantCampagne({ annee, nom, precedente, cloture, sources, pa
       </div>
 
       {fait ? (
-        <div className="fait">
-          <div className="rond-fait">
-            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>
-          </div>
-          <h2 role="status">Campagne {nom} créée</h2>
-          <dl className="recap">
-            {fait.recap.map((r) => (
-              <div key={r.k}>
-                <dt>{r.k}</dt>
-                <dd>{r.v}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="boutons-fait">
-            <Link href={`/admin?campagne=${fait.slug}&onglet=assolement`} className="enregistrer">Faire l&apos;assolement</Link>
-            <Link href={`/?campagne=${fait.slug}`} className="enregistrer secondaire">Retour à la synthèse</Link>
-          </div>
-        </div>
+        <Fait titre={`Campagne ${nom} créée`} recap={fait.recap}>
+          <Link href={`/admin?campagne=${fait.slug}&onglet=assolement`} className="enregistrer">Faire l&apos;assolement</Link>
+          <Link href={`/?campagne=${fait.slug}`} className="enregistrer secondaire">Retour à la synthèse</Link>
+        </Fait>
       ) : (
         <>
           <ol aria-label="Étapes" className="etapes">
@@ -203,7 +191,7 @@ export function AssistantCampagne({ annee, nom, precedente, cloture, sources, pa
                           ) : (
                             l.nom
                           )}
-                          {err.nom && <span role="alert" className="message-erreur">{err.nom}</span>}
+                          <MessageErreur texte={err.nom} />
                         </td>
                         <td className="cellule-parcelles">
                           <div className="parcelles-choisies">
@@ -236,7 +224,7 @@ export function AssistantCampagne({ annee, nom, precedente, cloture, sources, pa
                         </td>
                         <td className="droite">
                           <input className={`saisie courte${err.surface ? " en-erreur" : ""}`} type="text" inputMode="decimal" aria-label={`Surface PAC ${nomLigne}`} aria-invalid={!!err.surface} disabled={!l.repris} placeholder={grise === null ? "" : grise.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })} value={l.surface} onChange={(e) => changer(l.cle, { surface: e.target.value })} />
-                          {err.surface && <span role="alert" className="message-erreur">{err.surface}</span>}
+                          <MessageErreur texte={err.surface} />
                         </td>
                       </tr>
                     );
@@ -281,15 +269,15 @@ export function AssistantCampagne({ annee, nom, precedente, cloture, sources, pa
                         <td className="nom">{produit}</td>
                         <td>{p.famille ?? "—"}</td>
                         <td className="droite">
-                          {quantite(p.quantite)} {p.unite}
+                          {quantiteFr(p.quantite)} {p.unite}
                           {p.aVerifier && <span className="stock-a-verifier">à vérifier</span>}
                         </td>
                         <td className="droite">
                           <span className="quantite-unite">
-                            <input className={`saisie courte${err ? " en-erreur" : ""}`} type="text" inputMode="decimal" aria-label={`Quantité reportée ${produit}`} aria-invalid={!!err} placeholder={quantite(p.quantite)} value={quantites[p.stockProduitId] ?? ""} onChange={(e) => setQuantites({ ...quantites, [p.stockProduitId]: e.target.value })} />
+                            <input className={`saisie courte${err ? " en-erreur" : ""}`} type="text" inputMode="decimal" aria-label={`Quantité reportée ${produit}`} aria-invalid={!!err} placeholder={quantiteFr(p.quantite)} value={quantites[p.stockProduitId] ?? ""} onChange={(e) => setQuantites({ ...quantites, [p.stockProduitId]: e.target.value })} />
                             <span>{p.unite}</span>
                           </span>
-                          {err && <span role="alert" className="message-erreur">{err}</span>}
+                          <MessageErreur texte={err} />
                         </td>
                         <td className="droite nom">{valeur === null ? "—" : nombreFr(valeur, 2)}</td>
                       </tr>

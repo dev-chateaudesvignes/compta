@@ -5,9 +5,11 @@
  * (src/lib/formulaires/achat.ts) avec les mêmes règles.
  */
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { memeCulture, reprendreParts, useChangementDeCampagne } from "@/components/changement-campagne";
-import { appeler, useEssais } from "@/components/envoi";
+import { useEnregistrement } from "@/components/envoi";
+import { attrs, Bandeau, Case, Entete, Fait, FlecheBas, MessageErreur, PartCulture, Pied } from "@/components/formulaire";
+import { VoileMenu } from "@/components/MenuActions";
 import { Neuf } from "@/components/Neuf";
 import { QuestionCampagne, useQuestionCampagne } from "@/components/QuestionCampagne";
 import {
@@ -20,7 +22,7 @@ import {
   type CultureAchat,
   type TypeFormulaire,
 } from "@/lib/calculs/achats";
-import { nombreFr } from "@/lib/calculs/format";
+import { euros, nombreFr } from "@/lib/calculs/format";
 import { lireNombreFr } from "@/lib/calculs/livraisons";
 import { normaliser } from "@/lib/calculs/recherche";
 import {
@@ -31,13 +33,13 @@ import {
   totalDesLignes,
   uniteNouveauProduit,
   type CleLigne,
-  type ErreursAchat,
   type ProduitCatalogue,
   type SaisieAchatBrute,
   type SaisieLigneBrute,
 } from "@/lib/formulaires/achat";
 import type { EmpreinteFacture } from "@/lib/formulaires/empreinte-achat";
 import type { CampagneDuFormulaire } from "@/lib/donnees/campagnes";
+import type { Recap } from "@/lib/formulaires/resultats";
 import { enregistrerAchatAction, type ResultatAchat } from "../actions";
 import { ligneVide } from "./lignes";
 
@@ -61,10 +63,6 @@ type Props = {
 type Ligne = LigneInitiale & { n: number };
 
 const COULEUR_TYPE: Record<string, string> = { Intrants: "#15803D", Travaux: "#2563EB", "Frais généraux": "#CA8A04" };
-const eur = (x: number) => `${nombreFr(x, 2)} €`;
-const COCHE = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>;
-const FLECHE = <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
-
 export function FormulaireAchat(props: Props) {
   const signature = JSON.stringify([props.entete, props.lignes, props.depart]);
   return <Neuf signature={signature} formulaire={Formulaire} props={props} />;
@@ -83,11 +81,8 @@ function Formulaire({
   const [prochain, setProchain] = useState(lignesInitiales.length + 1);
   // Gardée telle qu'à l'ouverture : la page peut se rafraîchir sous la saisie.
   const [empreinteOuverte] = useState(empreinte);
-  const [erreurs, setErreurs] = useState<ErreursAchat>({});
-  const [bandeau, setBandeau] = useState<string | null>(null);
-  const [recap, setRecap] = useState<{ k: string; v: string }[] | null>(null);
-  const [enCours, demarrer] = useTransition();
-  const essais = useEssais<SaisieAchatBrute>();
+  const { erreurs, setErreurs, bandeau, effacerErreurs, enCours, envoyer } = useEnregistrement<SaisieAchatBrute, ResultatAchat>();
+  const [recap, setRecap] = useState<Recap | null>(null);
   const qc = useQuestionCampagne({ campagne, campagnes, dateEnregistree: modifier ? enteteInitiale.date : undefined });
   useChangementDeCampagne(campagne.slug, cultures, (avant) => {
     const trouver = memeCulture(avant, cultures);
@@ -100,8 +95,7 @@ function Formulaire({
         return { ...l, cochees, saisies: reprendreParts(l.saisies ?? {}, trouver) };
       }),
     );
-    setErreurs({});
-    setBandeau(null);
+    effacerErreurs();
   });
   // Menu « Produit » ouvert, recherche, « + Nouveau produit », confirmation de suppression d'une ligne.
   const [choix, setChoix] = useState<{ n: number; recherche: string; nouveau: string | null } | null>(null);
@@ -129,7 +123,7 @@ function Formulaire({
   const controle = !totalImprime
     ? { texte: "Total de la facture à indiquer", classe: "" }
     : ecart
-      ? { texte: `✗ Écart avec la facture : ${eur(ecart)}`, classe: " ko" }
+      ? { texte: `✗ Écart avec la facture : ${euros(ecart)}`, classe: " ko" }
       : { texte: "✓ Égal au total de la facture", classe: " ok" };
 
   function ajouterLigne() {
@@ -170,39 +164,29 @@ function Formulaire({
   }
 
   function enregistrer(confirme = false) {
-    if (enCours) return;
     const controler = !confirme && qc.aPoser(entete.date);
-    demarrer(async () => {
-      const debut = Date.now();
-      const envoyee = saisie();
-      const r = await appeler<ResultatAchat>(
-        () =>
-          enregistrerAchatAction({
-            cle,
-            campagne: campagne.slug,
-            controler,
-            fournisseurInitial: modifier ? enteteInitiale.fournisseur : undefined,
-            saisie: envoyee,
-            depart: empreinteOuverte,
-            essais: essais.joindre(),
-          }),
-        (message) => ({ ok: false, erreurs: {}, bandeau: message, incertain: true }),
-      );
-      essais.noter(envoyee, debut, r);
-      if (r.ok) {
+    envoyer({
+      saisie: saisie(),
+      action: (envoyee, essais) =>
+        enregistrerAchatAction({
+          cle,
+          campagne: campagne.slug,
+          controler,
+          fournisseurInitial: modifier ? enteteInitiale.fournisseur : undefined,
+          saisie: envoyee,
+          depart: empreinteOuverte,
+          essais,
+        }),
+      reussi: (r) => {
         enregistre();
         setRecap(r.recap);
-        setErreurs({});
-        setBandeau(null);
-      } else {
-        setErreurs(r.erreurs);
-        setBandeau(r.bandeau);
-        if (r.aConfirmer) return qc.demander(entete.date);
+      },
+      aConfirmer: () => qc.demander(entete.date),
+      refuse: (r) => {
         // Ouvre la première ligne en erreur si la ligne affichée n'en a pas.
         const enErreur = (r.erreurs.lignes ?? []).findIndex((e) => Object.keys(e).length > 0);
         if (enErreur >= 0 && !Object.keys(r.erreurs.lignes?.[index] ?? {}).length) setActive(lignes[enErreur].n);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+      },
     });
   }
 
@@ -214,48 +198,19 @@ function Formulaire({
     setProchain((p) => p + 1);
   }
 
-  const champEntete = (k: keyof EnteteInitiale, libelle: string, o: { type?: string; facultatif?: boolean; unite?: string; nombre?: boolean } = {}) => (
-    <div className="groupe">
-      <label htmlFor={`a-${k}`} className="etiquette">
-        {libelle} {o.facultatif && <span className="facultatif petit">(facultatif)</span>}
-      </label>
-      <div className="saisie-unite">
-        <input
-          id={`a-${k}`}
-          className={`saisie${ee[k as keyof typeof ee] ? " en-erreur" : ""}`}
-          type={o.type ?? "text"}
-          inputMode={o.nombre ? "decimal" : undefined}
-          value={entete[k]}
-          onChange={(e) => majEntete(k, e.target.value)}
-          aria-invalid={!!ee[k as keyof typeof ee]}
-          aria-describedby={ee[k as keyof typeof ee] ? `ea-${k}` : undefined}
-        />
-        {o.unite && <span className="unite">{o.unite}</span>}
-      </div>
-      {ee[k as keyof typeof ee] && <span id={`ea-${k}`} role="alert" className="message-erreur">{ee[k as keyof typeof ee]}</span>}
-    </div>
-  );
+  const champEntete = (k: keyof EnteteInitiale, libelle: string, o: { type?: string; facultatif?: boolean; unite?: string; nombre?: boolean } = {}) => {
+    const erreur = k === "numeroFacture" ? undefined : ee[k];
+    return (
+      <Case id={`a-${k}`} idErreur={`ea-${k}`} libelle={libelle} erreur={erreur} facultatif={o.facultatif} unite={o.unite}>
+        <input {...attrs(`a-${k}`, erreur, `ea-${k}`)} type={o.type ?? "text"} inputMode={o.nombre ? "decimal" : undefined} value={entete[k]} onChange={(e) => majEntete(k, e.target.value)} />
+      </Case>
+    );
+  };
 
   const champLigne = (l: Ligne, k: "quantite" | "montant" | "taxes", libelle: string, unite: string, facultatif = false) => (
-    <div className="groupe">
-      <label htmlFor={`l${l.n}-${k}`} className="etiquette">
-        {libelle} {facultatif && <span className="facultatif petit">(facultatif)</span>}
-      </label>
-      <div className="saisie-unite">
-        <input
-          id={`l${l.n}-${k}`}
-          className={`saisie${el[k] ? " en-erreur" : ""}`}
-          type="text"
-          inputMode="decimal"
-          value={l[k] ?? ""}
-          onChange={(e) => maj(l.n, { [k]: e.target.value })}
-          aria-invalid={!!el[k]}
-          aria-describedby={el[k] ? `el${l.n}-${k}` : undefined}
-        />
-        <span className="unite">{unite || "—"}</span>
-      </div>
-      {el[k] && <span id={`el${l.n}-${k}`} role="alert" className="message-erreur">{el[k]}</span>}
-    </div>
+    <Case id={`l${l.n}-${k}`} idErreur={`el${l.n}-${k}`} libelle={libelle} erreur={el[k]} facultatif={facultatif} unite={unite || "—"}>
+      <input {...attrs(`l${l.n}-${k}`, el[k], `el${l.n}-${k}`)} type="text" inputMode="decimal" value={l[k] ?? ""} onChange={(e) => maj(l.n, { [k]: e.target.value })} />
+    </Case>
   );
 
   // ---------- Ligne affichée ----------
@@ -292,60 +247,22 @@ function Formulaire({
 
   return (
     <main className="contenu formulaire formulaire-achat">
-      {qc.question && (
-        <QuestionCampagne
-          question={qc.question}
-          chemin={modifier ? undefined : "/achats/nouvel"}
-          fermer={qc.fermer}
-          garder={() => {
-            qc.confirmer();
-            enregistrer(true);
-          }}
-        />
-      )}
-      {choix && <button type="button" tabIndex={-1} aria-label="Fermer le menu" className="voile-menu" onClick={() => setChoix(null)} />}
-      <div className="entete-formulaire">
-        <div>
-          <h1>{modifier ? "Modifier l'achat" : "Nouvel achat"}</h1>
-          <p className="campagne-formulaire">Campagne {campagne.nom}</p>
-        </div>
-        <Link href={retour} className="annuler">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-          Retour aux achats
-        </Link>
-      </div>
+      <QuestionCampagne qc={qc} chemin={modifier ? undefined : "/achats/nouvel"} enregistrer={() => enregistrer(true)} />
+      {choix && <VoileMenu fermer={() => setChoix(null)} />}
+      <Entete titre={modifier ? "Modifier l'achat" : "Nouvel achat"} sousTitre={`Campagne ${campagne.nom}`} retour={retour} texteRetour="Retour aux achats" />
 
       {recap ? (
-        <div className="fait">
-          <div className="rond-fait">
-            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>
-          </div>
-          <h2 role="status">{modifier ? "Achat modifié" : "Achat enregistré"}</h2>
-          <dl className="recap">
-            {recap.map((r) => (
-              <div key={r.k}>
-                <dt>{r.k}</dt>
-                <dd>{r.v}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="boutons-fait">
-            {!modifier && (
-              <button type="button" className="enregistrer" onClick={recommencer}>
-                + Saisir un autre achat
-              </button>
-            )}
-            <Link href={retour} className="enregistrer secondaire">Voir les achats</Link>
-          </div>
-        </div>
+        <Fait titre={modifier ? "Achat modifié" : "Achat enregistré"} recap={recap}>
+          {!modifier && (
+            <button type="button" className="enregistrer" onClick={recommencer}>
+              + Saisir un autre achat
+            </button>
+          )}
+          <Link href={retour} className="enregistrer secondaire">Voir les achats</Link>
+        </Fait>
       ) : (
         <>
-          {bandeau && (
-            <div role="alert" className="bandeau-erreur">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.5" /></svg>
-              {bandeau}
-            </div>
-          )}
+          <Bandeau texte={bandeau} />
 
           <section aria-label="La facture" className="cadre-facture">
             {champEntete("date", "Date", { type: "date" })}
@@ -376,7 +293,7 @@ function Formulaire({
                     Ligne {i + 1}
                     {enErreur && <span className="point-rouge" aria-label="en erreur"> ●</span>}
                   </span>
-                  <span className="sous-onglet">{nomLigne(x)}{m !== null ? ` · ${eur(m)}` : ""}</span>
+                  <span className="sous-onglet">{nomLigne(x)}{m !== null ? ` · ${euros(m)}` : ""}</span>
                 </button>
               );
             })}
@@ -393,7 +310,7 @@ function Formulaire({
                   </button>
                 ))}
               </div>
-              {el.type && <span role="alert" className="message-erreur">{el.type}</span>}
+              <MessageErreur texte={el.type} />
               {lignes.length > 1 && aSupprimer !== l.n && (
                 <button type="button" className="bouton-supprimer-ligne" onClick={() => setASupprimer(l.n)}>Supprimer cette ligne</button>
               )}
@@ -426,7 +343,7 @@ function Formulaire({
                         <option key={f} value={f}>{f}</option>
                       ))}
                     </select>
-                    {el.famille && <span role="alert" className="message-erreur">{el.famille}</span>}
+                    <MessageErreur texte={el.famille} />
                   </div>
 
                   {catalogue ? (
@@ -442,9 +359,9 @@ function Formulaire({
                         onClick={() => setChoix(menuOuvert ? null : { n: l.n, recherche: "", nouveau: null })}
                       >
                         <span>{texteProduit ?? "Choisir un produit"}</span>
-                        {FLECHE}
+                        <FlecheBas />
                       </button>
-                      {el.produit && <span id={`el${l.n}-produit`} role="alert" className="message-erreur">{el.produit}</span>}
+                      <MessageErreur id={`el${l.n}-produit`} texte={el.produit} />
                       {menuOuvert && (
                         <div className="menu-produits">
                           <label htmlFor={`l${l.n}-recherche`} className="sr-only">Rechercher un produit</label>
@@ -515,7 +432,7 @@ function Formulaire({
                         onChange={(e) => maj(l.n, { libelle: e.target.value })}
                         aria-invalid={!!el.libelle}
                       />
-                      {el.libelle && <span role="alert" className="message-erreur">{el.libelle}</span>}
+                      <MessageErreur texte={el.libelle} />
                     </div>
                   )}
                 </div>
@@ -532,7 +449,7 @@ function Formulaire({
                       <span className="colonne">
                         <span className="ligne-net">
                           <span className="etiquette">Montant total</span>
-                          <b>{montant === null ? "—" : eur(montant)}</b>
+                          <b>{montant === null ? "—" : euros(montant)}</b>
                         </span>
                         <span className="formule">= montant produit + taxes</span>
                       </span>
@@ -550,7 +467,7 @@ function Formulaire({
                         </button>
                       ))}
                     </div>
-                    {el.destination && <span role="alert" className="message-erreur">{el.destination}</span>}
+                    <MessageErreur texte={el.destination} />
                   </div>
                 )}
 
@@ -574,42 +491,23 @@ function Formulaire({
                     <div className="lignes-usage">
                       {cultures.map((c, i) => {
                         const p = rep.parts[i];
-                        const on = p.cochee;
                         return (
-                          <div key={c.syntheseId} className="ligne-usage" style={{ borderColor: on ? c.couleur : "#C9CEC6" }}>
-                            <button
-                              type="button"
-                              aria-pressed={on}
-                              className="coche-culture"
-                              onClick={() =>
-                                maj(l.n, {
-                                  cochees: on ? (l.cochees ?? []).filter((x) => x !== c.syntheseId) : [...(l.cochees ?? []), c.syntheseId],
-                                  saisies: {},
-                                })
-                              }
-                            >
-                              <span className={`case${on ? " on" : ""}`}>{on && COCHE}</span>
-                              <span className="pastille-culture" style={{ background: c.couleur }} />
-                              {c.nom}
-                            </button>
-                            {on && (
-                              <>
-                                <span className="saisie-unite">
-                                  <input
-                                    type="text"
-                                    inputMode="decimal"
-                                    aria-label={`Part ${c.nom}`}
-                                    className="saisie part-usage"
-                                    value={l.saisies?.[c.syntheseId] ?? ""}
-                                    placeholder={p.proposee === null ? "" : nombreFr(p.proposee, l.mode === "pct" ? 1 : 2)}
-                                    onChange={(e) => maj(l.n, { saisies: { ...l.saisies, [c.syntheseId]: e.target.value } })}
-                                  />
-                                  <span className="unite">{l.mode === "pct" ? "%" : "€"}</span>
-                                </span>
-                                <b className="montant-usage">{eur(p.montantEur)}</b>
-                              </>
-                            )}
-                          </div>
+                          <PartCulture
+                            key={c.syntheseId}
+                            culture={c}
+                            cochee={p.cochee}
+                            basculer={() =>
+                              maj(l.n, {
+                                cochees: p.cochee ? (l.cochees ?? []).filter((x) => x !== c.syntheseId) : [...(l.cochees ?? []), c.syntheseId],
+                                saisies: {},
+                              })
+                            }
+                            valeur={l.saisies?.[c.syntheseId]}
+                            proposee={p.proposee === null ? "" : nombreFr(p.proposee, l.mode === "pct" ? 1 : 2)}
+                            unite={l.mode === "pct" ? "%" : "€"}
+                            montant={euros(p.montantEur)}
+                            changer={(v) => maj(l.n, { saisies: { ...l.saisies, [c.syntheseId]: v } })}
+                          />
                         );
                       })}
                     </div>
@@ -625,20 +523,14 @@ function Formulaire({
           <div className="barre-total">
             <span className="colonne">
               <span className="texte-total">
-                Total des lignes : <b>{eur(total)}</b>
+                Total des lignes : <b>{euros(total)}</b>
               </span>
               <span className="formule">= somme des montants des lignes</span>
             </span>
             <span className={`controle-total${controle.classe}`}>{controle.texte}</span>
           </div>
 
-          <div className="pied-formulaire">
-            <Link href={retour} className="annuler">Annuler</Link>
-            <button type="button" className="enregistrer" onClick={() => enregistrer()} disabled={enCours} aria-busy={enCours}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>
-              {enCours ? "Enregistrement…" : modifier ? "Enregistrer les modifications" : "Enregistrer l'achat"}
-            </button>
-          </div>
+          <Pied retour={retour} enCours={enCours} enregistrer={() => enregistrer()} libelle={modifier ? "Enregistrer les modifications" : "Enregistrer l'achat"} />
         </>
       )}
     </main>

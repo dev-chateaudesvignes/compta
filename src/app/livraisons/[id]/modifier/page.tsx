@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { Moulin } from "@/components/Moulin";
+import { PageMessage } from "@/components/PageMessage";
 import { exigerSession } from "@/lib/auth/session";
 import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
 import { chargerChoixLivraison, lireLivraison } from "@/lib/donnees/formulaire-livraison";
@@ -25,20 +25,17 @@ async function Contenu({ params }: { params: PageProps<"/livraisons/[id]/modifie
   const { id } = await params;
   const [toutes, l] = await Promise.all([chargerCampagnes(), lireLivraison(id)]);
   const campagne = toutes.find((c) => c.id === l?.campagneId);
-  const { liste } = choisirCampagne(toutes, campagne?.nom ? slugCampagne(campagne.nom) : undefined);
+  const { liste } = choisirCampagne(toutes);
 
   if (!l || !campagne) {
     return (
-      <div className="page livraisons">
-        <BarreHaut active="livraisons" campagnes={liste} />
-        <main className="contenu">
-          <h1>Modifier la livraison</h1>
-          <p className="aucune">
-            {l ? "Cette livraison n'est rattachée à aucune campagne : à vérifier dans Airtable." : "Cette livraison n'existe plus."}
-          </p>
-          <Link href="/livraisons" className="annuler">Retour aux livraisons</Link>
-        </main>
-      </div>
+      <PageMessage
+        page="livraisons"
+        titre="Modifier la livraison"
+        message={l ? "Cette livraison n'est rattachée à aucune campagne : à vérifier dans Airtable." : "Cette livraison n'existe plus."}
+        retour={{ href: "/livraisons", texte: "Retour aux livraisons" }}
+        campagnes={liste}
+      />
     );
   }
 

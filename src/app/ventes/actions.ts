@@ -6,9 +6,10 @@
  */
 import { z } from "zod";
 import { exigerSession } from "@/lib/auth/session";
-import { culturesAidePac } from "@/lib/calculs/ventes";
-import { nombreFr } from "@/lib/calculs/format";
-import { chargerCampagnes, slugCampagne } from "@/lib/donnees/campagnes";
+import { culturesAidePac, NUMERO_AIDE_PAC } from "@/lib/calculs/ventes";
+import { jourFr } from "@/lib/calculs/cellule";
+import { euros, nombreFr } from "@/lib/calculs/format";
+import { campagneDuSlug, chargerCampagnes } from "@/lib/donnees/campagnes";
 import {
   chargerContexteVente,
   creerVente,
@@ -22,22 +23,16 @@ import {
   supprimerVente,
 } from "@/lib/donnees/formulaire-vente";
 import { validerAidePac, validerVente, type ErreursAidePac, type ErreursVente } from "@/lib/formulaires/vente";
-import { essaisSchema } from "@/lib/formulaires/essais";
+import { essaisSchema, valeursDesEssais } from "@/lib/formulaires/essais";
+import { interrompu, MSG_PANNE, MSG_SUPPRESSION_PARTIELLE, refus, type Recap, type ResultatSimple } from "@/lib/formulaires/resultats";
 import { logError } from "@/lib/logger";
 import { culturesVente } from "./_formulaire/cultures";
 
-const MSG_PANNE = "L'enregistrement n'a pas marché, rien n'a été changé. Réessayez dans un moment.";
-const MSG_PARTIEL =
-  "L'enregistrement s'est arrêté en route. Cliquez de nouveau sur « Enregistrer » pour le terminer : rien ne sera compté deux fois.";
 const MSG_DISPARUE = "Cette vente n'existe plus : elle a peut-être été supprimée.";
-const eur = (x: number) => `${nombreFr(x, 2)} €`;
-const dateFr = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "—");
-
-type Recap = { k: string; v: string }[];
 
 async function campagneDe(slug?: string, id?: string) {
   const toutes = await chargerCampagnes();
-  const campagne = id ? toutes.find((c) => c.id === id) : toutes.find((c) => c.nom && slugCampagne(c.nom) === slug);
+  const campagne = id ? toutes.find((c) => c.id === id) : campagneDuSlug(toutes, slug);
   return { campagne, toutes };
 }
 
@@ -56,15 +51,15 @@ const entreeVente = z.strictObject({
 export async function enregistrerVente(brut: z.input<typeof entreeVente>): Promise<ResultatVente> {
   await exigerSession();
   const e = entreeVente.safeParse(brut);
-  if (!e.success) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+  if (!e.success) return refus(MSG_PANNE);
   const { id, saisie, essais } = e.data;
   let ecritureCommencee = false;
   try {
     const actuelle = id ? await lireVente(id) : undefined;
-    if (id && !actuelle) return { ok: false, erreurs: {}, bandeau: MSG_DISPARUE };
-    if (actuelle?.type === "Aides PAC") return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+    if (id && !actuelle) return refus(MSG_DISPARUE);
+    if (actuelle?.type === "Aides PAC") return refus(MSG_PANNE);
     const { campagne, toutes } = await campagneDe(e.data.campagne, actuelle?.campagneId);
-    if (!campagne) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+    if (!campagne) return refus(MSG_PANNE);
 
     const { synthese, ventes } = await chargerContexteVente(campagne);
     const cultures = culturesVente(synthese, actuelle?.synthese);
@@ -73,10 +68,7 @@ export async function enregistrerVente(brut: z.input<typeof entreeVente>): Promi
     const r = validerVente(saisie, cultures, controles);
     if (!r.ok) return r;
 
-    const precedents = (essais?.saisies ?? []).flatMap((s) => {
-      const x = validerVente(s, cultures, controles);
-      return x.ok ? [x.valeurs] : [];
-    });
+    const precedents = valeursDesEssais(essais, (s) => validerVente(s, cultures, controles));
     const dejaEcrite = actuelle ?? (essais && retrouverVente(ventes, essais.ecouleMs, precedents));
     ecritureCommencee = true;
     if (dejaEcrite) await modifierVente(dejaEcrite, r.valeurs);
@@ -88,21 +80,19 @@ export async function enregistrerVente(brut: z.input<typeof entreeVente>): Promi
       ok: true,
       recap: [
         { k: "Type", v: v.type },
-        { k: "Date", v: dateFr(v.date) },
+        { k: "Date", v: v.date ? jourFr(v.date) : "—" },
         { k: "Culture", v: cultures.find((c) => c.syntheseId === v.syntheseId)?.nom ?? "" },
         ...(v.quantiteNetteT !== null ? [{ k: "Quantité nette", v: `${nombreFr(v.quantiteNetteT, 3).replace(/,?0+$/, "")} t` }] : []),
-        { k: "Montant net", v: eur(net) },
+        { k: "Montant net", v: euros(net) },
       ],
     };
   } catch (err) {
     logError("ventes.enregistrer", err, { id });
-    return { ok: false, erreurs: {}, bandeau: ecritureCommencee ? MSG_PARTIEL : MSG_PANNE, incertain: ecritureCommencee };
+    return interrompu(ecritureCommencee);
   }
 }
 
-export type ResultatSuppression = { ok: true } | { ok: false; message: string };
-
-export async function supprimerVenteAction(id: string): Promise<ResultatSuppression> {
+export async function supprimerVenteAction(id: string): Promise<ResultatSimple> {
   await exigerSession();
   try {
     const v = typeof id === "string" ? await lireVente(id) : undefined;
@@ -130,7 +120,7 @@ const saisieAide = z.strictObject({
 });
 const entreeAide = z.strictObject({
   /** Absent = nouvelle aide (le n° est donné par le serveur). */
-  numero: z.string().regex(/^PAC-\d{4}-\d+$/).optional(),
+  numero: z.string().regex(NUMERO_AIDE_PAC).optional(),
   campagne: z.string(),
   saisie: saisieAide,
   essais: essaisSchema(saisieAide),
@@ -139,22 +129,19 @@ const entreeAide = z.strictObject({
 export async function enregistrerAidePacAction(brut: z.input<typeof entreeAide>): Promise<ResultatAidePac> {
   await exigerSession();
   const e = entreeAide.safeParse(brut);
-  if (!e.success) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+  if (!e.success) return refus(MSG_PANNE);
   const { numero, essais } = e.data;
   let ecritureCommencee = false;
   try {
     const { campagne, toutes } = await campagneDe(e.data.campagne);
-    if (!campagne || campagne.anneeDeRecolte === undefined) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+    if (!campagne || campagne.anneeDeRecolte === undefined) return refus(MSG_PANNE);
     const { synthese, ventes } = await chargerContexteVente(campagne);
     const cultures = culturesAidePac(synthese);
     const controles = { campagnes: toutes, dateActuelle: numero ? ventes.find((v) => v.numeroAidePac === numero && v.date)?.date : undefined };
     const r = validerAidePac(e.data.saisie, cultures, controles);
     if (!r.ok) return r;
 
-    const precedents = (essais?.saisies ?? []).flatMap((s) => {
-      const x = validerAidePac(s, cultures, controles);
-      return x.ok ? [x.valeurs] : [];
-    });
+    const precedents = valeursDesEssais(essais, (s) => validerAidePac(s, cultures, controles));
     const reprise = essais ? retrouverAidePac(ventes, essais.ecouleMs, precedents) : [];
     ecritureCommencee = true;
     await enregistrerAidePac(numero ? { numero } : { anneeRecolte: campagne.anneeDeRecolte, reprise }, r.valeurs);
@@ -163,20 +150,20 @@ export async function enregistrerAidePacAction(brut: z.input<typeof entreeAide>)
     return {
       ok: true,
       recap: [
-        { k: "Date", v: dateFr(r.valeurs.date) },
-        { k: "Montant", v: eur(r.valeurs.montantEur) },
-        ...r.valeurs.parts.map((p) => ({ k: nom.get(p.syntheseId) ?? "", v: eur(p.montantEur) })),
+        { k: "Date", v: r.valeurs.date ? jourFr(r.valeurs.date) : "—" },
+        { k: "Montant", v: euros(r.valeurs.montantEur) },
+        ...r.valeurs.parts.map((p) => ({ k: nom.get(p.syntheseId) ?? "", v: euros(p.montantEur) })),
       ],
     };
   } catch (err) {
     logError("ventes.enregistrerAidePac", err, { numero });
-    return { ok: false, erreurs: {}, bandeau: ecritureCommencee ? MSG_PARTIEL : MSG_PANNE, incertain: ecritureCommencee };
+    return interrompu(ecritureCommencee);
   }
 }
 
-export async function supprimerAidePacAction(numero: string): Promise<ResultatSuppression> {
+export async function supprimerAidePacAction(numero: string): Promise<ResultatSimple> {
   await exigerSession();
-  if (typeof numero !== "string" || !/^PAC-\d{4}-\d+$/.test(numero)) return { ok: false, message: MSG_PANNE };
+  if (typeof numero !== "string" || !NUMERO_AIDE_PAC.test(numero)) return { ok: false, message: MSG_PANNE };
   try {
     const { parts } = await lireAidePac(numero);
     if (parts.length === 0) return { ok: false, message: "Cette aide PAC n'existe plus." };
@@ -184,9 +171,6 @@ export async function supprimerAidePacAction(numero: string): Promise<ResultatSu
     return { ok: true };
   } catch (err) {
     logError("ventes.supprimerAidePac", err, { numero });
-    return {
-      ok: false,
-      message: "La suppression s'est arrêtée en route. Cliquez de nouveau sur « Oui, supprimer » pour la terminer.",
-    };
+    return { ok: false, message: MSG_SUPPRESSION_PARTIELLE };
   }
 }

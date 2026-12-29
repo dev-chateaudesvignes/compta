@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { afficherNombre as afficherMontant } from "./livraisons";
 import {
   afficherDate,
-  afficherMontant,
   aidePacPourFormulaire,
   bandeauErreursAidePac,
   bandeauErreursVente,

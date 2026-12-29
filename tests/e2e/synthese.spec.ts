@@ -55,3 +55,26 @@ test.describe("Synthèse 2024 / 2025", () => {
     await expect(page).toHaveURL(/campagne=2024-2025/);
   });
 });
+
+test("2025 / 2026 : Bonus TSA visible même replié, grain non vendu, barre du haut visible en descendant", async ({ page }) => {
+  await page.goto("/?campagne=2025-2026");
+  await expect(page.getByRole("button", { name: "Prestations", exact: true })).toHaveAttribute("aria-expanded", "false");
+  await expect(total(page, "Autres travaux Bonus TSA")).toHaveText("-243");
+  await expect(total(page, "Grain non vendu (t)")).toHaveText("52,558");
+  await page.mouse.move(700, 500);
+  await page.mouse.wheel(0, 2000);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+  await expect(page.getByRole("navigation", { name: "Menu principal" })).toBeInViewport({ ratio: 1 });
+});
+
+test("Historique : mêmes chiffres que la Synthèse, au total et par culture", async ({ page }) => {
+  await page.goto("/?campagne=2024-2025");
+  await page.getByRole("link", { name: "Historique" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Historique");
+  await expect(page.getByRole("figure")).toHaveCount(6);
+  const ligne = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "2024 / 2025", exact: true }) });
+  await expect(ligne.getByRole("cell").nth(1)).toHaveText(nombreFr("102 588", { entier: true }));
+  await expect(ligne.getByRole("cell").nth(6)).toHaveText(nombreFr("6 758", { entier: true }));
+  await page.getByRole("button", { name: "Blé", exact: true }).click();
+  await expect(ligne.getByRole("cell").nth(1)).not.toHaveText(nombreFr("102 588", { entier: true }));
+});

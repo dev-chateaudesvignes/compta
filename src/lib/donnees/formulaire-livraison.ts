@@ -7,17 +7,18 @@ import "server-only";
 import { lire, lireParIds } from "@/lib/airtable/acces";
 import { creerBrut, listerBrut, modifierBrut, supprimerBrut, type ChampsEcrits } from "@/lib/airtable/client";
 import { TABLES } from "@/lib/airtable/fields";
-import type { Lu } from "@/lib/airtable/lecture";
-import type { Campagne } from "@/lib/airtable/schemas";
+import { estIdAirtable } from "@/lib/airtable/id";
+import type { Campagne, Livraison } from "@/lib/airtable/schemas";
 import { assolement as defAssolement } from "@/lib/airtable/schemas/assolement";
 import { champs as defChamps } from "@/lib/airtable/schemas/champs";
 import { cultures as defCultures } from "@/lib/airtable/schemas/cultures";
 import { livraisons as defLivraisons } from "@/lib/airtable/schemas/livraisons";
 import { synthese as defSynthese } from "@/lib/airtable/schemas/synthese";
-import { optionsChamp, parOrdre } from "@/lib/calculs/livraisons";
+import { parOrdre } from "@/lib/calculs/cellule";
+import { optionsChamp } from "@/lib/calculs/livraisons";
 import { livraisonEcrite, memeBon, type ChoixCulture, type LivraisonEcrite } from "@/lib/formulaires/livraison";
-
 import { creeDepuisEssais } from "@/lib/formulaires/essais";
+import { champsChanges } from "./changements";
 
 const F = TABLES.livraisons.fields;
 
@@ -65,14 +66,14 @@ export async function chargerChoixLivraison(campagne: Campagne, cultureEnPlus?: 
     });
 }
 
-export type LivraisonExistante = Lu<typeof defLivraisons.schema.shape> & {
+export type LivraisonExistante = Livraison & {
   cultureId?: string;
   campagneId?: string;
 };
 
 /** Une livraison et sa culture / campagne (par sa ligne Synthèse) ; undefined si elle n'existe plus. */
 export async function lireLivraison(id: string): Promise<LivraisonExistante | undefined> {
-  if (!/^rec[A-Za-z0-9]{14}$/.test(id)) return undefined;
+  if (!estIdAirtable(id)) return undefined;
   const [l] = await lireParIds(defLivraisons, [id]);
   if (!l) return undefined;
   const [s] = l.synthese ? await lireParIds(defSynthese, [l.synthese]) : [];
@@ -104,12 +105,8 @@ function valeurActuelle(l: LivraisonExistante, idChamp: string): unknown {
 /** Champs qui changent vraiment (une valeur « à vérifier » lue est réécrite si une valeur est donnée). */
 export function champsModifies(actuelle: LivraisonExistante, v: LivraisonEcrite): ChampsEcrits {
   const nouveaux = versChamps(v);
-  const aVerifier = new Set<string>(actuelle.aVerifier.map((a) => F[a.cle as keyof typeof F]?.id));
-  return Object.fromEntries(
-    Object.entries(nouveaux).filter(
-      ([id, valeur]) => aVerifier.has(id) || JSON.stringify(valeurActuelle(actuelle, id)) !== JSON.stringify(valeur),
-    ),
-  );
+  const avant = Object.fromEntries(Object.keys(nouveaux).map((id) => [id, valeurActuelle(actuelle, id)]));
+  return champsChanges(F, actuelle, avant, nouveaux);
 }
 
 /**

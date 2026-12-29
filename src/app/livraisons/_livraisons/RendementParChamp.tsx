@@ -1,5 +1,5 @@
 import { DECIMALES, type RendementCulture } from "@/lib/calculs/livraisons";
-import { nombreAff, texteAff, type Aff } from "./vue";
+import { nombreAff, texteAff, type Aff } from "@/components/affichage";
 
 const Cel = ({ a, gras }: { a: Aff; gras?: boolean }) => (
   <td className={`${gras ? "b" : ""}${a.aVerifier ? " averif" : ""}`.trim() || undefined}>{a.texte}</td>

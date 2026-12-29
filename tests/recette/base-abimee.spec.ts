@@ -2,7 +2,7 @@ import { aLaMain, creerStock, expect, ouvrir, table, test, trouver } from "./out
 
 // CLAUDE.md §7 « Base modifiée à la main » : l'app affiche « à vérifier » et ne plante pas.
 
-const ECRANS = ["/", "/livraisons", "/ventes", "/achats", "/usages", "/admin", "/admin?onglet=champs", "/admin?onglet=assolement", "/admin?onglet=cultures"];
+const ECRANS = ["/", "/previsionnel", "/historique", "/livraisons", "/ventes", "/achats", "/usages", "/admin", "/admin?onglet=champs", "/admin?onglet=assolement", "/admin?onglet=cultures"];
 const PLANTAGE = /couldn.t load|Application error|went wrong|server error/i;
 const TABLES = ["Livraisons", "Ventes", "Achats", "Usages", "Champs", "Assolement", "Synthèse", "Stock produit", "Parcellaire", "Produits", "Cultures"];
 

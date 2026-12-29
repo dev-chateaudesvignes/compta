@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { Moulin } from "@/components/Moulin";
+import { PageMessage } from "@/components/PageMessage";
 import { exigerSession } from "@/lib/auth/session";
-import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
+import { chargerCampagnes, choisirCampagne } from "@/lib/donnees/campagnes";
 import { lireChamps, lireParcelles } from "@/lib/donnees/formulaire-admin";
 import { FormulaireChamp } from "../../_formulaires/FormulaireChamp";
-import { PageMessage } from "../../_formulaires/Message";
 
 export default function PageNouveauChamp({ searchParams }: PageProps<"/admin/champs/nouveau">) {
   return (
@@ -19,9 +19,8 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/admin/champ
   await exigerSession();
   const { campagne: slug } = await searchParams;
   const [toutes, parcelles, champs] = await Promise.all([chargerCampagnes(), lireParcelles(), lireChamps()]);
-  const { courante, liste } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined);
-  const campagneSlug = courante?.nom ? slugCampagne(courante.nom) : undefined;
-  if (!courante || !campagneSlug) return <PageMessage titre="Nouveau champ" message="Aucune campagne." campagnes={liste} />;
+  const { courante, slugCourante: campagneSlug, liste } = choisirCampagne(toutes, slug);
+  if (!courante || !campagneSlug) return <PageMessage page="admin" retour={{ href: "/admin", texte: "Retour à l'admin" }} titre="Nouveau champ" message="Aucune campagne." campagnes={liste} />;
   return (
     <div className="page admin">
       <BarreHaut active="admin" campagnes={liste} courante={campagneSlug} />

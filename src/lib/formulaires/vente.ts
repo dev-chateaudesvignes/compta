@@ -4,8 +4,8 @@
  * Calculs d'affichage repris de src/lib/calculs/ventes.ts (montant net, répartition au prorata, messages).
  */
 import { z } from "zod";
-import { dateDansUneCampagne, dateValide, MESSAGE_DATE_HORS_CAMPAGNES, type CampagneDatee } from "@/lib/calculs/dates";
-import { lireNombreFr, messagePoint } from "@/lib/calculs/livraisons";
+import { idAirtable } from "@/lib/airtable/id";
+import { bandeauCases, erreurDate, MESSAGE_ILLISIBLE, messageIllisible, nombreTape, tape, type ContexteDate } from "./saisie";
 import {
   bandeauErreursAidePac,
   bandeauErreursVente,
@@ -16,14 +16,12 @@ import {
   type TypeFormulaireVente,
 } from "@/lib/calculs/ventes";
 
-const recId = z.string().regex(/^rec[A-Za-z0-9]{14}$/);
 const nb = z.number().finite();
 
 export const MESSAGES = {
   ...MESSAGES_VENTE,
-  illisible: "Tapez un nombre, par exemple 1 234,56.",
+  illisible: MESSAGE_ILLISIBLE,
   negatif: "La quantité ne peut pas être négative.",
-  dateInvalide: "Cette date n'existe pas.",
   taxesTropGrandes: "Les taxes sont plus grandes que la vente.",
   partNegative: "Une part ne peut pas être négative.",
   partPositive: "Une part ne peut pas être positive.",
@@ -32,26 +30,7 @@ export const MESSAGES = {
   montantAide: "Le montant ne peut pas être vide ou à 0.",
 } as const;
 
-const texte = (s: string | undefined) => (s ?? "").trim();
-
 const cts = (x: number) => Math.round(x * 100);
-const illisible = (t: string | undefined) => messagePoint(t) ?? MESSAGES.illisible;
-
-/** Campagnes de la base : une date n'est acceptée que dans l'une d'elles, sauf la date déjà enregistrée. */
-type ContexteDate = { campagnes?: readonly CampagneDatee[]; dateActuelle?: string };
-function erreurDate(date: string, { campagnes, dateActuelle }: ContexteDate): string | null {
-  if (!date) return null;
-  if (!dateValide(date)) return MESSAGES.dateInvalide;
-  return campagnes && date !== dateActuelle && !dateDansUneCampagne(campagnes, date) ? MESSAGE_DATE_HORS_CAMPAGNES : null;
-}
-
-/** Nombre facultatif : vide → null ; illisible → erreur. */
-function nombre(s: string | undefined): { v: number | null; illisible: boolean } {
-  const t = texte(s);
-  if (!t) return { v: null, illisible: false };
-  const v = lireNombreFr(t);
-  return v === null ? { v: null, illisible: true } : { v, illisible: false };
-}
 
 // ---------- Vente ----------
 
@@ -63,7 +42,7 @@ export type SaisieVenteBrute = Partial<
 export type CultureVente = { syntheseId: string; seLivre: boolean };
 
 export const venteEcrite = z.strictObject({
-  syntheseId: recId,
+  syntheseId: idAirtable,
   type: z.enum(TYPES_FORMULAIRE_VENTE),
   date: z.iso.date(),
   /** null hors grain (efface une quantité restée d'un autre type). */
@@ -88,17 +67,17 @@ export function validerVente(
 ): ResultatVente {
   const erreurs: ErreursVente = {};
   const type = TYPES_FORMULAIRE_VENTE.find((t) => t === s.type) as TypeFormulaireVente | undefined;
-  if (!type) return { ok: false, erreurs: { type: MESSAGES.type }, bandeau: "1 case est à corriger : voyez la case en rouge." };
+  if (!type) return { ok: false, erreurs: { type: MESSAGES.type }, bandeau: bandeauCases(1) };
   const grain = type === "Vente de grain";
 
   const culture = cultures.find((c) => c.syntheseId === s.syntheseId);
   if (!culture || (grain && !culture.seLivre)) erreurs.syntheseId = MESSAGES.culture;
 
-  const q = nombre(s.quantiteT);
-  const brut = nombre(s.montantBrutEur);
-  const taxes = nombre(s.taxesEur);
-  const cot = nombre(s.cotisationsEur);
-  const date = texte(s.date);
+  const q = nombreTape(s.quantiteT);
+  const brut = nombreTape(s.montantBrutEur);
+  const taxes = nombreTape(s.taxesEur);
+  const cot = nombreTape(s.cotisationsEur);
+  const date = tape(s.date);
 
   // Obligatoires de la maquette (vide ou à 0).
   for (const e of erreursVente({ type, date: date || null, quantiteT: q.v, montantBrutEur: brut.v === null ? null : cts(brut.v) / 100 })) {
@@ -107,11 +86,11 @@ export function validerVente(
   }
   const ed = erreurDate(date, ctx);
   if (ed) erreurs.date = ed;
-  if (grain && q.illisible) erreurs.quantiteT = illisible(s.quantiteT);
+  if (grain && q.illisible) erreurs.quantiteT = messageIllisible(s.quantiteT);
   else if (grain && q.v !== null && q.v < 0) erreurs.quantiteT = MESSAGES.negatif;
-  if (brut.illisible) erreurs.montantBrutEur = illisible(s.montantBrutEur);
-  if (taxes.illisible) erreurs.taxesEur = illisible(s.taxesEur);
-  if (cot.illisible) erreurs.cotisationsEur = illisible(s.cotisationsEur);
+  if (brut.illisible) erreurs.montantBrutEur = messageIllisible(s.montantBrutEur);
+  if (taxes.illisible) erreurs.taxesEur = messageIllisible(s.taxesEur);
+  if (cot.illisible) erreurs.cotisationsEur = messageIllisible(s.cotisationsEur);
   // Vente positive seulement : un ajustement négatif garde ses taxes.
   if (brut.v && brut.v > 0 && !taxes.illisible && !cot.illisible && cts((taxes.v ?? 0) + (cot.v ?? 0)) > cts(brut.v))
     erreurs[taxes.v ? "taxesEur" : "cotisationsEur"] = MESSAGES.taxesTropGrandes;
@@ -121,9 +100,7 @@ export function validerVente(
     const obligatoires = new Set<string>(Object.values(MESSAGES_VENTE));
     const bandeau = Object.values(erreurs).every((m) => m && obligatoires.has(m))
       ? (bandeauErreursVente(Object.keys(erreurs) as ("date" | "quantiteT" | "montantBrutEur")[]) ?? "")
-      : n > 1
-        ? `${n} cases sont à corriger : voyez les cases en rouge.`
-        : "1 case est à corriger : voyez la case en rouge.";
+      : bandeauCases(n);
     return { ok: false, erreurs, bandeau };
   }
 
@@ -164,17 +141,17 @@ export type ResultatAidePac = { ok: true; valeurs: AidePacEcrite } | { ok: false
 
 export function validerAidePac(s: SaisieAidePacBrute, cultures: readonly CultureAide[], ctx: ContexteDate = {}): ResultatAidePac {
   const erreurs: ErreursAidePac = {};
-  const date = texte(s.date);
+  const date = tape(s.date);
   const ed = erreurDate(date, ctx);
   if (ed) erreurs.date = ed;
 
-  const montant = nombre(s.montantEur);
-  if (montant.illisible) erreurs.montantEur = illisible(s.montantEur);
+  const montant = nombreTape(s.montantEur);
+  if (montant.illisible) erreurs.montantEur = messageIllisible(s.montantEur);
 
   const saisies: Record<string, number | null> = {};
   for (const c of cultures) {
-    const p = nombre(s.parts?.[c.syntheseId]);
-    if (p.illisible) (erreurs.parts ??= {})[c.syntheseId] = illisible(s.parts?.[c.syntheseId]);
+    const p = nombreTape(s.parts?.[c.syntheseId]);
+    if (p.illisible) (erreurs.parts ??= {})[c.syntheseId] = messageIllisible(s.parts?.[c.syntheseId]);
     else if (p.v && montant.v && p.v * montant.v < 0)
       (erreurs.parts ??= {})[c.syntheseId] = montant.v > 0 ? MESSAGES.partNegative : MESSAGES.partPositive;
     saisies[c.syntheseId] = p.v;
@@ -188,9 +165,7 @@ export function validerAidePac(s: SaisieAidePacBrute, cultures: readonly Culture
     const bandeau =
       nbCases === 1 && erreurs.montantEur === MESSAGES.montantAide
         ? (bandeauErreursAidePac(r) ?? "")
-        : nbCases > 1
-          ? `${nbCases} cases sont à corriger : voyez les cases en rouge.`
-          : "1 case est à corriger : voyez la case en rouge.";
+        : bandeauCases(nbCases);
     return { ok: false, erreurs, bandeau };
   }
   if (r.erreurs.includes("reste")) {

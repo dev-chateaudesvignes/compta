@@ -92,7 +92,9 @@ test("création : champs, cultures, report de stock ; campagne précédente term
   expect(champs).toHaveLength(16); // 16 − Perrode + le nouveau
   expect([ha["Pommier"], ha[CHAMP], ha["Perrode"], ha["Combe Martin"]]).toEqual([6.5, 1.25, undefined, 21]);
   const synthese = await parmi("Synthèse", liens(n, "Synthèse"));
-  expect(synthese.map((s) => s.fields["Clé"]).sort()).toEqual(["Blé-2028", "Colza-2028", "Jachère-2028", "Maïs-2028", "Orge d'hiver-2028", "Soja-2028"]);
+  // Cultures de la campagne précédente (le client peut en ajouter dans la base de test), plus le soja coché ici.
+  const reprises = (await parmi("Synthèse", liens(p, "Synthèse"))).map((s) => String(s.fields["Clé"]).replace(/-2027$/, "-2028"));
+  expect(synthese.map((s) => s.fields["Clé"]).sort()).toEqual([...new Set([...reprises, "Soja-2028"])].sort());
 
   // Report : ouverture de la nouvelle campagne = stock au 30/06 de l'ancienne, produit par produit.
   const ouverture = await parmi("Stock produit", liens(n, "Stock produit"));

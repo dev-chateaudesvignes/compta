@@ -8,6 +8,7 @@ import "server-only";
 import { logError } from "@/lib/logger";
 import { baseAirtable } from "./base";
 import { TABLES, type TableKey } from "./fields";
+import { estIdAirtable } from "./id";
 import type { EnregistrementBrut } from "./lecture";
 
 const API = "https://api.airtable.com/v0";
@@ -29,7 +30,16 @@ function config(): { token: string; base: string } {
   return { token, base: baseAirtable() };
 }
 
+const paquets = <T>(xs: readonly T[], taille: number) =>
+  Array.from({ length: Math.ceil(xs.length / taille) }, (_, i) => xs.slice(i * taille, (i + 1) * taille));
+
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Lecture abandonnée par Next à la fin d'un pré-chargement : ni une panne, ni à relancer.
+ * (`unstable_rethrow` de Next ferait ce tri, mais next/navigation ne se charge pas dans les scripts.)
+ */
+const interrompuParNext = (e: unknown) => (e as { digest?: unknown } | null)?.digest === "HANGING_PROMISE_REJECTION";
 
 /**
  * `rejouable` = la requête peut être relancée sans risque après une coupure ou une erreur 5xx
@@ -48,6 +58,7 @@ async function appeler(chemin: string, init: RequestInit, rejouable = true): Pro
         cache: "no-store",
       });
     } catch (e) {
+      if (interrompuParNext(e)) throw e;
       if (essai >= ESSAIS || !rejouable) throw new AirtableError(`Réseau : ${(e as Error).message}`);
       await pause(500 * 2 ** essai);
       continue;
@@ -92,7 +103,7 @@ export async function listerBrut(table: TableKey, opts: OptionsListe = {}): Prom
       offset = page.offset;
     } while (offset);
   } catch (e) {
-    logError("airtable.lister", e, { table });
+    if (!interrompuParNext(e)) logError("airtable.lister", e, { table });
     throw e;
   }
   return resultats;
@@ -104,13 +115,11 @@ export async function listerParIds(
   ids: readonly string[],
   opts: Omit<OptionsListe, "formule"> = {},
 ): Promise<EnregistrementBrut[]> {
-  const invalide = ids.find((id) => !/^rec[A-Za-z0-9]{14}$/.test(id));
+  const invalide = ids.find((id) => !estIdAirtable(id));
   if (invalide !== undefined) throw new AirtableError(`ID d'enregistrement invalide : ${invalide}`);
   const uniques = [...new Set(ids)];
-  const paquets: string[][] = [];
-  for (let i = 0; i < uniques.length; i += 100) paquets.push(uniques.slice(i, i + 100));
   const pages = await Promise.all(
-    paquets.map((p) =>
+    paquets(uniques, 100).map((p) =>
       listerBrut(table, { ...opts, formule: `OR(${p.map((id) => `RECORD_ID()='${id}'`).join(",")})` }),
     ),
   );
@@ -121,8 +130,6 @@ export async function listerParIds(
 
 /** Champs à écrire : ID de champ → valeur (null = vider le champ). */
 export type ChampsEcrits = Record<string, unknown>;
-
-const idValide = (id: string) => /^rec[A-Za-z0-9]{14}$/.test(id);
 
 /** Crée un enregistrement ; renvoie son ID. `typecast` jamais activé : une option inconnue est une erreur. */
 export async function creerBrut(table: TableKey, champs: ChampsEcrits): Promise<string> {
@@ -141,7 +148,7 @@ export async function creerBrut(table: TableKey, champs: ChampsEcrits): Promise<
 
 /** Met à jour les seuls champs fournis (PATCH). */
 export async function modifierBrut(table: TableKey, id: string, champs: ChampsEcrits): Promise<void> {
-  if (!idValide(id)) throw new AirtableError(`ID d'enregistrement invalide : ${id}`);
+  if (!estIdAirtable(id)) throw new AirtableError(`ID d'enregistrement invalide : ${id}`);
   if (Object.keys(champs).length === 0) return;
   try {
     await appeler(`${TABLES[table].id}/${id}`, {
@@ -156,7 +163,7 @@ export async function modifierBrut(table: TableKey, id: string, champs: ChampsEc
 
 /** Supprime un enregistrement (déjà supprimé : 404, signalé à l'appelant). */
 export async function supprimerBrut(table: TableKey, id: string): Promise<void> {
-  if (!idValide(id)) throw new AirtableError(`ID d'enregistrement invalide : ${id}`);
+  if (!estIdAirtable(id)) throw new AirtableError(`ID d'enregistrement invalide : ${id}`);
   try {
     await appeler(`${TABLES[table].id}/${id}`, { method: "DELETE" });
   } catch (e) {
@@ -165,15 +172,16 @@ export async function supprimerBrut(table: TableKey, id: string): Promise<void> 
   }
 }
 
-// ---------- Écriture par lots (10 enregistrements par requête, limite Airtable) ----------
+// ---------- Écriture par lots ----------
 
-const paquets = <T>(xs: readonly T[]) => Array.from({ length: Math.ceil(xs.length / 10) }, (_, i) => xs.slice(i * 10, i * 10 + 10));
+/** Enregistrements par requête d'écriture (limite Airtable). */
+const PAR_LOT = 10;
 
 /** Crée plusieurs enregistrements ; renvoie leurs IDs dans l'ordre. Chaque paquet de 10 est écrit en tout ou rien. */
 export async function creerPlusieursBrut(table: TableKey, lignes: readonly ChampsEcrits[]): Promise<string[]> {
   const ids: string[] = [];
   try {
-    for (const p of paquets(lignes)) {
+    for (const p of paquets(lignes, PAR_LOT)) {
       const r = (await appeler(
         TABLES[table].id,
         { method: "POST", body: JSON.stringify({ records: p.map((fields) => ({ fields })), returnFieldsByFieldId: true }) },
@@ -190,10 +198,10 @@ export async function creerPlusieursBrut(table: TableKey, lignes: readonly Champ
 
 /** Met à jour plusieurs enregistrements (seuls les champs fournis). */
 export async function modifierPlusieursBrut(table: TableKey, lignes: readonly { id: string; champs: ChampsEcrits }[]): Promise<void> {
-  const invalide = lignes.find((l) => !idValide(l.id));
+  const invalide = lignes.find((l) => !estIdAirtable(l.id));
   if (invalide) throw new AirtableError(`ID d'enregistrement invalide : ${invalide.id}`);
   try {
-    for (const p of paquets(lignes)) {
+    for (const p of paquets(lignes, PAR_LOT)) {
       await appeler(TABLES[table].id, {
         method: "PATCH",
         body: JSON.stringify({ records: p.map((l) => ({ id: l.id, fields: l.champs })), returnFieldsByFieldId: true }),
@@ -207,10 +215,10 @@ export async function modifierPlusieursBrut(table: TableKey, lignes: readonly { 
 
 /** Supprime plusieurs enregistrements. */
 export async function supprimerPlusieursBrut(table: TableKey, ids: readonly string[]): Promise<void> {
-  const invalide = ids.find((id) => !idValide(id));
+  const invalide = ids.find((id) => !estIdAirtable(id));
   if (invalide) throw new AirtableError(`ID d'enregistrement invalide : ${invalide}`);
   try {
-    for (const p of paquets(ids)) {
+    for (const p of paquets(ids, PAR_LOT)) {
       await appeler(`${TABLES[table].id}?${p.map((id) => `records[]=${id}`).join("&")}`, { method: "DELETE" });
     }
   } catch (e) {

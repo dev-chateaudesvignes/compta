@@ -15,6 +15,7 @@ import {
   type ChampsEcrits,
 } from "@/lib/airtable/client";
 import { TABLES } from "@/lib/airtable/fields";
+import { idsPresents } from "@/lib/airtable/id";
 import type { Campagne } from "@/lib/airtable/schemas";
 import { assolement as defAssolement } from "@/lib/airtable/schemas/assolement";
 import { champs as defChamps } from "@/lib/airtable/schemas/champs";
@@ -23,12 +24,13 @@ import { parcellaire as defParcellaire } from "@/lib/airtable/schemas/parcellair
 import { synthese as defSynthese } from "@/lib/airtable/schemas/synthese";
 import { cleAssolement, ordreNouvelleCulture, parcelleAEcrire } from "@/lib/calculs/admin";
 import { planAssolement, type LigneAssolementVoulue, type SaisieCulture } from "@/lib/formulaires/admin";
+import { champsChanges } from "./changements";
+import { completerSynthese } from "./lignes-synthese";
 
 const FP = TABLES.parcellaire.fields;
 const FC = TABLES.champs.fields;
 const FA = TABLES.assolement.fields;
 const FK = TABLES.cultures.fields;
-const FS = TABLES.synthese.fields;
 
 /** Options des listes Lieu-dit et Commune (sélections Airtable, schéma généré). */
 export const OPTIONS_PARCELLE = { lieuxDits: [...FP.lieuDit.choices], communes: [...FP.commune.choices] };
@@ -36,13 +38,6 @@ export const OPTIONS_PARCELLE = { lieuxDits: [...FP.lieuDit.choices], communes: 
 export const lireParcelles = () => lire(defParcellaire);
 export const lireChamps = () => lire(defChamps);
 export const lireCultures = () => lire(defCultures);
-
-const egal = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-/** Seuls les champs qui changent (un champ « à vérifier » est toujours réécrit). */
-function changes(avant: ChampsEcrits, apres: ChampsEcrits, aVerifier: readonly string[] = []): ChampsEcrits {
-  const forces = new Set(aVerifier);
-  return Object.fromEntries(Object.entries(apres).filter(([k, v]) => forces.has(k) || !egal(avant[k], v)));
-}
 
 // ---------- Parcelle ----------
 
@@ -71,7 +66,7 @@ export async function modifierParcelle(idParcelle: string, v: ParcelleEcrite): P
     proprietaire: p.proprietaire ?? null,
     finDeBail: p.finDeBail ?? null,
   });
-  const c = changes(avant, champsParcelle(v), p.aVerifier.map((x) => FP[x.cle as keyof typeof FP]?.id));
+  const c = champsChanges(FP, p, avant, champsParcelle(v));
   if (Object.keys(c).length) await modifierBrut("parcellaire", idParcelle, c);
 }
 
@@ -99,15 +94,16 @@ export const creerChamp = (campagne: Campagne, v: ChampEcrit) =>
 export async function modifierChamp(idChamp: string, v: ChampEcrit, anneeDeRecolte: number | undefined): Promise<void> {
   const [c] = await lireParIds(defChamps, [idChamp]);
   if (!c) throw new Disparu();
-  const ch = changes(
+  const ch = champsChanges(
+    FC,
+    c,
     { [FC.nom.id]: c.nom ?? null, [FC.parcelles.id]: [...c.parcelles].sort(), [FC.surfacePacHa.id]: c.surfacePacHa ?? null },
     { [FC.nom.id]: v.nom, [FC.parcelles.id]: [...v.parcelles].sort(), [FC.surfacePacHa.id]: v.surfacePacHa },
-    c.aVerifier.map((x) => FC[x.cle as keyof typeof FC]?.id),
   );
   if (Object.keys(ch).length) await modifierBrut("champs", idChamp, ch);
   if (anneeDeRecolte !== undefined && c.assolement.length) {
     const lignes = await lireParIds(defAssolement, c.assolement);
-    const cultures = await lireParIds(defCultures, [...new Set(lignes.flatMap((a) => (a.culture ? [a.culture] : [])))]);
+    const cultures = await lireParIds(defCultures, idsPresents(lignes.map((a) => a.culture)));
     const nom = new Map(cultures.map((k) => [k.id, k.nom ?? ""]));
     await modifierPlusieursBrut(
       "assolement",
@@ -140,7 +136,7 @@ export async function enregistrerAssolement(
   const annee = campagne.anneeDeRecolte!;
   const [existantes, champs, cultures, synthese] = await Promise.all([
     lireParIds(defAssolement, campagne.assolement),
-    lireParIds(defChamps, [...new Set(voulues.map((v) => v.champId))]),
+    lireParIds(defChamps, voulues.map((v) => v.champId)),
     lire(defCultures),
     lireParIds(defSynthese, campagne.synthese),
   ]);
@@ -149,15 +145,13 @@ export async function enregistrerAssolement(
   const nomChamp = new Map(champs.map((c) => [c.id, c.nom?.trim() ?? ""]));
 
   // Ligne Synthèse de chaque culture utilisée.
-  const syntheseDe = new Map(synthese.flatMap((s) => (s.culture ? [[s.culture, s.id] as const] : [])));
-  const manquantes = [...new Set([...plan.creer, ...plan.modifier.map((m) => m.ligne)].map((l) => l.cultureId))].filter(
-    (c) => !syntheseDe.has(c),
-  );
-  const creees = await creerPlusieursBrut(
-    "synthese",
-    manquantes.map((c) => ({ [FS.cle.id]: `${nomCulture.get(c)}-${annee}`, [FS.campagne.id]: [campagne.id], [FS.culture.id]: [c] })),
-  );
-  manquantes.forEach((c, i) => syntheseDe.set(c, creees[i]));
+  const syntheseDe = await completerSynthese({
+    campagneId: campagne.id,
+    annee,
+    existantes: synthese,
+    cultures: idsPresents([...plan.creer, ...plan.modifier.map((m) => m.ligne)].map((l) => l.cultureId)),
+    nomCulture,
+  });
 
   const champsLigne = (l: LigneAssolementVoulue): ChampsEcrits => ({
     [FA.cle.id]: cleAssolement(nomChamp.get(l.champId) ?? "", annee, nomCulture.get(l.cultureId) ?? ""),

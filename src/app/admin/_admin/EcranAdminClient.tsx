@@ -8,11 +8,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { recopierDansUrl } from "@/components/adresse";
+import { classe } from "@/components/affichage";
 import { appeler } from "@/components/envoi";
 import { useEnQuittant } from "@/components/Neuf";
 import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
-import { controleSurfaces, lireNombreFr } from "@/lib/calculs/admin";
+import { controleSurfaces } from "@/lib/calculs/admin";
+import { lireNombreFr } from "@/lib/calculs/livraisons";
+import type { ResultatSimple } from "@/lib/formulaires/resultats";
 import {
   creerCultureAction,
   enregistrerAssolementAction,
@@ -21,11 +25,9 @@ import {
   supprimerParcelleAction,
   type ResultatAssolementAction,
   type ResultatCulture,
-  type ResultatSimple,
 } from "../actions";
 import { ONGLET_PAR_DEFAUT, ONGLETS_ADMIN, type AffA, type OngletAdmin, type SuppressionVue, type VueAdmin } from "./vue";
 
-const classe = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
 const etat = (a: AffA) => classe(a.vide && "mut", a.aVerifier && "averif");
 const texteHa = (x: number | null) => (x === null ? "à vérifier" : x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
@@ -162,15 +164,11 @@ export function EcranAdminClient({ vue, ongletInitial, lieuInitial, campagneSlug
     });
   const basculer = (liste: string[], m: string) => (liste.includes(m) ? liste.filter((x) => x !== m) : [...liste, m]);
 
-  const majUrl = (o: OngletAdmin, l: string) => {
-    const p = new URLSearchParams(window.location.search);
-    if (o !== ONGLET_PAR_DEFAUT) p.set("onglet", o);
-    else p.delete("onglet");
-    if (o === "parcellaire" && l !== vue.parcellaire.lieuDitParDefaut) p.set("lieu", l);
-    else p.delete("lieu");
-    const s = p.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${s ? `?${s}` : ""}`);
-  };
+  const majUrl = (o: OngletAdmin, l: string) =>
+    recopierDansUrl({
+      onglet: { valeur: o, defaut: ONGLET_PAR_DEFAUT },
+      lieu: { valeur: o === "parcellaire" ? l : "", defaut: vue.parcellaire.lieuDitParDefaut },
+    });
 
   const fermer = () => {
     setMenu(null);

@@ -12,7 +12,7 @@ import { synthese } from "./synthese";
 import { usages } from "./usages";
 import { ventes } from "./ventes";
 
-/** Schémas de LECTURE (tolérants), un par table. Les schémas d'écriture viendront avec les formulaires. */
+/** Schémas de LECTURE (tolérants), un par table. Les écritures sont validées dans `lib/formulaires/`. */
 export const SCHEMAS = {
   campagnes,
   cultures,
@@ -43,4 +43,3 @@ export type Usage = ReturnType<typeof usages.lire>;
 export type Produit = ReturnType<typeof produits.lire>;
 export type StockProduit = ReturnType<typeof stockProduit.lire>;
 export type Budget = ReturnType<typeof budgets.lire>;
-export type BudgetValeur = ReturnType<typeof budgetValeurs.lire>;

@@ -1,6 +1,6 @@
 "use client";
+/** Pièces du menu « ⋯ » des tableaux : bouton, voile, entrées Modifier et Supprimer. */
 import Link from "next/link";
-/** Pièces du menu « ⋯ » des tableaux (Livraisons, Ventes) : bouton, icônes, entrées inactives. */
 
 export const ICONE = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
@@ -17,8 +17,7 @@ export function VoileMenu({ fermer }: { fermer: () => void }) {
   return <button type="button" tabIndex={-1} aria-label="Fermer le menu" className="voile-menu" onClick={fermer} />;
 }
 
-// Modifier / Supprimer : affichés comme la maquette ; inactifs tant que le formulaire de l'écran n'existe pas
-// (sans `href` / `onClick`).
+// Sans `href` / `onClick` : la ligne ne peut pas être modifiée ou supprimée, l'entrée reste visible mais inactive.
 export function EntreeModifier({ libelle = "Modifier", href }: { libelle?: string; href?: string }) {
   const icone = <svg {...ICONE}><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>;
   if (href)

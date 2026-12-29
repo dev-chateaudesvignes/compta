@@ -4,11 +4,13 @@
  * (src/lib/calculs/admin.ts, src/lib/formulaires/admin.ts, src/lib/donnees/formulaire-admin.ts).
  */
 import { z } from "zod";
+import { estIdAirtable, idAirtable } from "@/lib/airtable/id";
 import { exigerSession } from "@/lib/auth/session";
 import {
   bandeauErreursAdmin,
   erreursChamp,
   erreursParcelle,
+  MESURES_LIVRAISON,
   parcelleAEcrire,
   suppressionChamp,
   suppressionParcelle,
@@ -17,7 +19,7 @@ import {
   type CaseChamp,
   type CaseParcelle,
 } from "@/lib/calculs/admin";
-import { chargerCampagnes, slugCampagne } from "@/lib/donnees/campagnes";
+import { campagneDuSlug, chargerCampagnes } from "@/lib/donnees/campagnes";
 import {
   creerChamp,
   creerCulture,
@@ -45,30 +47,26 @@ import {
   saisieParcelleSchema,
   validerAssolement,
 } from "@/lib/formulaires/admin";
-import { MESURES_LIVRAISON } from "@/lib/calculs/admin";
+import { MSG_PANNE, refus, type Recap, type ResultatSimple } from "@/lib/formulaires/resultats";
 import { logError } from "@/lib/logger";
 
-const MSG_PANNE = "L'enregistrement n'a pas marché, rien n'a été changé. Réessayez dans un moment.";
 const MSG_DISPARU = "Cet enregistrement n'existe plus : il a peut-être été supprimé.";
 const ha = (x: number | null) => (x === null ? "—" : `${x.toLocaleString("fr-FR", { maximumFractionDigits: 4 })} ha`);
-const ID = z.string().regex(/^rec[A-Za-z0-9]{14}$/);
 
-export type Recap = { k: string; v: string }[];
 export type ResultatFormulaire<C extends string> =
   | { ok: true; recap: Recap }
   | { ok: false; erreurs: Partial<Record<C, string>>; bandeau: string };
-export type ResultatSimple = { ok: true } | { ok: false; message: string };
 
 // ---------- Parcelle ----------
 
 export async function enregistrerParcelleAction(brut: { id?: string; saisie: z.input<typeof saisieParcelleSchema> }): Promise<ResultatFormulaire<CaseParcelle>> {
   await exigerSession();
-  const e = z.strictObject({ id: ID.optional(), saisie: saisieParcelleSchema }).safeParse(brut);
-  if (!e.success) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+  const e = z.strictObject({ id: idAirtable.optional(), saisie: saisieParcelleSchema }).safeParse(brut);
+  if (!e.success) return refus(MSG_PANNE);
   const { id, saisie } = e.data;
   try {
     const parcelles = await lireParcelles();
-    if (id && !parcelles.some((p) => p.id === id)) return { ok: false, erreurs: {}, bandeau: MSG_DISPARU };
+    if (id && !parcelles.some((p) => p.id === id)) return refus(MSG_DISPARU);
     const erreurs = { ...erreursParcelle(saisie, parcelles, id), ...erreursOptionsParcelle(saisie, OPTIONS_PARCELLE) };
     const n = Object.keys(erreurs).length;
     if (n) return { ok: false, erreurs, bandeau: bandeauErreursAdmin(n)! };
@@ -86,15 +84,15 @@ export async function enregistrerParcelleAction(brut: { id?: string; saisie: z.i
       ],
     };
   } catch (err) {
-    if (err instanceof Disparu) return { ok: false, erreurs: {}, bandeau: MSG_DISPARU };
+    if (err instanceof Disparu) return refus(MSG_DISPARU);
     logError("admin.parcelle", err, { id });
-    return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+    return refus(MSG_PANNE);
   }
 }
 
 export async function supprimerParcelleAction(id: string): Promise<ResultatSimple> {
   await exigerSession();
-  if (!ID.safeParse(id).success) return { ok: false, message: MSG_PANNE };
+  if (!estIdAirtable(id)) return { ok: false, message: MSG_PANNE };
   try {
     const p = (await lireParcelles()).find((x) => x.id === id);
     if (!p) return { ok: false, message: MSG_DISPARU };
@@ -116,16 +114,16 @@ export async function enregistrerChampAction(brut: {
   saisie: z.input<typeof saisieChampSchema>;
 }): Promise<ResultatFormulaire<CaseChamp>> {
   await exigerSession();
-  const e = z.strictObject({ id: ID.optional(), campagne: z.string().max(40), saisie: saisieChampSchema }).safeParse(brut);
-  if (!e.success) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+  const e = z.strictObject({ id: idAirtable.optional(), campagne: z.string().max(40), saisie: saisieChampSchema }).safeParse(brut);
+  if (!e.success) return refus(MSG_PANNE);
   const { id, saisie } = e.data;
   try {
     const [toutes, champs, parcelles] = await Promise.all([chargerCampagnes(), lireChamps(), lireParcelles()]);
     const actuel = id ? champs.find((c) => c.id === id) : undefined;
-    if (id && !actuel) return { ok: false, erreurs: {}, bandeau: MSG_DISPARU };
+    if (id && !actuel) return refus(MSG_DISPARU);
     // Campagne : celle du champ (Modifier), sinon celle de la page.
-    const campagne = actuel ? toutes.find((c) => c.id === actuel.campagne) : toutes.find((c) => c.nom && slugCampagne(c.nom) === e.data.campagne);
-    if (!campagne) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+    const campagne = actuel ? toutes.find((c) => c.id === actuel.campagne) : campagneDuSlug(toutes, e.data.campagne);
+    if (!campagne) return refus(MSG_PANNE);
     const ctx = { parcelles, champs, campagneId: campagne.id, champId: id };
     const choisies = saisie.parcelles.filter((p) => parcelles.some((x) => x.id === p));
     const proposee = surfaceProposee(ctx, choisies);
@@ -147,15 +145,15 @@ export async function enregistrerChampAction(brut: {
       ],
     };
   } catch (err) {
-    if (err instanceof Disparu) return { ok: false, erreurs: {}, bandeau: MSG_DISPARU };
+    if (err instanceof Disparu) return refus(MSG_DISPARU);
     logError("admin.champ", err, { id });
-    return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+    return refus(MSG_PANNE);
   }
 }
 
 export async function supprimerChampAction(id: string): Promise<ResultatSimple> {
   await exigerSession();
-  if (!ID.safeParse(id).success) return { ok: false, message: MSG_PANNE };
+  if (!estIdAirtable(id)) return { ok: false, message: MSG_PANNE };
   try {
     const c = (await lireChamps()).find((x) => x.id === id);
     if (!c) return { ok: false, message: MSG_DISPARU };
@@ -181,11 +179,11 @@ export async function enregistrerAssolementAction(brut: {
   affichees: string[];
 }): Promise<ResultatAssolementAction> {
   await exigerSession();
-  const e = z.strictObject({ campagne: z.string().max(40), lignes: saisieAssolementSchema, affichees: z.array(ID).max(300) }).safeParse(brut);
+  const e = z.strictObject({ campagne: z.string().max(40), lignes: saisieAssolementSchema, affichees: z.array(idAirtable).max(300) }).safeParse(brut);
   if (!e.success) return { ok: false, erreurs: [], bandeau: MSG_PANNE };
   try {
     const toutes = await chargerCampagnes();
-    const campagne = toutes.find((c) => c.nom && slugCampagne(c.nom) === e.data.campagne);
+    const campagne = campagneDuSlug(toutes, e.data.campagne);
     if (!campagne || campagne.anneeDeRecolte === undefined) return { ok: false, erreurs: [], bandeau: MSG_PANNE };
     const [champs, cultures, existantes] = await Promise.all([lireChamps(), lireCultures(), lireAssolement(campagne)]);
     const champsCampagne = champs
@@ -226,7 +224,7 @@ export async function creerCultureAction(brut: z.input<typeof saisieCultureSchem
 export async function modifierCultureAction(brut: { id: string; affichee?: boolean; mesures?: string[] }): Promise<ResultatSimple> {
   await exigerSession();
   const e = z
-    .strictObject({ id: ID, affichee: z.boolean().optional(), mesures: z.array(z.enum(MESURES_LIVRAISON as [string, ...string[]])).max(20).optional() })
+    .strictObject({ id: idAirtable, affichee: z.boolean().optional(), mesures: z.array(z.enum(MESURES_LIVRAISON as [string, ...string[]])).max(20).optional() })
     .safeParse(brut);
   if (!e.success) return { ok: false, message: MSG_PANNE };
   try {
@@ -241,4 +239,3 @@ export async function modifierCultureAction(brut: { id: string; affichee?: boole
     return { ok: false, message: MSG_PANNE };
   }
 }
-

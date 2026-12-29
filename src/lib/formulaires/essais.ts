@@ -22,3 +22,11 @@ export function creeDepuisEssais(e: { ecouleMs: number }, maintenant = Date.now(
   const debut = maintenant - e.ecouleMs - MARGE_MS;
   return (r) => !!r.creeLe && Date.parse(r.creeLe) >= debut;
 }
+
+/** Valeurs à écrire des essais précédents, pour reconnaître ce qu'ils ont laissé (un essai invalide n'a rien écrit). */
+export function valeursDesEssais<S, V>(essais: Essais<S> | undefined, valider: (saisie: S) => { ok: true; valeurs: V } | { ok: false }): V[] {
+  return (essais?.saisies ?? []).flatMap((s) => {
+    const r = valider(s);
+    return r.ok ? [r.valeurs] : [];
+  });
+}

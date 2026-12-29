@@ -6,12 +6,12 @@
  * - colonnes = Total puis les cultures (triées par Ordre) ;
  * - colonne Total : somme des cultures ; « par ha » = total ÷ surface totale ; « % du CA » = total ÷ CA total ;
  *   rendement et prix unitaire : pas de total ;
+ * - grain non vendu = tonnage livré − quantité vendue (compte réel seulement : un budget ne connaît pas les ventes) ;
  * - Bonus TSA non réparti : colonne Total seulement, ajouté au Total prestations et retiré du Résultat ;
  * - les valeurs par culture viennent d'Airtable (rollups, formules) ; l'app ne fait que le Total et les %.
  */
 
-/** Une cellule : un nombre, vide (null) ou « à vérifier » (donnée imparfaite dans Airtable). */
-export type Cellule = { valeur: number | null; aVerifier: boolean };
+import { aVerif, COULEUR_INCONNUE, estAVerifier, somme, val, vide, type Cellule } from "./cellule";
 
 export type Format = "eur" | "ha" | "t" | "prix" | "pct";
 export type Style = "" | "sous-total" | "par-ha" | "fort" | "fort-ha";
@@ -40,6 +40,7 @@ export type CompteExploitation = {
 const MONTANTS = [
   "surfacePacHa",
   "tonnageLivreT",
+  "quantiteVendueT",
   "rendementTHa",
   "prixUnitaireEurT",
   "ventesNettesDeGrainEur",
@@ -107,27 +108,20 @@ export type CampagneSource = {
 
 // ---------- Construction ----------
 
-const vide: Cellule = { valeur: null, aVerifier: false };
-const val = (valeur: number | null): Cellule => ({ valeur, aVerifier: false });
-
 function cellule(col: ColonneSource, cle: CleMontant): Cellule {
-  if (col.aVerifier.some((a) => a.cle === cle)) return { valeur: null, aVerifier: true };
+  if (estAVerifier(col, cle)) return aVerif;
   return val(col[cle] ?? null);
 }
 
-function somme(cells: Cellule[]): Cellule {
-  if (cells.some((c) => c.aVerifier)) return { valeur: null, aVerifier: true };
-  return val(cells.reduce((a, c) => a + (c.valeur ?? 0), 0));
-}
-
-function ratio(num: Cellule, den: Cellule, facteur = 1): Cellule {
-  if (num.aVerifier || den.aVerifier) return { valeur: null, aVerifier: true };
+/** Contrairement à `ratio` de cellule.ts, un numérateur à 0 donne 0 (pas vide). */
+function rapport(num: Cellule, den: Cellule, facteur = 1): Cellule {
+  if (num.aVerifier || den.aVerifier) return aVerif;
   if (!den.valeur || num.valeur === null) return vide;
   return val((facteur * num.valeur) / den.valeur);
 }
 
 function plus(a: Cellule, b: Cellule, sens: 1 | -1): Cellule {
-  if (a.aVerifier || b.aVerifier) return { valeur: null, aVerifier: true };
+  if (a.aVerifier || b.aVerifier) return aVerif;
   return val((a.valeur ?? 0) + sens * (b.valeur ?? 0));
 }
 
@@ -143,9 +137,13 @@ export function construireCompte(colonnes: ColonneSource[], campagne: CampagneSo
 
   const parCulture = (cle: CleMontant) => cols.map((c) => cellule(c, cle));
 
-  const tsa: Cellule = campagne.aVerifier.some((a) => a.cle === "bonusTsaNonReparti")
-    ? { valeur: null, aVerifier: true }
+  const tsa: Cellule = estAVerifier(campagne, "bonusTsaNonReparti")
+    ? aVerif
     : val(campagne.bonusTsaNonReparti ?? 0);
+
+  const nonVendu = cols.map((c) => plus(cellule(c, "tonnageLivreT"), cellule(c, "quantiteVendueT"), -1));
+  const ligneNonVendu: Ligne = { libelle: "Grain non vendu (t)", format: "t", style: "", signe: false, total: somme(nonVendu), cultures: nonVendu };
+  const ventesConnues = cols.some((c) => c.quantiteVendueT !== undefined || estAVerifier(c, "quantiteVendueT"));
 
   const surfaceTotale = somme(parCulture("surfacePacHa"));
   const caTotal = somme(parCulture("totalChiffreDaffairesEur"));
@@ -169,15 +167,15 @@ export function construireCompte(colonnes: ColonneSource[], campagne: CampagneSo
   };
 
   const ligneParHa = (libelle: string, cle: CleMontant, total: Cellule, style: Style, signe = false): Ligne =>
-    ligne(libelle, cle, { style, signe, total: ratio(total, surfaceTotale) });
+    ligne(libelle, cle, { style, signe, total: rapport(total, surfaceTotale) });
 
   const lignePct = (base: Ligne): Ligne => ({
     libelle: "% du chiffre d'affaires",
     format: "pct",
     style: "",
     signe: true,
-    total: ratio(base.total, caTotal, 100),
-    cultures: base.cultures.map((c, i) => ratio(c, cellule(cols[i], "totalChiffreDaffairesEur"), 100)),
+    total: rapport(base.total, caTotal, 100),
+    cultures: base.cultures.map((c, i) => rapport(c, cellule(cols[i], "totalChiffreDaffairesEur"), 100)),
   });
 
   const sansTotal = (l: Ligne): Ligne => ({ ...l, total: vide });
@@ -201,7 +199,7 @@ export function construireCompte(colonnes: ColonneSource[], campagne: CampagneSo
   };
 
   return {
-    cultures: cols.map((c) => ({ id: c.id, nom: c.nomCulture ?? "à vérifier", couleur: c.couleur ?? "#6B7280" })),
+    cultures: cols.map((c) => ({ id: c.id, nom: c.nomCulture ?? "à vérifier", couleur: c.couleur ?? COULEUR_INCONNUE })),
     blocs: [
       {
         titre: "Informations",
@@ -209,6 +207,7 @@ export function construireCompte(colonnes: ColonneSource[], campagne: CampagneSo
         lignes: [
           ligne("Surface PAC (ha)", "surfacePacHa", { format: "ha" }),
           ligne("Tonnage livré (t)", "tonnageLivreT", { format: "t" }),
+          ...(ventesConnues ? [ligneNonVendu] : []),
           sansTotal(ligne("Rendement (t/ha)", "rendementTHa", { format: "ha" })),
           sansTotal(ligne("Prix unitaire (€/t)", "prixUnitaireEurT", { format: "prix" })),
         ],

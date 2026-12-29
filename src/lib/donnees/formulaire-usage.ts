@@ -7,7 +7,7 @@ import "server-only";
  * (créer, modifier, supprimer, puis revaloriser les sorties suivantes) : chaque étape relit la base et ne fait que ce
  * qui manque ; relancer avec le même N° termine le travail sans doublon.
  */
-import { lire, lireParIds } from "@/lib/airtable/acces";
+import { formuleEgal, formulePrefixe, lire, lireParIds } from "@/lib/airtable/acces";
 import {
   creerPlusieursBrut,
   modifierPlusieursBrut,
@@ -15,8 +15,8 @@ import {
   type ChampsEcrits,
 } from "@/lib/airtable/client";
 import { TABLES } from "@/lib/airtable/fields";
-import type { Lu } from "@/lib/airtable/lecture";
-import type { Campagne } from "@/lib/airtable/schemas";
+import { estIdAirtable, idsPresents } from "@/lib/airtable/id";
+import type { Achat, Campagne, StockProduit, Usage } from "@/lib/airtable/schemas";
 import { achats as defAchats } from "@/lib/airtable/schemas/achats";
 import { produits as defProduits } from "@/lib/airtable/schemas/produits";
 import { stockProduit as defStock } from "@/lib/airtable/schemas/stock-produit";
@@ -25,21 +25,15 @@ import { usages as defUsages } from "@/lib/airtable/schemas/usages";
 import type { CultureAchat } from "@/lib/calculs/achats";
 import type { AchatStockCalc, StockProduitCalc, UsageStockCalc } from "@/lib/calculs/stock";
 import { culturesUsage, prochainNumeroSortie } from "@/lib/calculs/usages";
-import { estRecId } from "@/lib/formulaires/achat";
-import { planSortie, type DonneesStock, type PartEcrite, type SortieEcrite } from "@/lib/formulaires/usage";
-import { calculerUsage, type SaisieUsageBrute } from "@/lib/formulaires/usage";
+import { calculerUsage, planSortie, type DonneesStock, type PartEcrite, type SaisieUsageBrute, type SortieEcrite } from "@/lib/formulaires/usage";
 import { creeDepuisEssais } from "@/lib/formulaires/essais";
 import { assurerUnique } from "./numero-unique";
 import { revaloriserStocks } from "./revalorisation";
 
 const FU = TABLES.usages.fields;
 
-export type UsageLu = Lu<typeof defUsages.schema.shape>;
-
-const uniques = (ids: readonly (string | undefined)[]) => [...new Set(ids.filter((x): x is string => !!x))];
-
 // Données envoyées au navigateur : seulement ce que les calculs utilisent.
-const stockCalc = (s: Lu<typeof defStock.schema.shape>, nomProduit?: string): StockProduitCalc => ({
+const stockCalc = (s: StockProduit, nomProduit?: string): StockProduitCalc => ({
   id: s.id,
   cle: s.cle,
   produit: s.produit,
@@ -55,7 +49,7 @@ const stockCalc = (s: Lu<typeof defStock.schema.shape>, nomProduit?: string): St
   usages: s.usages,
   aVerifier: s.aVerifier,
 });
-const achatCalc = (a: Lu<typeof defAchats.schema.shape>): AchatStockCalc => ({
+const achatCalc = (a: Achat): AchatStockCalc => ({
   id: a.id,
   date: a.date,
   type: a.type,
@@ -67,7 +61,7 @@ const achatCalc = (a: Lu<typeof defAchats.schema.shape>): AchatStockCalc => ({
   taxesEur: a.taxesEur,
   aVerifier: a.aVerifier,
 });
-const usageCalc = (u: UsageLu): UsageStockCalc => ({
+const usageCalc = (u: Usage): UsageStockCalc => ({
   id: u.id,
   date: u.date,
   stockProduit: u.stockProduit,
@@ -86,9 +80,9 @@ export async function chargerContexteUsage(campagne: Campagne): Promise<Contexte
     lireParIds(defStock, campagne.stockProduit),
   ]);
   const [produits, achats, usages] = await Promise.all([
-    lireParIds(defProduits, uniques(stocks.map((s) => s.produit))),
-    lireParIds(defAchats, uniques(stocks.flatMap((s) => s.achats))),
-    lireParIds(defUsages, uniques(stocks.flatMap((s) => s.usages))),
+    lireParIds(defProduits, idsPresents(stocks.map((s) => s.produit))),
+    lireParIds(defAchats, stocks.flatMap((s) => s.achats)),
+    lireParIds(defUsages, stocks.flatMap((s) => s.usages)),
   ]);
   const nom = new Map(produits.map((p) => [p.id, p.nom]));
   return {
@@ -99,21 +93,20 @@ export async function chargerContexteUsage(campagne: Campagne): Promise<Contexte
   };
 }
 
-const usagesDuNumero = (numero: string) => lire(defUsages, `{${FU.numeroSortie.id}}=${JSON.stringify(numero)}`);
+const usagesDuNumero = (numero: string) => lire(defUsages, formuleEgal(FU.numeroSortie.id, numero));
 
 /**
  * Usages d'une sortie : par N° sortie, ou l'usage lui-même pour une sortie sans N° (« rec… ») ; si elle a reçu un N°
  * depuis, tous les usages de ce N°.
  */
-export async function lireSortie(numero: string): Promise<UsageLu[]> {
-  if (!estRecId(numero)) return usagesDuNumero(numero);
+export async function lireSortie(numero: string): Promise<Usage[]> {
+  if (!estIdAirtable(numero)) return usagesDuNumero(numero);
   const us = (await lireParIds(defUsages, [numero])).filter((u) => u.stockProduit);
   return us[0]?.numeroSortie ? usagesDuNumero(us[0].numeroSortie) : us;
 }
 
-function sortiesDeLAnnee(anneeRecolte: number): Promise<UsageLu[]> {
-  const prefixe = `S-${anneeRecolte}-`;
-  return lire(defUsages, `LEFT({${FU.numeroSortie.id}}, ${prefixe.length})=${JSON.stringify(prefixe)}`);
+function sortiesDeLAnnee(anneeRecolte: number): Promise<Usage[]> {
+  return lire(defUsages, formulePrefixe(FU.numeroSortie.id, `S-${anneeRecolte}-`));
 }
 
 /** N° de la prochaine sortie de l'année de récolte : `S-2026-0001`… */
@@ -124,7 +117,7 @@ export async function retrouverSortie(
   anneeRecolte: number,
   essais: { ecouleMs: number; saisies: readonly SaisieUsageBrute[] },
   ctx: ContexteFormulaireUsage,
-): Promise<UsageLu[]> {
+): Promise<Usage[]> {
   const recent = creeDepuisEssais(essais);
   const mil = (x: number | null | undefined) => Math.round((x ?? 0) * 1000);
   const voulus = essais.saisies.map((s) => calculerUsage(s, { ...ctx, remplace: null }));
@@ -146,7 +139,7 @@ export async function retrouverSortie(
  * N° (nouvelle, ou ancienne à sa première modification) en reçoit un, changé s'il est pris au même moment par un autre.
  * Renvoie le nombre d'autres sorties revalorisées.
  */
-export async function enregistrerSortie(anneeRecolte: number, existants: readonly UsageLu[], voulu: SortieEcrite): Promise<number> {
+export async function enregistrerSortie(anneeRecolte: number, existants: readonly Usage[], voulu: SortieEcrite): Promise<number> {
   const plan = planSortie(
     existants.map((u) => ({
       id: u.id,
@@ -190,8 +183,7 @@ export async function enregistrerSortie(anneeRecolte: number, existants: readonl
       renumeroter: (x) => modifierPlusieursBrut("usages", gardes.map((id) => ({ id, champs: { [FU.numeroSortie.id]: x } }))),
     });
   await supprimerPlusieursBrut("usages", plan.supprimer);
-  const autres = await revaloriserStocks([voulu.stockProduitId, ...existants.map((u) => u.stockProduit)]);
-  return autres;
+  return revaloriserStocks([voulu.stockProduitId, ...existants.map((u) => u.stockProduit)]);
 }
 
 /** Supprime la sortie (le produit retourne en stock) et revalorise les sorties suivantes ; rejouable. */

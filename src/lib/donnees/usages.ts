@@ -8,6 +8,7 @@ import "server-only";
  * - Stock produit = ceux que désignent ces usages (sorties de stock), avec le nom du produit lié.
  */
 import { lireParIds } from "@/lib/airtable/acces";
+import { idsPresents } from "@/lib/airtable/id";
 import type { Campagne } from "@/lib/airtable/schemas";
 import { achats as defAchats } from "@/lib/airtable/schemas/achats";
 import { produits as defProduits } from "@/lib/airtable/schemas/produits";
@@ -16,17 +17,15 @@ import { synthese as defSynthese } from "@/lib/airtable/schemas/synthese";
 import { usages as defUsages } from "@/lib/airtable/schemas/usages";
 import { construireUsages, type EcranUsages } from "@/lib/calculs/usages";
 
-const uniques = (ids: (string | undefined)[]) => [...new Set(ids.filter((x): x is string => !!x))];
-
 export async function chargerUsages(campagne: Campagne | undefined): Promise<EcranUsages> {
   const lignesSynthese = campagne ? await lireParIds(defSynthese, campagne.synthese) : [];
-  const usages = await lireParIds(defUsages, uniques(lignesSynthese.flatMap((s) => s.usages)));
+  const usages = await lireParIds(defUsages, lignesSynthese.flatMap((s) => s.usages));
 
   const [achats, stocks] = await Promise.all([
-    lireParIds(defAchats, uniques(usages.map((u) => u.achat))),
-    lireParIds(defStock, uniques(usages.map((u) => u.stockProduit))),
+    lireParIds(defAchats, idsPresents(usages.map((u) => u.achat))),
+    lireParIds(defStock, idsPresents(usages.map((u) => u.stockProduit))),
   ]);
-  const produits = await lireParIds(defProduits, uniques(stocks.map((s) => s.produit)));
+  const produits = await lireParIds(defProduits, idsPresents(stocks.map((s) => s.produit)));
   const nomDuProduit = new Map(produits.map((p) => [p.id, p.nom]));
 
   return construireUsages({

@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { Moulin } from "@/components/Moulin";
+import { PageMessage } from "@/components/PageMessage";
 import { slugNom } from "@/components/onglets";
 import { exigerSession } from "@/lib/auth/session";
-import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
+import { chargerCampagnes, choisirCampagne } from "@/lib/donnees/campagnes";
 import { chargerChoixLivraison } from "@/lib/donnees/formulaire-livraison";
 import { FormulaireLivraison } from "../_formulaire/FormulaireLivraison";
 import { propsFormulaire } from "../_formulaire/props";
@@ -21,19 +22,17 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/livraisons/
   await exigerSession();
   const { campagne: slug, culture: slugCulture } = await searchParams;
   const toutes = await chargerCampagnes();
-  const { courante, liste, choisie } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined, "livraison");
+  const { courante, slugCourante: campagneSlug, liste, choisie } = choisirCampagne(toutes, slug, "livraison");
   const choix = courante ? await chargerChoixLivraison(courante) : [];
-  const campagneSlug = courante?.nom ? slugCampagne(courante.nom) : undefined;
 
   if (!courante || choix.length === 0) {
     return (
-      <div className="page livraisons">
-        <BarreHaut active="livraisons" campagnes={liste} courante={campagneSlug} choisie={choisie} />
-        <main className="contenu">
-          <h1>Nouvelle livraison</h1>
-          <p className="aucune">Aucune culture à livrer dans cette campagne.</p>
-        </main>
-      </div>
+      <PageMessage
+        page="livraisons"
+        titre="Nouvelle livraison"
+        message="Aucune culture à livrer dans cette campagne."
+        campagnes={liste} courante={campagneSlug} choisie={choisie}
+      />
     );
   }
 

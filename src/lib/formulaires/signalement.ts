@@ -13,6 +13,7 @@ export const PAGE_GENERALE = "Tout le site (général)";
 /** Écrans, du plus précis au plus général : le premier motif qui correspond à l'adresse donne la page proposée. */
 const ECRANS: { rubrique: string; page: string; motif: RegExp }[] = [
   { rubrique: "Synthèse", page: "Compte d'exploitation prévisionnel", motif: /^\/previsionnel/ },
+  { rubrique: "Synthèse", page: "Historique", motif: /^\/historique/ },
   { rubrique: "Synthèse", page: "Nouvelle campagne", motif: /^\/nouvelle-campagne/ },
   { rubrique: "Synthèse", page: "Synthèse (compte réel)", motif: /^\/$/ },
   { rubrique: "Livraisons", page: "Nouvelle livraison", motif: /^\/livraisons\/nouvelle/ },

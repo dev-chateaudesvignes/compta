@@ -7,7 +7,7 @@ import { z } from "zod";
 import { logError } from "@/lib/logger";
 import { echecConnexion, effacerEchecs, minutesDeBlocage } from "./essais-connexion";
 import { configurationOk } from "./jeton";
-import { fermerSession, ouvrirSession } from "./session";
+import { ouvrirSession } from "./session";
 
 export type EtatConnexion = { erreur?: string };
 
@@ -65,9 +65,4 @@ export async function seConnecter(
     return { erreur: MSG_INDISPONIBLE };
   }
   redirect("/");
-}
-
-export async function seDeconnecter(): Promise<void> {
-  await fermerSession();
-  redirect("/connexion");
 }

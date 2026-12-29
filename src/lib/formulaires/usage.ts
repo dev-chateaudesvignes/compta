@@ -8,10 +8,9 @@
  */
 import { z } from "zod";
 import type { CultureAchat } from "@/lib/calculs/achats";
-import { dateDansUneCampagne, dateValide, MESSAGE_DATE_HORS_CAMPAGNES, type CampagneDatee } from "@/lib/calculs/dates";
+import { dateValide } from "@/lib/calculs/dates";
 import { lireNombreFr, messagePoint } from "@/lib/calculs/livraisons";
-import type { AchatStockCalc, CampagneStockCalc, StockProduitCalc, UsageStockCalc } from "@/lib/calculs/stock";
-import { estClose } from "@/lib/calculs/stock";
+import { estClose, type AchatStockCalc, type CampagneStockCalc, type StockProduitCalc, type UsageStockCalc } from "@/lib/calculs/stock";
 import {
   bandeauErreursUsage,
   erreursUsage,
@@ -22,6 +21,7 @@ import {
   type RepartitionSortie,
   type SimulationSortie,
 } from "@/lib/calculs/usages";
+import { erreurDate, type ContexteDate } from "./saisie";
 
 export const MESSAGE_CLOSE = "La campagne est terminée : on ne peut plus y sortir de stock.";
 
@@ -45,14 +45,11 @@ export type DonneesStock = {
   usages: UsageStockCalc[];
 };
 
-export type ContexteUsage = DonneesStock & {
+export type ContexteUsage = DonneesStock & ContexteDate & {
   cultures: CultureAchat[];
   campagne: CampagneStockCalc;
   /** N° sortie (ou ID d'usage) modifiée : son produit retourne au disponible avant le contrôle. */
   remplace: string | null;
-  /** Une date n'est acceptée que dans une campagne de la base, sauf celle déjà enregistrée (décision du 15/12/2026). */
-  campagnes?: readonly CampagneDatee[];
-  dateActuelle?: string;
 };
 
 const dateIso = (s: string) => (dateValide(s) ? s : null);
@@ -140,13 +137,13 @@ export function validerUsage(s: SaisieUsageBrute, ctx: ContexteUsage): ResultatV
   // Une valeur à vérifier : pas d'écriture (prix inconnu).
   const sansPrix = c.stock && c.quantite && c.quantite > 0 && !c.simulation?.erreurQuantite && c.simulation?.valeurEur == null;
   if (sansPrix && !liste.includes("quantite")) liste.push("quantite");
-  const horsCampagnes = !!c.date && !!ctx.campagnes && c.date !== ctx.dateActuelle && !dateDansUneCampagne(ctx.campagnes, c.date);
+  const horsCampagnes = c.date ? erreurDate(c.date, ctx) : null;
   if (horsCampagnes) liste.unshift("date");
 
   if (liste.length) {
     const erreurs: ErreursUsage = {};
     for (const k of liste) {
-      if (k === "date" && horsCampagnes) erreurs.date = MESSAGE_DATE_HORS_CAMPAGNES;
+      if (k === "date" && horsCampagnes) erreurs.date = horsCampagnes;
       else if (k === "date" || k === "produit") erreurs[k] = MESSAGES_USAGE[k];
       else if (k === "quantite")
         erreurs.quantite = sansPrix

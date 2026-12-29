@@ -3,13 +3,14 @@
  * Fenêtre « Oui, supprimer / Non, garder » (CLAUDE.md §6 : toute suppression est confirmée).
  * `supprimer` appelle la server action ; son message d'échec s'affiche dans la fenêtre.
  */
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import type { ResultatSimple } from "@/lib/formulaires/resultats";
 import { appeler } from "./envoi";
+import { useFenetre } from "./fenetre";
 
-type Resultat = { ok: true } | { ok: false; message: string };
 type Props = {
   question: string;
-  supprimer: () => Promise<Resultat>;
+  supprimer: () => Promise<ResultatSimple>;
   fermer: () => void;
   /** Après la suppression (ex. router.refresh()). */
   apres: () => void;
@@ -20,20 +21,14 @@ type Props = {
 const SUPPRESSION = { oui: "Oui, supprimer", non: "Non, garder", enCours: "Suppression…" };
 
 export function ConfirmerSuppression({ question, supprimer, fermer, apres, libelles = SUPPRESSION }: Props) {
-  const garder = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [enCours, demarrer] = useTransition();
 
-  useEffect(() => {
-    garder.current?.focus(); // le choix sans risque a le focus
-    const touche = (e: KeyboardEvent) => e.key === "Escape" && !enCours && fermer();
-    window.addEventListener("keydown", touche);
-    return () => window.removeEventListener("keydown", touche);
-  }, [fermer, enCours]);
+  const garder = useFenetre(fermer, enCours); // le choix sans risque a le focus
 
   const oui = () =>
     demarrer(async () => {
-      const r = await appeler<Resultat>(supprimer, (m) => ({ ok: false, message: m }));
+      const r = await appeler<ResultatSimple>(supprimer, (m) => ({ ok: false, message: m }));
       if (r.ok) apres();
       else setMessage(r.message);
     });

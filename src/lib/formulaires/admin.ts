@@ -4,6 +4,7 @@
  * Admin », 14/12 « Admin : campagne d'un champ, champs facultatifs, campagnes terminées » et « Formulaires Admin ».
  */
 import { z } from "zod";
+import { idAirtable } from "@/lib/airtable/id";
 import {
   controleSurfaces,
   erreursCulture,
@@ -15,8 +16,6 @@ import {
   type CultureAdminCalc,
 } from "@/lib/calculs/admin";
 import { lireNombreFr, messagePoint } from "@/lib/calculs/livraisons";
-
-const id = z.string().regex(/^rec[A-Za-z0-9]{14}$/);
 
 // ---------- Parcelle et champ (saisies envoyées par le navigateur) ----------
 
@@ -33,7 +32,7 @@ export const saisieParcelleSchema = z.strictObject({
 
 export const saisieChampSchema = z.strictObject({
   nom: z.string().max(100),
-  parcelles: z.array(id).max(60),
+  parcelles: z.array(idAirtable).max(60),
   surfacePac: z.string().max(30),
 });
 
@@ -56,9 +55,9 @@ export function erreursOptionsParcelle(
 export const saisieAssolementSchema = z.array(
   z.strictObject({
     /** Ligne existante, ou null pour une ligne ajoutée. */
-    id: id.nullable(),
-    champId: id.nullable(),
-    cultureId: id.nullable(),
+    id: idAirtable.nullable(),
+    champId: idAirtable.nullable(),
+    cultureId: idAirtable.nullable(),
     surface: z.string().max(30),
   }),
 ).max(200);

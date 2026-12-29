@@ -35,10 +35,10 @@ import {
 } from "@/lib/formulaires/campagne";
 import { chargerCampagnes } from "./campagnes";
 import { chargerContexteUsage } from "./formulaire-usage";
+import { completerSynthese } from "./lignes-synthese";
 
 const F = TABLES.campagnes.fields;
 const FC = TABLES.champs.fields;
-const FS = TABLES.synthese.fields;
 const FA = TABLES.achats.fields;
 const FP = TABLES.stockProduit.fields;
 
@@ -111,14 +111,8 @@ export async function ecrireCampagne(
     lireParIds(defAssolement, campagne.assolement),
     lire(defCultures),
   ]);
-  const syntheseDe = new Map(synthese.flatMap((s) => (s.culture ? [[s.culture, s.id] as const] : [])));
   const nomCulture = new Map(cultures.map((c) => [c.id, c.nom?.trim() ?? ""]));
-  const manquantes = voulu.cultures.filter((c) => !syntheseDe.has(c));
-  const creees = await creerPlusieursBrut(
-    "synthese",
-    manquantes.map((c) => ({ [FS.cle.id]: `${nomCulture.get(c)}-${p.annee}`, [FS.campagne.id]: [id], [FS.culture.id]: [c] })),
-  );
-  manquantes.forEach((c, i) => syntheseDe.set(c, creees[i]));
+  const syntheseDe = await completerSynthese({ campagneId: id, annee: p.annee, existantes: synthese, cultures: voulu.cultures, nomCulture });
   await modifierPlusieursBrut(
     "assolement",
     assolement
@@ -163,7 +157,7 @@ export async function ecrireCampagne(
   // 5. Clôture de la campagne précédente (déjà terminée : son stock au 30/06 est celui de la base, on n'y touche pas).
   if (!estClose(p.precedente)) {
     const stocksPrec = await lireParIds(defStock, p.precedente.stockProduit);
-    const achatsPrec = await lireParIds(defAchats, [...new Set(stocksPrec.flatMap((s) => s.achats))]);
+    const achatsPrec = await lireParIds(defAchats, stocksPrec.flatMap((s) => s.achats));
     await modifierPlusieursBrut(
       "achats",
       planCloture(stocksPrec, achatsPrec, voulu.reports).map((x) => ({

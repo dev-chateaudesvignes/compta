@@ -186,4 +186,14 @@ describe("compte prévisionnel à partir des chiffres 2024 / 2025", () => {
     const gain = 21.58 * 7.5 * 185 - 24548.65 + 5893.75 + 1518.45 + 100;
     expect(val(b, "Résultat avant impôts")).toBeCloseTo(6758.48 + gain, 1);
   });
+
+  it("grain non vendu = livré − vendu ; ligne absente si les ventes ne sont pas connues (budget)", () => {
+    const col = (id: string, livre: number, vendu?: number) => ({ id, aVerifier: [], tonnageLivreT: livre, quantiteVendueT: vendu });
+    const c = construireCompte([col("a", 102.558, 50), col("b", 57.812, 57.812)], { aVerifier: [] });
+    const l = trouver(c, "Grain non vendu (t)");
+    expect(l.total.valeur).toBeCloseTo(52.558, 3);
+    expect(l.cultures[1].valeur).toBeCloseTo(0, 3);
+    const budget = construireCompte([col("a", 10)], { aVerifier: [] });
+    expect(budget.blocs[0].lignes.map((x) => x.libelle)).not.toContain("Grain non vendu (t)");
+  });
 });

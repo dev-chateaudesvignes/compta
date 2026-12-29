@@ -2,17 +2,16 @@
 /** Créer la campagne suivante : session vérifiée, propositions relues et contrôles refaits côté serveur. */
 import type { z } from "zod";
 import { exigerSession } from "@/lib/auth/session";
-import { nombreFr } from "@/lib/calculs/format";
+import { euros, nombreFr } from "@/lib/calculs/format";
 import { slugCampagne } from "@/lib/donnees/campagnes";
 import { ecrireCampagne, preparerCampagne } from "@/lib/donnees/formulaire-campagne";
 import { ERREUR_CULTURES, saisieCampagneSchema, validerChamps, validerReport, type ErreursChamps } from "@/lib/formulaires/campagne";
+import { MSG_PANNE, type Recap } from "@/lib/formulaires/resultats";
 import { logError } from "@/lib/logger";
 
 export type ResultatCampagne =
-  | { ok: true; slug: string; recap: { k: string; v: string }[] }
+  | { ok: true; slug: string; recap: Recap }
   | { ok: false; etape?: 1 | 2 | 3; erreursChamps?: ErreursChamps; erreursReport?: Record<string, string>; bandeau: string };
-
-const MSG_PANNE = "L'enregistrement n'a pas marché, rien n'a été changé. Réessayez dans un moment.";
 
 export async function creerCampagneAction(brut: z.input<typeof saisieCampagneSchema>): Promise<ResultatCampagne> {
   await exigerSession();
@@ -42,7 +41,7 @@ export async function creerCampagneAction(brut: z.input<typeof saisieCampagneSch
       recap: [
         { k: "Champs repris", v: `${champs.champs.length} · ${nombreFr(ha, 2)} ha` },
         { k: "Cultures", v: cultures.map((c) => c.nom).join(", ") },
-        { k: "Stock reporté", v: `${n(reports.reports.length, "produit")} · ${nombreFr(eur, 2)} €` },
+        { k: "Stock reporté", v: `${n(reports.reports.length, "produit")} · ${euros(eur)}` },
       ],
     };
   } catch (err) {

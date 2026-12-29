@@ -6,6 +6,7 @@ describe("signalement", () => {
     const attendu = {
       "/": "Synthèse (compte réel)",
       "/previsionnel": "Compte d'exploitation prévisionnel",
+      "/historique": "Historique",
       "/ventes/aide-pac/PAC-2026-1/modifier": "Modifier une aide PAC",
       "/ventes/recX/modifier": "Modifier une vente",
       "/achats": "Liste des achats et stock",

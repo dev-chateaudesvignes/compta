@@ -8,7 +8,7 @@
  *   croissante dans chaque type, sans date à la fin), Cumul vente (t), Part de la récolte vendue, totaux.
  *   Entrées : les lignes Synthèse de LA campagne affichée et les ventes liées à ces lignes.
  * - `sousTitreOnglet(onglet)` → « 7 ventes · 29 845 € net » ; `resumeOnglet(onglet)` → « Grain : … · Total net : … ».
- * - `afficherMontant(cellule, decimales)` / `afficherDate(texte)` → texte français (« sans date » pour une date vide).
+ * - `afficherDate(texte)` → jj/mm/aaaa (« sans date » pour une date vide).
  * Formulaire Nouvelle / Modifier vente :
  * - `culturesPourVente(type, synthese)` → cultures proposées (Jachère grisée pour la vente de grain).
  * - `montantNetVente(brut, taxes, cotisations)`, `prixMoyenVente(net, quantite)`, `erreursVente(saisie)`.
@@ -20,24 +20,30 @@
  * - `prochainNumeroAidePac(anneeRecolte, ventes)` → « PAC-2026-2 ».
  * - `lireNombreFr` (de livraisons.ts) pour lire les cases tapées.
  *
- * Données imparfaites (convention de synthese.ts / livraisons.ts) : une valeur « à vérifier » donne une cellule
- * `{ valeur: null, aVerifier: true }` et rend « à vérifier » les totaux qui en dépendent. Rien ne plante.
+ * Données imparfaites : voir cellule.ts.
  * Une vente sans date est normale (historique, décision « Pas de fausse date » du 07/12) : elle n'est pas à vérifier.
  */
-import { nombreFr, type Affichage } from "./format";
 import {
+  aVerif,
+  COULEUR_INCONNUE,
   dateFr,
   estAVerifier,
+  nombre,
+  parOrdreDeCulture,
+  rangSuivant,
   ratio,
   somme,
+  texte,
+  texteAVerif,
+  val,
+  vide,
   type Cellule,
   type ChampsAVerifier,
   type Texte,
-} from "./livraisons";
-
+} from "./cellule";
+import { euros, type Affichage } from "./format";
+import { afficherNombre } from "./livraisons";
 import { auPlusFortReste } from "./prorata";
-export { lireNombreFr } from "./livraisons";
-export type { Cellule, Texte };
 
 // ---------- Entrées (mêmes clés que les schémas de lecture, pour pouvoir les étaler) ----------
 
@@ -161,22 +167,7 @@ export const DECIMALES = { quantiteT: 1, cumulT: 1, partPct: 0, montantEur: 2, o
 
 // ---------- Outils ----------
 
-const vide: Cellule = { valeur: null, aVerifier: false };
-const aVerif: Cellule = { valeur: null, aVerifier: true };
-const val = (valeur: number | null): Cellule => ({ valeur, aVerifier: false });
-const texte = (valeur: string | null | undefined): Texte => ({ valeur: valeur || null, aVerifier: false });
-const texteAVerif: Texte = { valeur: null, aVerifier: true };
-
-function nombre<T extends ChampsAVerifier>(x: T, cle: keyof T & string): Cellule {
-  if (estAVerifier(x, cle)) return aVerif;
-  const v = x[cle];
-  return typeof v === "number" && Number.isFinite(v) ? val(v) : vide;
-}
-
 const fois = (c: Cellule, k: number): Cellule => (c.valeur === null ? c : val(c.valeur * k));
-
-const parOrdre = (a: SyntheseVentesCalc, b: SyntheseVentesCalc) =>
-  (a.ordre ?? 999) - (b.ordre ?? 999) || (a.nomCulture ?? "").localeCompare(b.nomCulture ?? "", "fr");
 
 const rangType = (l: LigneVente) => {
   const i = (TYPES_VENTE as readonly string[]).indexOf(l.type.valeur ?? "");
@@ -300,7 +291,7 @@ export function construireVentes(entree: {
         (s.tonnageLivreT ?? 0) > 0 ||
         estAVerifier(s, "surfacePacHa"),
     )
-    .sort(parOrdre);
+    .sort(parOrdreDeCulture);
 
   const onglets = affichees.map((s): OngletVentes => {
     const lignes = (parSynthese.get(s.id) ?? []).sort(parTypeEtDate);
@@ -313,7 +304,7 @@ export function construireVentes(entree: {
       syntheseId: s.id,
       cultureId: s.culture ?? null,
       nom: s.nomCulture && !estAVerifier(s, "nomCulture") ? texte(s.nomCulture) : texteAVerif,
-      couleur: s.couleur && !estAVerifier(s, "couleur") ? s.couleur : "#6B7280",
+      couleur: s.couleur && !estAVerifier(s, "couleur") ? s.couleur : COULEUR_INCONNUE,
       recolteT,
       nbVentes: lignes.length,
       totalNetEur: somme(lignes.map((l) => l.montantNetEur)),
@@ -328,13 +319,6 @@ export function construireVentes(entree: {
 
 // ---------- Textes de l'écran ----------
 
-/** Nombre au format français avec unité ; « — » si vide, « à vérifier » si imparfait. */
-export function afficherMontant(c: Cellule, decimales: number, unite = ""): Affichage {
-  if (c.aVerifier) return { texte: "à vérifier", etat: "a-verifier" };
-  if (c.valeur === null) return { texte: "—", etat: "vide" };
-  return { texte: nombreFr(c.valeur, decimales) + (unite ? ` ${unite}` : ""), etat: "normal" };
-}
-
 /** Date d'une ligne : jj/mm/aaaa, « sans date » (décision du 07/12), ou « à vérifier ». */
 export function afficherDate(t: Texte): Affichage {
   if (t.aVerifier) return { texte: "à vérifier", etat: "a-verifier" };
@@ -342,7 +326,7 @@ export function afficherDate(t: Texte): Affichage {
   return { texte: t.valeur, etat: "normal" };
 }
 
-const enTexte = (c: Cellule, d: number) => afficherMontant(c, d).texte;
+const enTexte = (c: Cellule, d: number) => afficherNombre(c, d).texte;
 
 /** Sous-titre de l'onglet : « 7 ventes · 29 845 € net », « 1 vente · … », « aucune vente ». */
 export function sousTitreOnglet(o: OngletVentes): string {
@@ -378,13 +362,13 @@ export function culturesPourVente(
   return culturesDeLaCampagne(synthese).map((s) => ({
     syntheseId: s.id,
     nom: s.nomCulture ?? "à vérifier",
-    couleur: s.couleur ?? "#6B7280",
+    couleur: s.couleur ?? COULEUR_INCONNUE,
     desactivee: type === GRAIN && s.seLivre === false,
   }));
 }
 
 function culturesDeLaCampagne(synthese: readonly SyntheseVentesCalc[]): SyntheseVentesCalc[] {
-  return synthese.filter((s) => (s.surfacePacHa ?? 0) > 0).sort(parOrdre);
+  return synthese.filter((s) => (s.surfacePacHa ?? 0) > 0).sort(parOrdreDeCulture);
 }
 
 /** Montant net = brut − taxes − cotisations (taxes et cotisations vides = 0) ; brut vide = null. */
@@ -441,11 +425,11 @@ export type CultureAidePac = { syntheseId: string; nom: string; couleur: string;
 export function culturesAidePac(synthese: readonly SyntheseVentesCalc[]): CultureAidePac[] {
   return synthese
     .filter((s) => (s.surfacePacHa ?? 0) > 0 || estAVerifier(s, "surfacePacHa"))
-    .sort(parOrdre)
+    .sort(parOrdreDeCulture)
     .map((s) => ({
       syntheseId: s.id,
       nom: s.nomCulture ?? "à vérifier",
-      couleur: s.couleur ?? "#6B7280",
+      couleur: s.couleur ?? COULEUR_INCONNUE,
       surfaceHa: estAVerifier(s, "surfacePacHa") ? null : (s.surfacePacHa ?? null),
     }));
 }
@@ -550,7 +534,7 @@ export function repartirAidePac(entree: {
 export function bandeauErreursAidePac(r: RepartitionAidePac): string | null {
   if (r.erreurs.includes("montant")) return "Indiquez le montant de l'aide : corrigez la case en rouge.";
   if (r.erreurs.includes("reste"))
-    return `La répartition par culture doit être égale au montant de l'aide (reste à répartir : ${nombreFr(r.resteEur, 2)} €).`;
+    return `La répartition par culture doit être égale au montant de l'aide (reste à répartir : ${euros(r.resteEur)}).`;
   return null;
 }
 
@@ -607,13 +591,11 @@ export function aidePacPourFormulaire(
   return { numeroAidePac, date, montantEur, saisies, partsParSynthese, partsHorsCampagne };
 }
 
+/** N° d'aide PAC lisible (une valeur tapée à la main dans Airtable peut ne pas l'être). */
+export const NUMERO_AIDE_PAC = /^PAC-\d{4}-\d+$/;
+
 /** N° de la prochaine aide PAC de la campagne : `PAC-<Année de récolte>-<n>` (n = plus grand existant + 1). */
 export function prochainNumeroAidePac(anneeRecolte: number, ventes: readonly VenteCalc[]): string {
   const prefixe = `PAC-${anneeRecolte}-`;
-  const n = ventes
-    .map((v) => v.numeroAidePac ?? "")
-    .filter((x) => x.startsWith(prefixe))
-    .map((x) => Number(x.slice(prefixe.length)))
-    .filter((x) => Number.isInteger(x));
-  return `${prefixe}${Math.max(0, ...n) + 1}`;
+  return `${prefixe}${rangSuivant(prefixe, ventes.map((v) => v.numeroAidePac))}`;
 }

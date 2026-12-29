@@ -9,6 +9,7 @@ _Construit à partir des maquettes v2 et de `decisions.md`, table par table dans
 
 Règle : **pas de champ Airtable pour un calcul simple que l'app fait à l'affichage** (sommes de colonnes, regroupements, ratios d'affichage). Airtable garde les données saisies et les calculs métier déjà en place (rollups Synthèse, Stock produit, contrôles). Calculs faits par l'app :
 - Synthèse : **colonne Total ligne par ligne** = somme des cultures (+ Bonus TSA sur Total prestations et Résultat) ; « % du CA » ; arrondi à l'euro.
+- Synthèse : **Grain non vendu (t)** = Tonnage livré − Quantité vendue. **Historique** : totaux de la Synthèse, campagne par campagne.
 - Livraisons : **Rendement par champ** = Σ poids nets des livraisons d'une ligne d'Assolement ÷ surface de cette ligne ; ligne « Sans champ » ; Cumul vente et part vendue dans Ventes.
 - Achats : **montant acheté par famille / Autres achats** de la campagne = Σ `Achats.Montant total` filtrés ; contenu et total d'une facture = lignes de même Clé facture.
 - Stock : **stock disponible en cours de campagne** = Ouverture (qté) + quantités des achats « Mis en stock » − Σ `Usages.Quantité` des sorties liées au Stock produit ; valeur d'une sortie = quantité × prix moyen pondéré. Campagne close : `Stock au 30/06`.

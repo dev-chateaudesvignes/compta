@@ -20,6 +20,8 @@ export function TableauSynthese({ compte, saisie, ouvrir = [] }: {
   ouvrir?: readonly string[];
 }) {
   const [ouverts, setOuverts] = useState<Record<string, boolean>>({});
+  /** Bloc replié : ses totaux, et le Bonus TSA, compté dans le Total mais dans aucune culture (sinon l'écart est inexplicable). */
+  const resume = (l: Ligne) => l.style !== "" || (l.cle === "bonusTsa" && (!!saisie || l.total.aVerifier || Math.round(l.total.valeur ?? 0) !== 0));
   const nbCol = compte.cultures.length + 2;
 
   return (
@@ -39,7 +41,7 @@ export function TableauSynthese({ compte, saisie, ouvrir = [] }: {
         </thead>
         {compte.blocs.map((b) => {
           const ouvert = !b.depliant || !!ouverts[b.titre] || ouvrir.includes(b.titre);
-          const lignes = ouvert ? b.lignes : b.lignes.filter((l) => l.style !== "");
+          const lignes = ouvert ? b.lignes : b.lignes.filter(resume);
           return (
             <tbody key={b.titre}>
               <tr>

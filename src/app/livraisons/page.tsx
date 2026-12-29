@@ -2,24 +2,23 @@ import { Moulin } from "@/components/Moulin";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
+import { AVERIF, texteAff, type Aff } from "@/components/affichage";
+import type { OngletVue } from "@/components/onglets";
 import { OngletsCulture } from "@/components/OngletsCulture";
 import { parametres } from "@/lib/url";
 import { exigerSession } from "@/lib/auth/session";
-import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
+import { enTonnes, somme } from "@/lib/calculs/cellule";
+import { chargerCampagnes, choisirCampagne } from "@/lib/donnees/campagnes";
 import { chargerLivraisons } from "@/lib/donnees/livraisons";
 import { RendementParChamp } from "./_livraisons/RendementParChamp";
 import { TableauLivraisons } from "./_livraisons/TableauLivraisons";
 import {
-  enTonnes,
   ligneVue,
   slugCulture,
-  sommeCellules,
   SLUG_SANS_CULTURE,
   sousTitre,
   totalTexte,
-  type Aff,
   type LigneVue,
-  type OngletVue,
 } from "./_livraisons/vue";
 
 const ROUGE = "#A3231B";
@@ -42,13 +41,13 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/livraisons"
   await exigerSession();
   const { campagne: slug, culture: slugChoisi } = await searchParams;
   const toutes = await chargerCampagnes();
-  const { courante, liste, choisie } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined);
+  const { courante, slugCourante: campagneSlug, liste, choisie } = choisirCampagne(toutes, slug);
   const { ecran, cultures } = await chargerLivraisons(courante);
   const culture = new Map(cultures.map((c) => [c.id, c]));
 
   const onglets: OngletComplet[] = ecran.onglets.map((o) => ({
     slug: slugCulture(o),
-    nom: o.nom.aVerifier ? { texte: "à vérifier", aVerifier: true } : { texte: o.nom.valeur ?? "", aVerifier: false },
+    nom: texteAff(o.nom, ""),
     couleur: o.couleur,
     sousTitre: sousTitre(o.nbBons, o.livreT),
     lignes: o.lignes.map((l) => ligneVue(l, culture.get(o.cultureId))),
@@ -57,20 +56,19 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/livraisons"
   }));
   if (ecran.sansCulture.length > 0) {
     const l = ecran.sansCulture;
-    const net = sommeCellules(l.map((x) => x.poidsNetKg));
+    const net = somme(l.map((x) => x.poidsNetKg));
     onglets.push({
       slug: SLUG_SANS_CULTURE,
-      nom: { texte: "à vérifier", aVerifier: true },
+      nom: AVERIF,
       couleur: ROUGE,
       sousTitre: sousTitre(l.length, enTonnes(net)),
       lignes: l.map((x) => ligneVue(x, undefined)),
-      total: totalTexte(l.length, sommeCellules(l.map((x) => x.poidsBrutKg)), net),
+      total: totalTexte(l.length, somme(l.map((x) => x.poidsBrutKg)), net),
       rendement: null,
     });
   }
 
   const cur = onglets.find((o) => o.slug === slugChoisi) ?? onglets[0];
-  const campagneSlug = courante?.nom ? slugCampagne(courante.nom) : undefined;
   const lien = (o: OngletVue) => `/livraisons?${campagneSlug ? `campagne=${campagneSlug}&` : ""}culture=${o.slug}`;
   const annee = courante?.anneeDeRecolte ?? courante?.nom ?? "";
 

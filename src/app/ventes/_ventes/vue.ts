@@ -3,8 +3,9 @@
  * Pur : ni React ni Airtable.
  */
 import type { Affichage } from "@/lib/calculs/format";
-import { ratio, somme } from "@/lib/calculs/livraisons";
-import { afficherDate, afficherMontant, DECIMALES, type LigneVente, type OngletVentes } from "@/lib/calculs/ventes";
+import { ratio, somme } from "@/lib/calculs/cellule";
+import { afficherNombre } from "@/lib/calculs/livraisons";
+import { afficherDate, DECIMALES, NUMERO_AIDE_PAC, type LigneVente, type OngletVentes } from "@/lib/calculs/ventes";
 
 /** Cellule du tableau : `vide` = « — » grisé ; `barre` = part de la récolte vendue (largeur 0 à 100). */
 export type CelluleVente = { texte: string; aVerifier: boolean; vide: boolean; barre: number | null };
@@ -49,8 +50,8 @@ const cel = (a: Affichage, barre: number | null = null): CelluleVente => ({
 export function ligneVue(l: LigneVente): LigneVueVente {
   const date = afficherDate(l.dateFr);
   const type = l.type.aVerifier ? "à vérifier" : (l.type.valeur ?? "—");
-  const part = afficherMontant(l.partVenduePct, DECIMALES.partPct, "%");
-  const net = afficherMontant(l.montantNetEur, DECIMALES.montantEur, "€");
+  const part = afficherNombre(l.partVenduePct, DECIMALES.partPct, "%");
+  const net = afficherNombre(l.montantNetEur, DECIMALES.montantEur, "€");
   // Comme le message de suppression de la maquette : « la vente du 10/10/2025 (Vente de grain, 4 025,00 € net) ».
   const quand = date.etat === "normal" ? `du ${date.texte}` : date.texte;
   return {
@@ -60,19 +61,19 @@ export function ligneVue(l: LigneVente): LigneVueVente {
       // Date vide : « sans date » sans grisé (la maquette n'a pas grisé le « — » de la date).
       { ...cel(date), vide: false },
       { texte: l.complement ? `${type} (${l.complement})` : type, aVerifier: l.type.aVerifier, vide: false, barre: null },
-      cel(afficherMontant(l.quantiteT, DECIMALES.quantiteT)),
-      cel(afficherMontant(l.montantBrutEur, DECIMALES.montantEur)),
-      cel(afficherMontant(l.taxesEur, DECIMALES.montantEur)),
-      cel(afficherMontant(l.cotisationsEur, DECIMALES.montantEur)),
-      cel(afficherMontant(l.montantNetEur, DECIMALES.montantEur)),
-      cel(afficherMontant(l.cumulT, DECIMALES.cumulT)),
+      cel(afficherNombre(l.quantiteT, DECIMALES.quantiteT)),
+      cel(afficherNombre(l.montantBrutEur, DECIMALES.montantEur)),
+      cel(afficherNombre(l.taxesEur, DECIMALES.montantEur)),
+      cel(afficherNombre(l.cotisationsEur, DECIMALES.montantEur)),
+      cel(afficherNombre(l.montantNetEur, DECIMALES.montantEur)),
+      cel(afficherNombre(l.cumulT, DECIMALES.cumulT)),
       cel(part, part.etat === "normal" ? l.largeurBarrePct : null),
     ],
     libelleModifier: l.action.modifier === "aide-pac" ? "Modifier l'aide PAC" : "Modifier",
     hrefModifier:
       l.action.modifier === "vente"
         ? `/ventes/${l.id}/modifier`
-        : l.numeroAidePac.valeur && /^PAC-\d{4}-\d+$/.test(l.numeroAidePac.valeur)
+        : l.numeroAidePac.valeur && NUMERO_AIDE_PAC.test(l.numeroAidePac.valeur)
           ? `/ventes/aide-pac/${l.numeroAidePac.valeur}/modifier`
           : null,
     supprimable: l.action.supprimable,

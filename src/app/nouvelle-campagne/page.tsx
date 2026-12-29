@@ -3,7 +3,7 @@ import { BarreHaut } from "@/components/BarreHaut";
 import { Moulin } from "@/components/Moulin";
 import { exigerSession } from "@/lib/auth/session";
 import { estClose } from "@/lib/calculs/stock";
-import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
+import { chargerCampagnes, choisirCampagne } from "@/lib/donnees/campagnes";
 import { preparerCampagne } from "@/lib/donnees/formulaire-campagne";
 import { AssistantCampagne } from "./_assistant/AssistantCampagne";
 
@@ -18,10 +18,10 @@ export default function PageNouvelleCampagne() {
 async function Contenu() {
   await exigerSession();
   const [toutes, p] = await Promise.all([chargerCampagnes(), preparerCampagne()]);
-  const { courante, liste } = choisirCampagne(toutes);
+  const { slugCourante, liste } = choisirCampagne(toutes);
   return (
     <div className="page">
-      <BarreHaut campagnes={liste} courante={courante?.nom ? slugCampagne(courante.nom) : undefined} />
+      <BarreHaut campagnes={liste} courante={slugCourante} />
       {p ? (
         <AssistantCampagne
           key={p.annee}

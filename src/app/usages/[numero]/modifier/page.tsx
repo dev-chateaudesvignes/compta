@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { Moulin } from "@/components/Moulin";
+import { PageMessage } from "@/components/PageMessage";
 import { lireParIds } from "@/lib/airtable/acces";
 import { stockProduit as defStock } from "@/lib/airtable/schemas/stock-produit";
 import { exigerSession } from "@/lib/auth/session";
@@ -31,7 +31,7 @@ async function Contenu({ params }: { params: PageProps<"/usages/[numero]/modifie
   const stockId = usages.find((u) => u.stockProduit)?.stockProduit;
   const stock = stockId ? (await lireParIds(defStock, [stockId]))[0] : undefined;
   const campagne = toutes.find((c) => c.id === stock?.campagne);
-  const { liste } = choisirCampagne(toutes, campagne?.nom ? slugCampagne(campagne.nom) : undefined);
+  const { liste } = choisirCampagne(toutes);
   const ctx = campagne && !estClose(campagne) ? await chargerContexteUsage(campagne) : undefined;
   const sortie = ctx ? sortiePourFormulaire(numero, usages, ctx.cultures) : null;
 
@@ -42,14 +42,13 @@ async function Contenu({ params }: { params: PageProps<"/usages/[numero]/modifie
         ? MESSAGE_CLOSE
         : "Cet usage n'est rattaché à aucun stock de campagne : à vérifier dans Airtable.";
     return (
-      <div className="page usages">
-        <BarreHaut active="usages" campagnes={liste} />
-        <main className="contenu">
-          <h1>Modifier l&apos;usage</h1>
-          <p className="aucune">{message}</p>
-          <Link href="/usages" className="annuler">Retour aux usages</Link>
-        </main>
-      </div>
+      <PageMessage
+        page="usages"
+        titre="Modifier l'usage"
+        message={message}
+        retour={{ href: "/usages", texte: "Retour aux usages" }}
+        campagnes={liste}
+      />
     );
   }
 

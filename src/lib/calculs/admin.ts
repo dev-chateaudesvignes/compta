@@ -32,30 +32,31 @@
  * - `bandeauErreursAdmin(n)` : « 2 erreurs : corrigez les cases en rouge. » (maquettes Admin).
  * - Affichage : `afficherSurface(c)` (2 déc.), `afficherSurfaceParcelle(c)` (3 à 4 déc.), `texteHa(x)`.
  *
- * Données imparfaites (convention de livraisons.ts) : une valeur « à vérifier » donne `{ valeur: null, aVerifier:
- * true }` et rend « à vérifier » les totaux qui en dépendent. Un lien vide n'est jamais supposé rempli. Rien ne plante.
+ * Données imparfaites : voir cellule.ts. Un lien vide n'est jamais supposé rempli. Rien ne plante.
  */
-import { normaliser } from "./achats";
+import {
+  aVerif,
+  COULEUR_INCONNUE,
+  dateFr,
+  estAVerifier,
+  nombre,
+  parOrdre,
+  somme,
+  texteAVerif,
+  type Cellule,
+  type ChampsAVerifier,
+  type Texte,
+} from "./cellule";
 import { nombreFr, type Affichage } from "./format";
 import {
   afficherNombre,
   CHAMPS_LIVRAISON,
   champsDuFormulaire,
-  dateFr,
-  estAVerifier,
   lireNombreFr,
   messagePoint,
   MESURES,
-  nombre,
-  parOrdre,
-  somme,
-  type Cellule,
-  type ChampsAVerifier,
-  type Texte,
 } from "./livraisons";
-
-export type { Cellule, Texte };
-export { lireNombreFr };
+import { normaliser } from "./recherche";
 
 // ---------- Entrées (mêmes clés que les schémas de lecture, pour pouvoir les étaler) ----------
 
@@ -115,9 +116,8 @@ export type CultureAdminCalc = ChampsAVerifier & {
 
 // ---------- Outils ----------
 
-const aVerif: Cellule = { valeur: null, aVerifier: true };
+/** Texte sans espaces autour ; vide = null. */
 const texte = (valeur: string | null | undefined): Texte => ({ valeur: valeur?.trim() || null, aVerifier: false });
-const texteAVerif: Texte = { valeur: null, aVerifier: true };
 
 /** Écart de surface toléré (maquette : 0,005 ha). */
 export const TOLERANCE_HA = 0.005;
@@ -461,9 +461,9 @@ export function optionsCultureAssolement(
   const opts = [...cultures]
     .filter((c) => c.affichee !== false || c.id === cultureCourante)
     .sort(parOrdre)
-    .map((c) => ({ valeur: c.id, libelle: c.nom?.trim() || "à vérifier", couleur: c.couleur ?? "#6B7280" }));
+    .map((c) => ({ valeur: c.id, libelle: c.nom?.trim() || "à vérifier", couleur: c.couleur ?? COULEUR_INCONNUE }));
   if (cultureCourante && !cultures.some((c) => c.id === cultureCourante))
-    opts.push({ valeur: cultureCourante, libelle: "à vérifier", couleur: "#6B7280" });
+    opts.push({ valeur: cultureCourante, libelle: "à vérifier", couleur: COULEUR_INCONNUE });
   return opts;
 }
 
@@ -542,7 +542,7 @@ function ongletCultures(cultures: readonly CultureAdminCalc[]): OngletCultures {
     return {
       id: c.id,
       nom: texteObligatoire(c, "nom"),
-      couleur: c.couleur ?? "#6B7280",
+      couleur: c.couleur ?? COULEUR_INCONNUE,
       affichee: c.affichee !== false,
       seLivre: c.seLivre !== false,
       mesures: MESURES_LIVRAISON.filter((m) => connues.has(m)),
@@ -689,7 +689,7 @@ export function construireAdmin(entree: {
       champ: (s.champId && nomChamp.get(s.champId)) || texteAVerif,
       cultureId: s.cultureId,
       culture: cu ? texteObligatoire(cu, "nom") : texteAVerif,
-      couleur: cu?.couleur ?? "#6B7280",
+      couleur: cu?.couleur ?? COULEUR_INCONNUE,
       surfaceHa: surfaceObligatoire(a, "surfaceHa"),
       aVerifier: erreurs.length > 0,
       erreurs,

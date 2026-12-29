@@ -11,6 +11,7 @@ import "server-only";
 import { lireParIds } from "@/lib/airtable/acces";
 import { modifierPlusieursBrut } from "@/lib/airtable/client";
 import { TABLES } from "@/lib/airtable/fields";
+import { idsPresents } from "@/lib/airtable/id";
 import { achats as defAchats } from "@/lib/airtable/schemas/achats";
 import { campagnes as defCampagnes } from "@/lib/airtable/schemas/campagnes";
 import { stockProduit as defStock } from "@/lib/airtable/schemas/stock-produit";
@@ -22,10 +23,10 @@ const FU = TABLES.usages.fields;
 
 /** Revalorise les sorties des Stock produit donnés ; renvoie le nombre de sorties dont la valeur a changé. */
 export async function revaloriserStocks(ids: readonly (string | undefined | null)[]): Promise<number> {
-  const uniques = [...new Set(ids.filter((x): x is string => !!x))];
+  const uniques = idsPresents(ids);
   if (!uniques.length) return 0;
   const stocks = await lireParIds(defStock, uniques);
-  const campagnes = await lireParIds(defCampagnes, [...new Set(stocks.flatMap((s) => (s.campagne ? [s.campagne] : [])))]);
+  const campagnes = await lireParIds(defCampagnes, idsPresents(stocks.map((s) => s.campagne)));
   let n = 0;
   for (const s of stocks) {
     const campagne = campagnes.find((c) => c.id === s.campagne);

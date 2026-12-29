@@ -6,20 +6,19 @@ import {
   afficherSurface,
   afficherSurfaceParcelle,
   couleurProposee,
-  MESSAGES_ASSOLEMENT,
   MESURES_LIVRAISON,
   PALETTE_CULTURES,
-  type Cellule,
   type ChampDeCampagne,
   type EcranAdmin,
   type OptionListe,
   type Suppression,
-  type Texte,
 } from "@/lib/calculs/admin";
+import type { Cellule, Texte } from "@/lib/calculs/cellule";
+import { numeroterDoublons, type Aff } from "@/components/affichage";
 import { slugNom } from "@/components/onglets";
 
 /** Texte affiché ; `vide` = gris (« — ») ; `aVerifier` = rouge. */
-export type AffA = { texte: string; aVerifier: boolean; vide?: boolean };
+export type AffA = Aff & { vide?: boolean };
 
 export const ONGLETS_ADMIN = [
   { cle: "parcellaire", libelle: "Parcellaire" },
@@ -45,19 +44,6 @@ const surfaceAff = (c: Cellule, parcelle = false): AffA => {
   return { texte: a.texte, aVerifier: a.etat === "a-verifier", vide: a.etat === "vide" };
 };
 
-/** Libellés accessibles des boutons ⋯ : numérotés s'ils se répètent (ils doivent rester distinguables). */
-function uniques(libelles: string[]): string[] {
-  const n = new Map<string, number>();
-  for (const l of libelles) n.set(l, (n.get(l) ?? 0) + 1);
-  const rang = new Map<string, number>();
-  return libelles.map((l) => {
-    if ((n.get(l) ?? 0) < 2) return l;
-    const r = (rang.get(l) ?? 0) + 1;
-    rang.set(l, r);
-    return `${l} — ${r}`;
-  });
-}
-
 export type SuppressionVue = Pick<Suppression, "possible" | "raison" | "confirmation">;
 const supp = (s: Suppression): SuppressionVue => ({ possible: s.possible, raison: s.raison, confirmation: s.confirmation });
 
@@ -82,7 +68,7 @@ export type LieuDitVue = { slug: string; nom: AffA; parcelles: ParcelleVue[] };
 export type ChampVue = {
   id: string;
   nom: AffA;
-  parcelles: { texte: string; aVerifier: boolean }[];
+  parcelles: Aff[];
   pac: AffA;
   campagnes: string[];
   libelleActions: string;
@@ -97,12 +83,6 @@ export type LigneAssolementVue = {
   cultureId: string | null;
   /** Surface à la française pour la case (« 21,58 ») ; "" si vide ou à vérifier. */
   surfaceSaisie: string;
-  champ: AffA;
-  culture: AffA;
-  couleur: string;
-  surface: AffA;
-  erreur: boolean;
-  messages: string[];
   raisonRetrait: string | null;
 };
 
@@ -125,11 +105,9 @@ export type VueAdmin = {
   assolement: {
     titre: string;
     lignes: LigneAssolementVue[];
-    total: AffA;
     optionsChamp: OptionListe[];
     optionsCulture: OptionListe[];
     champsDeLaCampagne: ChampDeCampagne[];
-    controle: { ok: boolean; libelle: string; totalAssolement: string; totalChamps: string; message: string; champsAVerifier: string[] };
   };
   cultures: {
     sousTitre: string;
@@ -148,7 +126,7 @@ export function vueAdmin(e: EcranAdmin): VueAdmin {
     parcelles: ld.parcelles,
   }));
   const toutesParcelles = lieuxDits.flatMap((ld) => ld.parcelles);
-  const libP = uniques(toutesParcelles.map((p) => `Actions pour la parcelle ${p.section.valeur ?? "sans section"}`));
+  const libP = numeroterDoublons(toutesParcelles.map((p) => `Actions pour la parcelle ${p.section.valeur ?? "sans section"}`));
   const libParId = new Map(toutesParcelles.map((p, i) => [p.id, libP[i]]));
   const parcellaire = {
     sousTitre: e.parcellaire.sousTitre,
@@ -173,7 +151,7 @@ export function vueAdmin(e: EcranAdmin): VueAdmin {
   };
 
   // Champs
-  const libC = uniques(e.champs.lignes.map((c) => `Actions pour le champ ${c.nom.valeur ?? "sans nom"}`));
+  const libC = numeroterDoublons(e.champs.lignes.map((c) => `Actions pour le champ ${c.nom.valeur ?? "sans nom"}`));
   const champs = {
     lignes: e.champs.lignes.map(
       (c, i): ChampVue => ({
@@ -191,7 +169,6 @@ export function vueAdmin(e: EcranAdmin): VueAdmin {
   };
 
   // Assolement
-  const k = e.assolement.controle;
   const assolement = {
     titre: e.assolement.titre,
     lignes: e.assolement.lignes.map(
@@ -200,16 +177,9 @@ export function vueAdmin(e: EcranAdmin): VueAdmin {
         champId: a.champId,
         cultureId: a.cultureId,
         surfaceSaisie: a.surfaceHa.valeur === null ? "" : a.surfaceHa.valeur.toLocaleString("fr-FR", { maximumFractionDigits: 4, useGrouping: false }),
-        champ: texteAff(a.champ),
-        culture: texteAff(a.culture),
-        couleur: a.couleur,
-        surface: surfaceAff(a.surfaceHa),
-        erreur: a.aVerifier,
-        messages: a.erreurs.map((x) => MESSAGES_ASSOLEMENT[x]),
         raisonRetrait: a.suppression.possible ? null : a.suppression.raison,
       }),
     ),
-    total: surfaceAff(k.totalAssolementHa),
     // Une ligne garde sa culture même masquée (rien n'est changé en silence).
     optionsChamp: e.assolement.optionsChamp,
     optionsCulture: [
@@ -219,14 +189,6 @@ export function vueAdmin(e: EcranAdmin): VueAdmin {
         .map((a) => ({ valeur: a.cultureId!, libelle: a.culture.valeur ?? A_VERIFIER, couleur: a.couleur })),
     ].filter((o, i, t) => t.findIndex((x) => x.valeur === o.valeur) === i),
     champsDeLaCampagne: e.assolement.champsDeLaCampagne,
-    controle: {
-      ok: k.ok,
-      libelle: k.libelle,
-      totalAssolement: afficherSurface(k.totalAssolementHa).texte,
-      totalChamps: afficherSurface(k.totalChampsHa).texte,
-      message: k.message,
-      champsAVerifier: k.champsAVerifier,
-    },
   };
 
   // Cultures

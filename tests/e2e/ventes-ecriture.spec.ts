@@ -117,10 +117,12 @@ test.describe("Aide PAC", () => {
 
   test("créer : une part tapée, les autres au prorata, une part par culture", async ({ page }) => {
     await ouvrir(page, "/ventes/aide-pac/nouvelle?campagne=2024-2025");
-    await page.getByLabel(/^Date/).fill(DATE_TEST);
     await page.getByLabel("Montant de l'aide").fill("1000");
     await page.getByLabel("Montant Blé").fill("500");
     await expect(page.locator(".reste")).toContainText(nombreFr("0,00 €"));
+    // La date en dernier : le reste calculé prouve que React a la main. Sans date, le nettoyage ne retrouverait pas l'aide.
+    await page.getByLabel(/^Date/).fill(DATE_TEST);
+    await expect(page.getByLabel(/^Date/)).toHaveValue(DATE_TEST);
     await enregistrer(page).dblclick();
     await expect(page.getByRole("status").filter({ hasText: "Aide PAC enregistrée" })).toBeVisible();
 

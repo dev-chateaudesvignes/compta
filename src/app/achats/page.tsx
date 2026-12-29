@@ -4,8 +4,8 @@ import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { exigerSession } from "@/lib/auth/session";
 import { chargerAchats } from "@/lib/donnees/achats";
-import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
-import { parametres } from "@/lib/url";
+import { chargerCampagnes, choisirCampagne } from "@/lib/donnees/campagnes";
+import { parametres, un } from "@/lib/url";
 import { EcranAchatsClient } from "./_achats/EcranAchatsClient";
 import { allegerEcran, lireFiltre, lireOnglet, lireTri, stockVue } from "./_achats/vue";
 
@@ -17,15 +17,12 @@ export default function PageAchats({ searchParams }: PageProps<"/achats">) {
   );
 }
 
-const un = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
-
 async function Contenu({ searchParams }: { searchParams: PageProps<"/achats">["searchParams"] }) {
   await exigerSession();
   const params = await searchParams;
   const toutes = await chargerCampagnes();
-  const { courante, liste, choisie } = choisirCampagne(toutes, un(params.campagne));
+  const { courante, slugCourante: campagneSlug, liste, choisie } = choisirCampagne(toutes, params.campagne);
   const { ecran, stocks } = await chargerAchats(courante);
-  const campagneSlug = courante?.nom ? slugCampagne(courante.nom) : undefined;
 
   return (
     <div className="page achats">

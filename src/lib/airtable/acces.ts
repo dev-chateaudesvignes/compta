@@ -42,3 +42,7 @@ export async function lireParIds<K extends TableKey, S extends z.ZodRawShape>(
   if (ids.length === 0) return [];
   return lireTout(def, await listerParIds(def.table, ids, { champs: def.champsIds }));
 }
+
+// Formules pour `lire` (`champ` : ID du champ).
+export const formuleEgal = (champ: string, valeur: string) => `{${champ}}=${JSON.stringify(valeur)}`;
+export const formulePrefixe = (champ: string, prefixe: string) => `LEFT({${champ}}, ${prefixe.length})=${JSON.stringify(prefixe)}`;

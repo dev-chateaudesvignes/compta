@@ -28,7 +28,3 @@ export async function ouvrirSession(): Promise<boolean> {
   });
   return true;
 }
-
-export async function fermerSession(): Promise<void> {
-  (await cookies()).delete(NOM_COOKIE);
-}

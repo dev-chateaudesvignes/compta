@@ -1,11 +1,13 @@
 "use client";
 /** Formulaire Nouvelle / Modifier parcelle (maquettes NouvelleParcelle / ModifierParcelle.dc.html). */
-import { useState, useTransition } from "react";
-import { appeler } from "@/components/envoi";
+import Link from "next/link";
+import { useState } from "react";
+import { useEnregistrement } from "@/components/envoi";
+import { attrs, Bandeau, Case, Entete, Fait, Pied } from "@/components/formulaire";
 import { Neuf } from "@/components/Neuf";
 import type { CaseParcelle, SaisieParcelle } from "@/lib/calculs/admin";
+import type { Recap } from "@/lib/formulaires/resultats";
 import { enregistrerParcelleAction, type ResultatFormulaire } from "../actions";
-import { attrs, Bandeau, Case, Entete, Fait, Pied } from "./communs";
 
 type Props = {
   id?: string;
@@ -21,52 +23,40 @@ export function FormulaireParcelle(props: Props) {
 function Formulaire({ id, initiale, options, retour, enregistre }: Props & { enregistre: () => void }) {
   const modifier = id !== undefined;
   const [s, setS] = useState<SaisieParcelle>(initiale);
-  const [erreurs, setErreurs] = useState<Partial<Record<CaseParcelle, string>>>({});
-  const [bandeau, setBandeau] = useState<string | null>(null);
-  const [recap, setRecap] = useState<{ k: string; v: string }[] | null>(null);
-  const [enCours, demarrer] = useTransition();
+  const { erreurs, bandeau, enCours, envoyer } = useEnregistrement<SaisieParcelle, ResultatFormulaire<CaseParcelle>>();
+  const [recap, setRecap] = useState<Recap | null>(null);
   const maj = (k: keyof SaisieParcelle) => (e: { target: { value: string } }) => setS((x) => ({ ...x, [k]: e.target.value }));
 
   function enregistrer() {
-    if (enCours) return;
-    demarrer(async () => {
-      const r = await appeler<ResultatFormulaire<CaseParcelle>>(
-        () => enregistrerParcelleAction({ id, saisie: s }),
-        (message) => ({ ok: false, erreurs: {}, bandeau: message }),
-      );
-      if (r.ok) {
+    envoyer({
+      saisie: s,
+      action: (saisie) => enregistrerParcelleAction({ id, saisie }),
+      reussi: (r) => {
         enregistre();
         setRecap(r.recap);
-        setErreurs({});
-        setBandeau(null);
-      } else {
-        setErreurs(r.erreurs);
-        setBandeau(r.bandeau);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+      },
     });
   }
 
   return (
     <main className="contenu formulaire formulaire-achat formulaire-usage formulaire-admin">
-      <Entete titre={modifier ? "Modifier la parcelle" : "Nouvelle parcelle"} retour={retour} />
+      <Entete titre={modifier ? "Modifier la parcelle" : "Nouvelle parcelle"} retour={retour} texteRetour="Retour à l'admin" />
       {recap ? (
-        <Fait
-          titre={modifier ? "Parcelle modifiée" : "Parcelle enregistrée"}
-          recap={recap}
-          retour={retour}
-          encore={
-            modifier
-              ? undefined
-              : {
-                  libelle: "+ Saisir une autre parcelle",
-                  action: () => {
-                    setRecap(null);
-                    setS((x) => ({ ...x, section: "", surfacePac: "", surfaceCadastre: "", proprietaire: "", finDeBail: "" }));
-                  },
-                }
-          }
-        />
+        <Fait titre={modifier ? "Parcelle modifiée" : "Parcelle enregistrée"} recap={recap}>
+          {!modifier && (
+            <button
+              type="button"
+              className="enregistrer"
+              onClick={() => {
+                setRecap(null);
+                setS((x) => ({ ...x, section: "", surfacePac: "", surfaceCadastre: "", proprietaire: "", finDeBail: "" }));
+              }}
+            >
+              + Saisir une autre parcelle
+            </button>
+          )}
+          <Link href={retour} className="enregistrer secondaire">Retour à l&apos;admin</Link>
+        </Fait>
       ) : (
         <>
           <Bandeau texte={bandeau} />

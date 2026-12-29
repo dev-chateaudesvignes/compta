@@ -931,7 +931,8 @@ describe("Nouvel usage : usage par culture", () => {
 
 describe("origine des usages d'un report de stock", () => {
   it("affiche la campagne d'où vient le stock", async () => {
-    const { campagnePrecedenteCourte, origineReport } = await import("./usages");
+    const { campagnePrecedenteCourte } = await import("./stock");
+    const { origineReport } = await import("./usages");
     expect(campagnePrecedenteCourte("2024 / 2025")).toBe("23/24");
     expect(campagnePrecedenteCourte("2000 / 2001")).toBe("99/00");
     expect(origineReport("2024 / 2025")).toBe("Report de stock 23/24");

@@ -20,7 +20,7 @@ async function Contenu({ searchParams }: { searchParams: PageProps<"/previsionne
   await exigerSession();
   const { campagne: slug } = await searchParams;
   const toutes = await chargerCampagnes();
-  const { courante: parDefaut, liste, choisie } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined);
+  const { courante: parDefaut, liste, choisie } = choisirCampagne(toutes, slug);
   // Sans campagne choisie : celle « En cours », pas la dernière récoltée comme le compte réel.
   const courante = choisie ? parDefaut : (toutes.find((c) => c.statut === "En cours") ?? parDefaut);
   if (!courante?.nom) return null;

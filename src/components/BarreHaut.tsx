@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChoixCampagne } from "./ChoixCampagne";
 import type { ChoixCampagne as Choix } from "@/lib/donnees/campagnes";
 
-type Page = "synthese" | "livraisons" | "ventes" | "achats" | "usages" | "admin";
+export type Page = "synthese" | "livraisons" | "ventes" | "achats" | "usages" | "admin";
 
 const ICONES: Record<Page, React.ReactNode> = {
   synthese: (<><path d="M4 11.5 14 4l10 7.5" /><path d="M6.5 10v13h15V10" /><path d="M11.5 23v-6.5h5V23" /></>),
@@ -13,14 +13,13 @@ const ICONES: Record<Page, React.ReactNode> = {
   admin: (<><circle cx="14" cy="14" r="3.6" /><path d="M14 2.8l1.9 2.6 3.1-.9.6 3.2 3.1 1-1 3.1 2.5 2.1-2.5 2.1 1 3.1-3.1 1-.6 3.2-3.1-.9L14 25.2l-1.9-2.6-3.1.9-.6-3.2-3.1-1 1-3.1L3.8 14l2.5-2.1-1-3.1 3.1-1 .6-3.2 3.1.9z" /></>),
 };
 
-// `pret: false` = écran pas encore construit : affiché, mais pas cliquable.
-const PAGES: { page: Page; libelle: string; href: string; pret: boolean }[] = [
-  { page: "synthese", libelle: "Synthèse", href: "/", pret: true },
-  { page: "livraisons", libelle: "Livraisons", href: "/livraisons", pret: true },
-  { page: "ventes", libelle: "Ventes", href: "/ventes", pret: true },
-  { page: "achats", libelle: "Achats", href: "/achats", pret: true },
-  { page: "usages", libelle: "Usages", href: "/usages", pret: true },
-  { page: "admin", libelle: "Admin", href: "/admin", pret: true },
+const PAGES: { page: Page; libelle: string; href: string }[] = [
+  { page: "synthese", libelle: "Synthèse", href: "/" },
+  { page: "livraisons", libelle: "Livraisons", href: "/livraisons" },
+  { page: "ventes", libelle: "Ventes", href: "/ventes" },
+  { page: "achats", libelle: "Achats", href: "/achats" },
+  { page: "usages", libelle: "Usages", href: "/usages" },
+  { page: "admin", libelle: "Admin", href: "/admin" },
 ];
 
 export function BarreHaut({ active, campagnes, courante, choisie = true }: {
@@ -33,22 +32,14 @@ export function BarreHaut({ active, campagnes, courante, choisie = true }: {
   const q = courante && choisie ? `?campagne=${courante}` : "";
   return (
     <nav aria-label="Menu principal" className="barre">
-      {PAGES.map((p) => {
-        const contenu = (
-          <>
-            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              {ICONES[p.page]}
-            </svg>
-            <span>{p.libelle}</span>
-          </>
-        );
-        if (!p.pret) return <span key={p.page} className="navlink inactif" aria-disabled="true">{contenu}</span>;
-        return (
-          <Link key={p.page} href={p.href + q} className={`navlink${active === p.page ? " on" : ""}`} aria-current={active === p.page ? "page" : undefined}>
-            {contenu}
-          </Link>
-        );
-      })}
+      {PAGES.map((p) => (
+        <Link key={p.page} href={p.href + q} className={`navlink${active === p.page ? " on" : ""}`} aria-current={active === p.page ? "page" : undefined}>
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {ICONES[p.page]}
+          </svg>
+          <span>{p.libelle}</span>
+        </Link>
+      ))}
       {campagnes.length > 0 && <ChoixCampagne campagnes={campagnes} courante={courante} />}
     </nav>
   );

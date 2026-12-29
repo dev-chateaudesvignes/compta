@@ -6,15 +6,15 @@
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { recopierDansUrl } from "@/components/adresse";
+import { classe } from "@/components/affichage";
 import { ConfirmerSuppression } from "@/components/ConfirmerSuppression";
-import { ChampRecherche } from "@/components/ChampRecherche";
+import { ChampRecherche, ChampTri } from "@/components/ChampRecherche";
 import { useEnQuittant } from "@/components/Neuf";
 import { BoutonActions, EntreeModifier, EntreeSupprimer, VoileMenu } from "@/components/MenuActions";
 import { listerUsages, ongletsUsages, suggestionsRecherche, ONGLET_PAR_DEFAUT, TRIS_USAGES, type EcranUsages, type TriUsages } from "@/lib/calculs/usages";
 import { supprimerUsageAction } from "../actions";
 import { lignesVue, messageVide, slugOnglet, totalVue, TRI_PAR_DEFAUT, type MontantVue } from "./vue";
-
-const classe = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
 
 function Montant({ m, gras }: { m: MontantVue; gras?: boolean }) {
   return <td className={classe(gras && "b", m.vide && "mut", m.aVerifier && "averif")}>{m.texte}</td>;
@@ -40,15 +40,12 @@ export function EcranUsagesClient({
   const router = useRouter();
 
   // Recopie dans l'URL (la campagne et les autres paramètres sont gardés).
-  const majUrl = (o: string, q: string, t: TriUsages) => {
-    const p = new URLSearchParams(window.location.search);
-    const poser = (cle: string, v: string, defaut: string) => (v && v !== defaut ? p.set(cle, v) : p.delete(cle));
-    poser("sorte", slugOnglet(o), slugOnglet(ONGLET_PAR_DEFAUT));
-    poser("q", q, "");
-    poser("tri", t, TRI_PAR_DEFAUT);
-    const s = p.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${s ? `?${s}` : ""}`);
-  };
+  const majUrl = (o: string, q: string, t: TriUsages) =>
+    recopierDansUrl({
+      sorte: { valeur: slugOnglet(o), defaut: slugOnglet(ONGLET_PAR_DEFAUT) },
+      q: { valeur: q },
+      tri: { valeur: t, defaut: TRI_PAR_DEFAUT },
+    });
 
   const onglets = ongletsUsages(ecran);
   const liste = listerUsages(ecran, { onglet, recherche, tri });
@@ -97,22 +94,14 @@ export function EcranUsagesClient({
             appliquer={chercher}
             proposer={(saisie) => suggestionsRecherche(lignesOnglet, saisie)}
           />
-          <div className="champ-tri">
-            <label htmlFor="tri">Trier par</label>
-            <select
-              id="tri"
-              value={tri}
-              onChange={(e) => {
-                const t = e.target.value as TriUsages;
-                setTri(t);
-                majUrl(onglet, recherche, t);
-              }}
-            >
-              {TRIS_USAGES.map((o) => (
-                <option key={o.cle} value={o.cle}>{o.libelle}</option>
-              ))}
-            </select>
-          </div>
+          <ChampTri
+            tri={tri}
+            tris={TRIS_USAGES}
+            changer={(t) => {
+              setTri(t);
+              majUrl(onglet, recherche, t);
+            }}
+          />
         </div>
         {lignes.length === 0 ? (
           <p className="aucune">{messageVide(onglet, recherche)}</p>

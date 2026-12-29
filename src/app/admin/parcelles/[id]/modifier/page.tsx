@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { BarreHaut } from "@/components/BarreHaut";
 import { Moulin } from "@/components/Moulin";
+import { PageMessage } from "@/components/PageMessage";
 import { exigerSession } from "@/lib/auth/session";
 import { parcellePourFormulaire } from "@/lib/calculs/admin";
-import { chargerCampagnes, choisirCampagne, slugCampagne } from "@/lib/donnees/campagnes";
+import { chargerCampagnes, choisirCampagne } from "@/lib/donnees/campagnes";
 import { lireParcelles, OPTIONS_PARCELLE } from "@/lib/donnees/formulaire-admin";
 import { FormulaireParcelle } from "../../../_formulaires/FormulaireParcelle";
-import { PageMessage } from "../../../_formulaires/Message";
 
 export default function PageModifierParcelle(props: PageProps<"/admin/parcelles/[id]/modifier">) {
   return (
@@ -21,10 +21,9 @@ async function Contenu({ params, searchParams }: PageProps<"/admin/parcelles/[id
   const { id } = await params;
   const { campagne: slug } = await searchParams;
   const [toutes, parcelles] = await Promise.all([chargerCampagnes(), lireParcelles()]);
-  const { courante, liste } = choisirCampagne(toutes, typeof slug === "string" ? slug : undefined);
-  const campagneSlug = courante?.nom ? slugCampagne(courante.nom) : undefined;
+  const { slugCourante: campagneSlug, liste } = choisirCampagne(toutes, slug);
   const p = parcelles.find((x) => x.id === id);
-  if (!p) return <PageMessage titre="Modifier la parcelle" message="Cette parcelle n'existe plus." campagnes={liste} courante={campagneSlug} />;
+  if (!p) return <PageMessage page="admin" retour={{ href: "/admin", texte: "Retour à l'admin" }} titre="Modifier la parcelle" message="Cette parcelle n'existe plus." campagnes={liste} courante={campagneSlug} />;
   return (
     <div className="page admin">
       <BarreHaut active="admin" campagnes={liste} courante={campagneSlug} />

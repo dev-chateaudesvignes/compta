@@ -505,15 +505,18 @@ test.describe("Admin — Cultures", () => {
     const erreurs = surveillerErreurs(page);
     await page.goto(URL_2425);
     await ouvrir(page, "Cultures");
-    await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(/^\s*Cultures\s*9 \/ 9 affichées dans l['’]assolement\s*$/);
+    await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(/^\s*Cultures\s*(\d+) \/ \1 affichées dans l['’]assolement\s*$/);
     const t = tabCultures(page);
     await expect(t.getByRole("columnheader")).toHaveText([/^\s*Culture\s*$/, /^\s*Dans l['’]assolement\s*$/, /^\s*Champs de la livraison\s*$/, /^\s*Modifier\s*$/]);
-    await expect(lignes(t)).toHaveCount(CULTURES.length);
-    expect((await colonne(t, 1)).map((s) => s.replace(/’/g, "'"))).toEqual(CULTURES.map((c) => c[0]));
-    expect(await colonne(t, 3)).toEqual(CULTURES.map((c) => texteLivraison(c[2])));
+    // Le client peut ajouter des cultures dans la base de test : seules celles de départ sont comparées, dans leur ordre.
+    await expect(lignes(t).nth(CULTURES.length - 1)).toBeVisible();
+    const noms = (await colonne(t, 1)).map((s) => s.replace(/’/g, "'"));
+    const deDepart = <T,>(valeurs: T[]) => valeurs.filter((_, i) => CULTURES.some((c) => c[0] === noms[i]));
+    expect(deDepart(noms)).toEqual(CULTURES.map((c) => c[0]));
+    expect(deDepart(await colonne(t, 3))).toEqual(CULTURES.map((c) => texteLivraison(c[2])));
     const rgb = (h: string) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ")})`;
     const couleurs = await lignes(t).evaluateAll((rs) => rs.map((r) => getComputedStyle(r.querySelector("td:first-child .pastille")!).backgroundColor));
-    expect(couleurs).toEqual(CULTURES.map((c) => rgb(c[1])));
+    expect(deDepart(couleurs)).toEqual(CULTURES.map((c) => rgb(c[1])));
 
     for (const [nom, , mesures] of CULTURES) {
       const r = lignes(t).filter({ has: page.getByRole("cell", { name: new RegExp(`^\\s*${nomRegex(nom)}\\s*$`) }) });
@@ -606,7 +609,7 @@ test.describe("Admin — navigation", () => {
     await expect(page.getByRole("heading", { level: 2 })).toHaveText(/2026 \/ 2027/);
     await expect(boutonControle(page)).toBeVisible();
     await ouvrir(page, "Cultures");
-    await expect(lignes(tabCultures(page))).toHaveCount(CULTURES.length);
+    for (const [nom] of CULTURES) await expect(tabCultures(page).getByRole("cell", { name: nom, exact: true })).toHaveCount(1);
     await pasDePlantage(page, erreurs);
   });
 });

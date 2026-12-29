@@ -5,13 +5,14 @@
  * par le serveur (src/lib/formulaires/livraison.ts) : rien n'est écrit tant qu'il reste une case en rouge.
  */
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useChangementDeCampagne } from "@/components/changement-campagne";
-import { appeler, useEssais } from "@/components/envoi";
+import { useEnregistrement } from "@/components/envoi";
+import { attrs, Bandeau, BoutonCulture, Entete, Fait, MessageErreur, Pied } from "@/components/formulaire";
 import { Neuf } from "@/components/Neuf";
-import { CHAMPS_LIVRAISON, champsDuFormulaire, lireNombreFr, preremplir, type CleChampLivraison } from "@/lib/calculs/livraisons";
+import { CHAMPS_LIVRAISON, champsDuFormulaire, lireNombreFr, preremplir, recalculerSaisie, type CleChampLivraison } from "@/lib/calculs/livraisons";
 import { nombreFr } from "@/lib/calculs/format";
-import type { Erreurs } from "@/lib/formulaires/livraison";
+import type { Recap } from "@/lib/formulaires/resultats";
 import { enregistrerLivraison, type ResultatEnregistrement } from "../actions";
 
 export type CultureFormulaire = {
@@ -46,16 +47,14 @@ export function FormulaireLivraison(props: Props) {
 function Formulaire({ id, campagne, cultures, initiale, retours, retour, enregistre }: Props & { enregistre: () => void }) {
   const modifier = id !== undefined;
   const [saisie, setSaisie] = useState<Record<string, string>>(initiale);
-  const [erreurs, setErreurs] = useState<Erreurs>({});
-  const [bandeau, setBandeau] = useState<string | null>(null);
-  const [fait, setFait] = useState<Extract<ResultatEnregistrement, { ok: true }> | null>(null);
-  const [enCours, demarrer] = useTransition();
-  const essais = useEssais<Record<string, string>>();
+  /** Cases retapées depuis l'ouverture : le calcul ne les remplace plus. */
+  const [retapees, setRetapees] = useState<ReadonlySet<string>>(new Set());
+  const { erreurs, bandeau, effacerErreurs, enCours, envoyer } = useEnregistrement<Record<string, string>, ResultatEnregistrement>();
+  const [recap, setRecap] = useState<Recap | null>(null);
   // Les champs proposés sont ceux de la campagne.
   useChangementDeCampagne(campagne.slug, null, () => {
     setSaisie((s) => ({ ...s, assolementId: "", cultureId: cultures.some((c) => c.cultureId === s.cultureId) ? s.cultureId : (initiale.cultureId ?? "") }));
-    setErreurs({});
-    setBandeau(null);
+    effacerErreurs();
   });
 
   const culture = cultures.find((c) => c.cultureId === saisie.cultureId);
@@ -70,33 +69,26 @@ function Formulaire({ id, campagne, cultures, initiale, retours, retour, enregis
     orgettesKg: n("orgettesKg"),
   });
 
-  const changer = (k: string, v: string) => setSaisie((s) => ({ ...s, [k]: v }));
+  const changer = (k: string, v: string) => {
+    const r = new Set(retapees).add(k);
+    setRetapees(r);
+    setSaisie((s) => (modifier ? recalculerSaisie(initiale, { ...s, [k]: v }, r) : { ...s, [k]: v }));
+  };
   const choisirCulture = (cultureId: string) => setSaisie((s) => ({ ...s, cultureId, assolementId: "" }));
 
   function enregistrer() {
-    if (enCours) return; // double clic : une seule demande
-    demarrer(async () => {
-      const debut = Date.now();
-      const r = await appeler<ResultatEnregistrement>(
-        () => enregistrerLivraison({ id, campagne: campagne.slug, saisie, essais: essais.joindre() }),
-        (message) => ({ ok: false, erreurs: {}, bandeau: message, incertain: true }),
-      );
-      essais.noter(saisie, debut, r);
-      if (r.ok) {
+    envoyer({
+      saisie,
+      action: (envoyee, essais) => enregistrerLivraison({ id, campagne: campagne.slug, saisie: envoyee, essais }),
+      reussi: (r) => {
         enregistre();
-        setFait(r);
-        setErreurs({});
-        setBandeau(null);
-      } else {
-        setErreurs(r.erreurs);
-        setBandeau(r.bandeau);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+        setRecap(r.recap);
+      },
     });
   }
 
   function encore() {
-    setFait(null);
+    setRecap(null);
     setSaisie({ cultureId: saisie.cultureId, assolementId: "", date: initiale.date ?? "" });
   }
 
@@ -104,71 +96,30 @@ function Formulaire({ id, campagne, cultures, initiale, retours, retour, enregis
 
   return (
     <main className="contenu formulaire">
-      <div className="entete-formulaire">
-        <div>
-          <h1>{modifier ? "Modifier la livraison" : "Nouvelle livraison"}</h1>
-          <p className="campagne-formulaire">Campagne {campagne.nom}</p>
-        </div>
-        <Link href={lienRetour} className="annuler">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-          Retour aux livraisons
-        </Link>
-      </div>
+      <Entete titre={modifier ? "Modifier la livraison" : "Nouvelle livraison"} sousTitre={`Campagne ${campagne.nom}`} retour={lienRetour} texteRetour="Retour aux livraisons" />
 
-      {fait ? (
-        <div className="fait">
-          <div className="rond-fait">
-            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>
-          </div>
-          <h2 role="status">{modifier ? "Livraison modifiée" : "Livraison enregistrée"}</h2>
-          <dl className="recap">
-            {fait.recap.map((r) => (
-              <div key={r.k}>
-                <dt>{r.k}</dt>
-                <dd>{r.v}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="boutons-fait">
-            {!modifier && (
-              <button type="button" className="enregistrer" onClick={encore}>
-                + Saisir une autre livraison
-              </button>
-            )}
-            <Link href={lienRetour} className="enregistrer secondaire">Voir les livraisons</Link>
-          </div>
-        </div>
+      {recap ? (
+        <Fait titre={modifier ? "Livraison modifiée" : "Livraison enregistrée"} recap={recap}>
+          {!modifier && (
+            <button type="button" className="enregistrer" onClick={encore}>
+              + Saisir une autre livraison
+            </button>
+          )}
+          <Link href={lienRetour} className="enregistrer secondaire">Voir les livraisons</Link>
+        </Fait>
       ) : (
         <>
-          {bandeau && (
-            <div role="alert" className="bandeau-erreur">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.5" /></svg>
-              {bandeau}
-            </div>
-          )}
+          <Bandeau texte={bandeau} />
 
           <section aria-label="La livraison" className="cadre-formulaire" style={{ borderColor: culture?.couleur ?? "#C9CEC6" }}>
             <div className="groupe">
               <span id="lab-cult" className="etiquette">Culture</span>
               <div role="group" aria-labelledby="lab-cult" className="choix-cultures">
-                {cultures.map((c) => {
-                  const on = c.cultureId === saisie.cultureId;
-                  return (
-                    <button
-                      key={c.cultureId}
-                      type="button"
-                      className="bouton-culture"
-                      aria-pressed={on}
-                      onClick={() => choisirCulture(c.cultureId)}
-                      style={on ? { borderColor: c.couleur, background: `color-mix(in srgb, ${c.couleur} 16%, white)` } : undefined}
-                    >
-                      <span className="pastille-culture" style={{ background: c.couleur }} />
-                      {c.nom}
-                    </button>
-                  );
-                })}
+                {cultures.map((c) => (
+                  <BoutonCulture key={c.cultureId} culture={c} choisie={c.cultureId === saisie.cultureId} choisir={() => choisirCulture(c.cultureId)} />
+                ))}
               </div>
-              {erreurs.cultureId && <span role="alert" className="message-erreur">{erreurs.cultureId}</span>}
+              <MessageErreur texte={erreurs.cultureId} />
             </div>
 
             {culture && (
@@ -188,7 +139,7 @@ function Formulaire({ id, campagne, cultures, initiale, retours, retour, enregis
                       <option key={o.valeur} value={o.valeur}>{o.libelle}</option>
                     ))}
                   </select>
-                  {erreurs.assolementId && <span role="alert" className="message-erreur">{erreurs.assolementId}</span>}
+                  <MessageErreur texte={erreurs.assolementId} />
                 </div>
 
                 <div className="grille-champs">
@@ -202,20 +153,17 @@ function Formulaire({ id, campagne, cultures, initiale, retours, retour, enregis
                         <label htmlFor={`f-${k}`} className="etiquette">{d.libelle}</label>
                         <div className="saisie-unite">
                           <input
-                            id={`f-${k}`}
-                            className={`saisie${erreur ? " en-erreur" : ""}`}
+                            {...attrs(`f-${k}`, erreur, `e-${k}`)}
                             type={k === "date" ? "date" : "text"}
                             inputMode={k === "numeroBl" ? "numeric" : texte ? undefined : "decimal"}
                             value={saisie[k] ?? ""}
                             placeholder={propose !== null && propose !== undefined ? nombreFr(propose, 0) : undefined}
                             onChange={(e) => changer(k, e.target.value)}
-                            aria-invalid={!!erreur}
-                            aria-describedby={erreur ? `e-${k}` : undefined}
                           />
                           {d.unite && <span className="unite">{d.unite}</span>}
                         </div>
                         {FORMULES[k] && <span className="formule">{FORMULES[k]}</span>}
-                        {erreur && <span id={`e-${k}`} role="alert" className="message-erreur">{erreur}</span>}
+                        <MessageErreur id={`e-${k}`} texte={erreur} />
                       </div>
                     );
                   })}
@@ -235,13 +183,7 @@ function Formulaire({ id, campagne, cultures, initiale, retours, retour, enregis
             )}
           </section>
 
-          <div className="pied-formulaire">
-            <Link href={lienRetour} className="annuler">Annuler</Link>
-            <button type="button" className="enregistrer" onClick={enregistrer} disabled={enCours || !culture} aria-busy={enCours}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7" /></svg>
-              {enCours ? "Enregistrement…" : modifier ? "Enregistrer les modifications" : "Enregistrer la livraison"}
-            </button>
-          </div>
+          <Pied retour={lienRetour} enCours={enCours} inactif={!culture} enregistrer={enregistrer} libelle={modifier ? "Enregistrer les modifications" : "Enregistrer la livraison"} />
         </>
       )}
     </main>

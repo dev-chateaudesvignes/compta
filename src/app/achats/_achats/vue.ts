@@ -12,30 +12,25 @@ import {
   type LigneListe,
   type Tri,
 } from "@/lib/calculs/achats";
-import { afficherNombre, type Cellule } from "@/lib/calculs/livraisons";
+import type { Cellule } from "@/lib/calculs/cellule";
+import { afficherNombre } from "@/lib/calculs/livraisons";
 import type { TableauStock } from "@/lib/calculs/stock";
-import { slugNom, type Aff } from "@/components/onglets";
-
-export type { Aff };
+import { AVERIF, nombreAff, PASTILLES, texteAff, type Aff, type Pastille } from "@/components/affichage";
+import { slugNom } from "@/components/onglets";
 
 const EUR = 2;
-const AVERIF: Aff = { texte: "à vérifier", aVerifier: true };
 
 /** Montant « 1 234,56 » (sans unité, comme la maquette) ; vide = « — ». */
-export function montantAff(c: Cellule): Aff {
-  const a = afficherNombre(c, EUR);
-  return { texte: a.texte, aVerifier: a.etat === "a-verifier" };
-}
+export const montantAff = (c: Cellule): Aff => nombreAff(c, EUR);
 
 // ---------- Filtres (colonne de gauche) ----------
 
-export type FiltreVue = { slug: string; cle: string; libelle: string; total: Aff; aVerifier: boolean };
+export type FiltreVue = { cle: string; libelle: string; total: Aff; aVerifier: boolean };
 
 /** Clé d'URL d'un groupe : « engrais », « composts-fientes », « travaux », « hors-culture », « tous », « a-verifier ». */
 export const slugFiltre = (cle: string) => (cle === TOUS ? TOUS : slugNom(cle, cle));
 
 const filtreVue = (g: GroupeAchats): FiltreVue => ({
-  slug: slugFiltre(g.cle),
   cle: g.cle,
   libelle: g.libelle,
   total: montantAff(g.totalEur),
@@ -84,15 +79,14 @@ export function allegerEcran(e: EcranAchats): EcranAchats {
 // ---------- Tableau des factures ----------
 
 /** Pastilles de la colonne Contenu (couleurs de la maquette ; Report stock en gris, type inconnu en rouge). */
-const PASTILLES: Record<string, { fond: string; texte: string }> = {
-  Intrants: { fond: "#DCFCE7", texte: "#14532D" },
-  Travaux: { fond: "#DCE7FD", texte: "#1E3A8A" },
-  "Frais généraux": { fond: "#FCF0C8", texte: "#713F12" },
-  "Report stock": { fond: "#E5E7EB", texte: "#374151" },
+const PASTILLE_DU_TYPE: Record<string, Pastille> = {
+  Intrants: PASTILLES.intrants,
+  Travaux: PASTILLES.travaux,
+  "Frais généraux": PASTILLES.fraisGeneraux,
+  "Report stock": PASTILLES.report,
 };
-const PASTILLE_AVERIF = { fond: "#FDE2E2", texte: "#A3231B" };
 
-export type PastilleVue = { texte: string; fond: string; couleur: string };
+export type PastilleVue = Pastille & { texte: string };
 
 export type LigneVueAchat = {
   id: string;
@@ -117,10 +111,8 @@ export type LigneVueAchat = {
 const enEuros = (c: Cellule) => `${afficherNombre(c, EUR).texte} €`;
 
 export function ligneVue({ facture: f, dontEur }: LigneListe, avecDont: boolean): LigneVueAchat {
-  const date: Aff = f.dateFr.aVerifier
-    ? AVERIF
-    : { texte: f.dateFr.valeur ?? "sans date", aVerifier: false };
-  const libelle: Aff = f.libelle.aVerifier ? AVERIF : { texte: f.libelle.valeur ?? "—", aVerifier: false };
+  const date = texteAff(f.dateFr, "sans date");
+  const libelle = texteAff(f.libelle);
   const total = montantAff(f.totalEur);
 
   const alertes: string[] = [];
@@ -143,10 +135,7 @@ export function ligneVue({ facture: f, dontEur }: LigneListe, avecDont: boolean)
     id: f.cle,
     date,
     libelle,
-    pastilles: f.types.map((t) => {
-      const p = PASTILLES[t] ?? PASTILLE_AVERIF;
-      return { texte: PASTILLES[t] ? t : "à vérifier", fond: p.fond, couleur: p.texte };
-    }),
+    pastilles: f.types.map((t) => (PASTILLE_DU_TYPE[t] ? { texte: t, ...PASTILLE_DU_TYPE[t] } : { texte: AVERIF.texte, ...PASTILLES.aVerifier })),
     contenu: f.contenu,
     alertes,
     dont: avecDont ? montantAff(dontEur) : null,
@@ -188,8 +177,8 @@ export function stockVue(t: TableauStock): StockVue {
     rien: close ? "Rien en stock au 30 juin" : "Rien en stock",
     lignes: t.lignes.map((l) => ({
       id: l.stockProduitId,
-      produit: l.produit.aVerifier ? AVERIF : { texte: l.produit.valeur ?? "—", aVerifier: false },
-      date: l.dateAchat.aVerifier ? AVERIF : { texte: l.dateAchat.valeur ?? "—", aVerifier: false },
+      produit: texteAff(l.produit),
+      date: texteAff(l.dateAchat),
       achete: montantAff(l.acheteEur),
       enStock: quantite(l.enStockQte, l.enStockEur, l.unite),
     })),

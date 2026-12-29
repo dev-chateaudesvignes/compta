@@ -33,31 +33,34 @@
  * - `usagesDeLaSortie(...)` → enregistrements Usages à écrire ; `prochainNumeroSortie(annee, usages)`.
  * - `sortiePourFormulaire(numeroSortie, usages, cultures)` → valeurs de départ de « Modifier l'usage ».
  *
- * Données imparfaites (convention de livraisons.ts) : une valeur « à vérifier » donne `{ valeur: null, aVerifier:
- * true }` et rend « à vérifier » les totaux qui en dépendent. Un lien vide n'est jamais supposé rempli. Rien ne plante.
+ * Données imparfaites : voir cellule.ts. Un lien vide n'est jamais supposé rempli. Rien ne plante.
  */
-import { auPlusFortReste } from "./prorata";
-import { proposerTextes } from "./recherche";
+import { A_VERIFIER, culturesAchat, type AchatCalc, type CultureAchat, type SyntheseAchatCalc } from "./achats";
 import {
-  A_VERIFIER,
-  culturesAchat,
-  normaliser,
-  type AchatCalc,
-  type CultureAchat,
-  type SyntheseAchatCalc,
-} from "./achats";
-import { nombreFr } from "./format";
-import {
+  commun,
+  COULEUR_INCONNUE,
   dateFr,
   estAVerifier,
   nombre,
+  parDate,
+  parOrdreDeCulture,
+  rangSuivant,
   somme,
+  texte,
+  texteAVerif,
+  val,
+  vide,
   type Cellule,
   type ChampsAVerifier,
   type Texte,
-} from "./livraisons";
+} from "./cellule";
+import { euros, nombreFr, quantiteFr } from "./format";
+import { auPlusFortReste } from "./prorata";
+import { normaliser, proposerTextes } from "./recherche";
 import {
   auCentime,
+  campagnePrecedenteCourte,
+  enCentimes as cts,
   erreursSortie,
   mouvementsDuStock,
   recalculerSorties,
@@ -70,8 +73,6 @@ import {
   type StockProduitCalc,
   type UsageStockCalc,
 } from "./stock";
-
-export type { Cellule, Texte };
 
 // ---------- Référentiels ----------
 
@@ -92,17 +93,6 @@ export const ORIGINES = {
   inconnue: A_VERIFIER,
 } as const;
 export type Origine = keyof typeof ORIGINES;
-
-/**
- * Campagne d'où vient un report de stock, en court : « 2024 / 2025 » → « 23/24 » (décision du 10/12).
- * Nom illisible → null (l'origine s'affiche alors « Report de stock » sans campagne).
- */
-export function campagnePrecedenteCourte(nomCampagne: string | undefined): string | null {
-  const m = nomCampagne?.match(/^\s*(\d{4})\s*\/\s*(\d{4})\s*$/);
-  if (!m) return null;
-  const deux = (a: number) => String(a % 100).padStart(2, "0");
-  return `${deux(Number(m[1]) - 1)}/${deux(Number(m[2]) - 1)}`;
-}
 
 /** Texte de l'origine d'un usage issu d'une ligne Report stock. */
 export function origineReport(nomCampagne: string | undefined): string {
@@ -139,20 +129,8 @@ export type SyntheseUsageCalc = SyntheseAchatCalc & {
 
 // ---------- Outils ----------
 
-const vide: Cellule = { valeur: null, aVerifier: false };
-const val = (valeur: number | null): Cellule => ({ valeur, aVerifier: false });
-const texte = (valeur: string | null | undefined): Texte => ({
-  valeur: valeur || null,
-  aVerifier: false,
-});
-const texteAVerif: Texte = { valeur: null, aVerifier: true };
-/** En centimes (entier). */
-const cts = (x: number) => Math.round(auCentime(x) * 100);
 /** En millièmes (quantités : 3 décimales en base). */
 const mil = (x: number) => Math.round(x * 1000);
-const quantiteFr = (x: number) =>
-  x.toLocaleString("fr-FR", { maximumFractionDigits: 3 });
-const euros = (x: number) => nombreFr(x, 2);
 
 // ---------- Écran : colonnes, lignes ----------
 
@@ -242,30 +220,16 @@ function colonnes(
   const parSurface = new Set(culturesAchat(synthese).map((c) => c.syntheseId));
   return synthese
     .filter((s) => parSurface.has(s.id) || avecUsage.has(s.id))
-    .sort(
-      (a, b) =>
-        (a.ordre ?? 999) - (b.ordre ?? 999) ||
-        (a.nomCulture ?? "").localeCompare(b.nomCulture ?? "", "fr"),
-    )
+    .sort(parOrdreDeCulture)
     .map((s) => ({
       syntheseId: s.id,
       nom:
         s.nomCulture && !estAVerifier(s, "nomCulture")
           ? s.nomCulture
           : A_VERIFIER,
-      couleur: s.couleur && !estAVerifier(s, "couleur") ? s.couleur : "#6B7280",
+      couleur: s.couleur && !estAVerifier(s, "couleur") ? s.couleur : COULEUR_INCONNUE,
       jachere: s.seLivre === false,
     }));
-}
-
-/** Valeur commune d'un champ texte des usages ; « à vérifier » si elle diffère. */
-function commun(
-  us: readonly UsageCalc[],
-  cle: "date" | "famille" | "sorte",
-): Texte {
-  if (us.some((u) => estAVerifier(u, cle))) return texteAVerif;
-  const valeurs = new Set(us.map((u) => u[cle] || ""));
-  return valeurs.size > 1 ? texteAVerif : texte([...valeurs][0]);
 }
 
 function origineDe(u: UsageCalc): { origine: Origine; cle: string } {
@@ -522,19 +486,11 @@ export function trierUsages(
   lignes: readonly LigneUsage[],
   tri: TriUsages,
 ): LigneUsage[] {
-  const date = (dir: 1 | -1) => (a: LigneUsage, b: LigneUsage) => {
-    const p = a.date.valeur;
-    const q = b.date.valeur;
-    if (p === q) return 0;
-    if (p === null) return 1;
-    if (q === null) return -1;
-    return dir * p.localeCompare(q);
-  };
   const montant = (l: LigneUsage) => l.totalEur.valeur ?? 0;
   const lib = (l: LigneUsage) => l.libelle.valeur ?? "";
   const cmp: Record<TriUsages, (a: LigneUsage, b: LigneUsage) => number> = {
-    "date-desc": date(-1),
-    "date-asc": date(1),
+    "date-desc": parDate(-1),
+    "date-asc": parDate(1),
     "montant-desc": (a, b) => montant(b) - montant(a),
     "montant-asc": (a, b) => montant(a) - montant(b),
     libelle: (a, b) => lib(a).localeCompare(lib(b), "fr"),
@@ -573,7 +529,7 @@ export function ongletsUsages(ecran: EcranUsages): OngletUsages[] {
     libelle,
     nbLignes: t.nbLignes,
     totalEur: t.totalEur,
-    sousTitre: `${texteNombreUsages(t.nbLignes)} · ${t.totalEur.aVerifier ? "à vérifier" : `${euros(t.totalEur.valeur ?? 0)} €`}`,
+    sousTitre: `${texteNombreUsages(t.nbLignes)} · ${t.totalEur.aVerifier ? "à vérifier" : `${euros(t.totalEur.valeur ?? 0)}`}`,
   });
   return [
     o(ecran.tous, TOUS, "Tous les usages"),
@@ -644,7 +600,7 @@ export function afficherMontantUsage(c: Cellule): AffichageUsage {
   if (c.aVerifier) return { texte: "à vérifier", etat: "a-verifier" };
   if (c.valeur === null || cts(c.valeur) === 0)
     return { texte: "—", etat: "vide" };
-  return { texte: euros(c.valeur), etat: "normal" };
+  return { texte: nombreFr(c.valeur, 2), etat: "normal" };
 }
 
 // ---------- Formulaire : produit en stock ----------
@@ -1112,12 +1068,7 @@ export function prochainNumeroSortie(
   usages: readonly { numeroSortie?: string }[],
 ): string {
   const prefixe = `S-${anneeRecolte}-`;
-  const n = usages
-    .map((u) => u.numeroSortie ?? "")
-    .filter((x) => x.startsWith(prefixe))
-    .map((x) => Number(x.slice(prefixe.length)))
-    .filter((x) => Number.isInteger(x));
-  return `${prefixe}${String(Math.max(0, ...n) + 1).padStart(4, "0")}`;
+  return `${prefixe}${String(rangSuivant(prefixe, usages.map((u) => u.numeroSortie))).padStart(4, "0")}`;
 }
 
 // ---------- Formulaire : Modifier l'usage ----------

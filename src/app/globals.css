@@ -24,7 +24,6 @@ body {
 .navlink { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 112px; min-height: 60px; padding: 4px 14px; border-radius: 12px; text-decoration: none; color: #fff; font-size: 18px; font-weight: 700; }
 a.navlink:hover { background: #2e6e45; color: #fff; }
 .navlink.on, .navlink.on:hover { background: #facc15; color: #1c2b22; }
-.navlink.inactif { opacity: 0.45; cursor: default; }
 .choix-campagne { margin-left: auto; position: relative; display: flex; align-items: center; gap: 12px; }
 .lab-camp { font-size: 18px; color: #fff; font-weight: 700; }
 .bouton-campagne { font: inherit; font-size: 21px; font-weight: 700; padding: 6px 14px; min-height: 54px; border: 3px solid #facc15; border-radius: 10px; background: #fff; color: #1c2b22; cursor: pointer; display: flex; align-items: center; gap: 10px; position: relative; z-index: 41; }
@@ -65,13 +64,29 @@ table.synthese { border-collapse: separate; border-spacing: 0; width: 100%; font
 .titre-bloc .fixe { display: block; padding: 8px 0; font-size: 22px; font-weight: 700; color: #14391f; }
 @media (max-width: 900px) { .synthese th, .synthese td { padding: 4px 8px; font-size: 16px; } }
 
+/* ---------- Tableaux des listes (Livraisons, Ventes, Achats, Usages, Admin) : règles communes ; le propre à chaque écran est plus bas ---------- */
+:is(.livraisons, .ventes, .achats, .usages, .admin) .averif { color: #a3231b; font-style: italic; }
+table:is(.tableau-livraisons, .tableau-ventes, .tableau-achats, .tableau-usages, .tableau-admin) { border-collapse: collapse; width: 100%; font-size: 18px; }
+:is(.tableau-livraisons, .tableau-ventes, .tableau-achats, .tableau-usages, .tableau-admin) th { position: sticky; top: 0; z-index: 1; background: #fff; text-align: right; font-size: 16px; color: #3f4e45; font-weight: 700; padding: 6px 10px; border-bottom: 2px solid #1c2b22; vertical-align: bottom; line-height: 1.2; }
+:is(.tableau-livraisons, .tableau-ventes, .tableau-achats, .tableau-usages, .tableau-admin) td { text-align: right; padding: 6px 10px; border-bottom: 1px solid #e2e5df; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:is(.tableau-livraisons, .tableau-ventes, .tableau-achats, .tableau-usages, .tableau-admin) :is(th, td):first-child { text-align: left; }
+:is(.tableau-livraisons, .tableau-ventes, .tableau-achats, .tableau-usages, .tableau-admin) td.b { font-weight: 700; }
+:is(.tableau-livraisons, .tableau-ventes, .tableau-achats, .tableau-usages, .tableau-admin) :is(th, td).obs { text-align: left; white-space: normal; min-width: 160px; }
+:is(.tableau-livraisons, .tableau-ventes, .tableau-achats, .tableau-usages, .tableau-admin) td.averif { font-size: 16px; }
+:is(.tableau-achats, .tableau-usages) td.libelle { font-weight: 700; }
+:is(.tableau-ventes, .tableau-usages) td.mut { color: #6a766e; }
+:is(.tableau-achats, .tableau-usages, .tableau-admin) td.actions { position: relative; width: 56px; height: 57px; box-sizing: border-box; }
+:is(.tableau-livraisons, .tableau-usages, .tableau-admin) tr.total { background: #1f5130; color: #fff; font-weight: 700; }
+.tableau-usages tr.total td.jaune { color: #facc15; }
+:is(.tableau-livraisons, .tableau-usages, .tableau-admin) tr.total td.averif { color: #ffb4ab; }
+
 /* ---------- Écran Livraisons (docs/maquettes/Livraisons.dc.html) ---------- */
-.entete-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-.entete-ligne h1 { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700; }
+.entete-ligne, .entete-formulaire { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.entete-ligne h1, .entete-formulaire h1 { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700; }
 .bouton-nouveau { text-decoration: none; font-size: 21px; font-weight: 700; display: inline-flex; align-items: center; gap: 10px; min-height: 54px; padding: 4px 26px; border-radius: 14px; background: #15803d; color: #fff; box-shadow: 0 4px 0 #0b4f25; }
 .bouton-nouveau .plus { font-size: 30px; line-height: 1; }
-/* Action pas encore construite : visible, pas cliquable (comme .navlink.inactif). */
-.livraisons .inactif, .ventes .inactif, .achats .inactif, .usages .inactif { opacity: 0.45; cursor: default; }
+/* Action indisponible : visible, pas cliquable. */
+:is(.livraisons, .ventes, .achats, .usages, .admin) .inactif { opacity: 0.45; cursor: default; }
 
 .onglets-culture { display: flex; flex-wrap: wrap; gap: 10px; }
 .ctab { color: #1c2b22; text-decoration: none; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 190px; min-height: 64px; box-sizing: border-box; padding: 8px 18px; border: 3px solid #c9cec6; border-radius: 14px; background: #fff; text-align: left; }
@@ -82,24 +97,14 @@ table.synthese { border-collapse: separate; border-spacing: 0; width: 100%; font
 .ctab-sous { font-size: 17px; color: #3f4e45; }
 
 .cadre-culture { background: #fff; border: 4px solid; border-radius: 16px; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
-.titre-culture { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
-.titre-culture h2 { margin: 0; font-size: 24px; font-weight: 700; }
+.titre-culture, .titre-liste { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
+.titre-culture h2, .titre-liste h2 { margin: 0; font-size: 24px; font-weight: 700; }
 .titre-culture > span { font-size: 19px; font-weight: 700; }
 .cadre-culture .aucune { margin: 0; padding: 24px; text-align: center; background: #f6f4ee; border-radius: 12px; }
 .titre-rendement { margin: 10px 0 0; font-size: 22px; font-weight: 700; }
 .cadre-culture .formule { font-size: 15px; color: #3f4e45; }
 
-table.tableau-livraisons { border-collapse: collapse; width: 100%; font-size: 18px; }
-.tableau-livraisons th { position: sticky; top: 0; z-index: 1; background: #fff; text-align: right; font-size: 16px; color: #3f4e45; font-weight: 700; padding: 6px 10px; border-bottom: 2px solid #1c2b22; vertical-align: bottom; line-height: 1.2; }
-.tableau-livraisons td { text-align: right; padding: 6px 10px; border-bottom: 1px solid #e2e5df; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tableau-livraisons th:first-child, .tableau-livraisons td:first-child { text-align: left; }
-.tableau-livraisons td.b { font-weight: 700; }
-.tableau-livraisons td.obs, .tableau-livraisons th.obs { text-align: left; white-space: normal; min-width: 160px; }
-.tableau-livraisons .averif, .livraisons .averif { color: #a3231b; font-style: italic; }
-.tableau-livraisons td.averif { font-size: 16px; }
 .tableau-livraisons td.sans-champ { font-style: italic; }
-.tableau-livraisons tr.total { background: #1f5130; color: #fff; font-weight: 700; }
-.tableau-livraisons tr.total td.averif { color: #ffb4ab; }
 .tableau-livraisons td.actions { position: relative; width: 64px; }
 
 .dots { font: inherit; width: 48px; height: 44px; border: 2px solid transparent; border-radius: 10px; background: none; color: #1c2b22; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative; z-index: 5; }
@@ -127,18 +132,9 @@ button.mi:hover { background: #f1f4ef; }
 .bouton-modifier { text-decoration: none; font-size: 20px; font-weight: 700; min-height: 54px; box-sizing: border-box; padding: 4px 24px; border-radius: 14px; background: #15803d; color: #fff; display: inline-flex; align-items: center; }
 
 /* ---------- Écran Ventes (docs/maquettes/Ventes.dc.html) : onglets, cadre, menu ⋯ = ceux de Livraisons ---------- */
-.ventes .averif { color: #a3231b; font-style: italic; }
 .boutons-entete { display: flex; flex-wrap: wrap; gap: 14px; }
 .bouton-nouveau.secondaire { background: #fff; color: #14532d; border: 3px solid #15803d; }
 
-table.tableau-ventes { border-collapse: collapse; width: 100%; font-size: 18px; }
-.tableau-ventes th { position: sticky; top: 0; z-index: 1; background: #fff; text-align: right; font-size: 16px; color: #3f4e45; font-weight: 700; padding: 6px 10px; border-bottom: 2px solid #1c2b22; vertical-align: bottom; line-height: 1.2; }
-.tableau-ventes td { text-align: right; padding: 6px 10px; border-bottom: 1px solid #e2e5df; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tableau-ventes th:first-child, .tableau-ventes td:first-child { text-align: left; }
-.tableau-ventes td.b { font-weight: 700; }
-.tableau-ventes td.mut { color: #6a766e; }
-.tableau-ventes td.obs, .tableau-ventes th.obs { text-align: left; white-space: normal; min-width: 160px; }
-.tableau-ventes td.averif { font-size: 16px; }
 .tableau-ventes td.actions { position: relative; width: 56px; }
 .part-vendue { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; width: 160px; }
 .barre-part { display: inline-block; width: 90px; height: 14px; background: #e5e7eb; border-radius: 7px; overflow: hidden; }
@@ -146,7 +142,6 @@ table.tableau-ventes { border-collapse: collapse; width: 100%; font-size: 18px; 
 .part-vendue b { display: inline-block; width: 56px; text-align: right; }
 
 /* ---------- Écran Achats (docs/maquettes/Achats.dc.html) : bouton « + », menu ⋯ = ceux de Livraisons ---------- */
-.achats .averif { color: #a3231b; font-style: italic; }
 .achats-corps { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
 .achats .panneau { background: #fff; border: 2px solid #d5d9d2; border-radius: 16px; display: flex; flex-direction: column; box-sizing: border-box; }
 .achats .familles { flex: 1 1 320px; max-width: 400px; padding: 12px 14px; gap: 6px; }
@@ -158,10 +153,8 @@ table.tableau-ventes { border-collapse: collapse; width: 100%; font-size: 18px; 
 .fam.averif > span { color: #a3231b; font-weight: 700; }
 .achats-droite { flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .achats .liste-achats { padding: 12px 16px 16px; gap: 8px; }
-.titre-liste { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
-.titre-liste h2 { margin: 0; font-size: 24px; font-weight: 700; }
 .titre-liste > span { font-size: 18px; color: #3f4e45; }
-.liste-achats .aucune { margin: 0; padding: 20px; text-align: center; background: #f6f4ee; border-radius: 12px; }
+:is(.liste-achats, .liste-usages, .admin-panneau) .aucune { margin: 0; padding: 20px; text-align: center; background: #f6f4ee; border-radius: 12px; }
 .recherche-tri { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .champ-recherche { flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; }
 .champ-tri { display: flex; flex-direction: column; gap: 4px; }
@@ -169,48 +162,23 @@ table.tableau-ventes { border-collapse: collapse; width: 100%; font-size: 18px; 
 .champ-recherche input { font: inherit; font-size: 19px; min-height: 50px; padding: 4px 14px; border: 2px solid #6a766e; border-radius: 10px; box-sizing: border-box; background: #fff; }
 .champ-tri select { font: inherit; font-size: 19px; font-weight: 700; min-height: 50px; padding: 4px 12px; border: 2px solid #6a766e; border-radius: 10px; background: #fff; color: #1c2b22; }
 
-table.tableau-achats { border-collapse: collapse; width: 100%; font-size: 18px; }
-.tableau-achats th { position: sticky; top: 0; z-index: 1; background: #fff; text-align: right; font-size: 16px; color: #3f4e45; font-weight: 700; padding: 6px 10px; border-bottom: 2px solid #1c2b22; vertical-align: bottom; line-height: 1.2; }
-.tableau-achats td { text-align: right; padding: 6px 10px; border-bottom: 1px solid #e2e5df; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tableau-achats th:first-child, .tableau-achats td:first-child { text-align: left; }
-.tableau-achats td.b { font-weight: 700; }
-.tableau-achats td.obs, .tableau-achats th.obs { text-align: left; white-space: normal; min-width: 160px; }
-.tableau-achats td.libelle { font-weight: 700; }
-.tableau-achats td.averif { font-size: 16px; }
-.tableau-achats td.actions { position: relative; width: 56px; height: 57px; box-sizing: border-box; }
 .pill2 { display: inline-block; font-size: 15px; font-weight: 700; padding: 1px 9px; border-radius: 999px; margin: 1px 4px 1px 0; }
 .tableau-achats .contenu { display: block; font-size: 16px; color: #3f4e45; }
 .tableau-achats .contenu.alerte { color: #a3231b; font-weight: 700; font-style: italic; }
 
 /* ---------- Écran Usages (docs/maquettes/Usages.dc.html) : bouton « + », onglets, recherche / tri, menu ⋯ = ceux d'Achats ---------- */
-.usages .averif { color: #a3231b; font-style: italic; }
 .usages button.ctab { font: inherit; }
 .usages .ctab.on { border-color: #1c2b22; background: #f1f4ef; }
 .alerte-usages { margin: 0; font-size: 18px; font-weight: 700; color: #a3231b; font-style: italic; }
 .usages .liste-usages { background: #fff; border: 2px solid #d5d9d2; border-radius: 16px; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
-.liste-usages .aucune { margin: 0; padding: 20px; text-align: center; background: #f6f4ee; border-radius: 12px; }
 
-table.tableau-usages { border-collapse: collapse; width: 100%; font-size: 17px; }
-.tableau-usages th { position: sticky; top: 0; z-index: 1; background: #fff; text-align: right; font-size: 16px; color: #3f4e45; font-weight: 700; padding: 6px 10px; border-bottom: 2px solid #1c2b22; vertical-align: bottom; line-height: 1.2; }
-.tableau-usages td { text-align: right; padding: 6px 10px; border-bottom: 1px solid #e2e5df; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tableau-usages th:first-child, .tableau-usages td:first-child { text-align: left; }
-.tableau-usages td.b { font-weight: 700; }
-.tableau-usages td.mut { color: #6a766e; }
-.tableau-usages td.obs, .tableau-usages th.obs { text-align: left; white-space: normal; min-width: 160px; }
-.tableau-usages td.libelle { font-weight: 700; }
-.tableau-usages td.averif { font-size: 16px; }
+table.tableau-usages { font-size: 17px; }
 .tableau-usages th .pastille { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; }
 .tableau-usages .origine { display: block; font-size: 15px; color: #3f4e45; }
-.tableau-usages td.actions { position: relative; width: 56px; height: 57px; box-sizing: border-box; }
-.tableau-usages tr.total { background: #1f5130; color: #fff; font-weight: 700; }
 .tableau-usages tr.total td { border-bottom: 0; }
-.tableau-usages tr.total td.jaune { color: #facc15; }
-.tableau-usages tr.total td.averif { color: #ffb4ab; }
 
 /* ---------- Écran Admin (docs/maquettes/Admin.dc.html) : menu ⋯ = celui de Livraisons ; lecture seule ---------- */
 .admin .contenu { gap: 0; }
-.admin .inactif { opacity: 0.45; cursor: default; }
-.admin .averif { color: #a3231b; font-style: italic; }
 .admin .mut { color: #6a766e; }
 .admin-entete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; border-bottom: 3px solid #1c2b22; }
 .admin-entete h1 { margin: 0 0 10px; font-size: 32px; line-height: 1.15; font-weight: 700; }
@@ -222,7 +190,6 @@ table.tableau-usages { border-collapse: collapse; width: 100%; font-size: 17px; 
 .admin-panneau h2 { margin: 0; font-size: 24px; font-weight: 700; }
 .admin-titre p { margin: 0; font-size: 17px; color: #3f4e45; }
 .admin-panneau h3 { margin: 0 0 6px; font-size: 21px; font-weight: 700; }
-.admin-panneau .aucune { margin: 0; padding: 20px; text-align: center; background: #f6f4ee; border-radius: 12px; }
 .btn2 { font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; box-sizing: border-box; padding: 4px 16px; border: 2px solid #1c2b22; border-radius: 12px; background: #fff; color: #1c2b22; text-decoration: none; display: inline-flex; align-items: center; }
 .btn2.ajouter-ligne { margin-top: 10px; border-style: dashed; }
 .admin-corps { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
@@ -231,16 +198,6 @@ table.tableau-usages { border-collapse: collapse; width: 100%; font-size: 17px; 
 .ld.on { border: 3px solid #15803d; background: #dcfce7; padding: 3px 11px; }
 .admin-droite { flex: 999 1 600px; min-width: 0; }
 
-table.tableau-admin { border-collapse: collapse; width: 100%; font-size: 18px; }
-.tableau-admin th { position: sticky; top: 0; z-index: 1; background: #fff; text-align: right; font-size: 16px; color: #3f4e45; font-weight: 700; padding: 6px 10px; border-bottom: 2px solid #1c2b22; vertical-align: bottom; line-height: 1.2; }
-.tableau-admin td { text-align: right; padding: 6px 10px; border-bottom: 1px solid #e2e5df; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tableau-admin th:first-child, .tableau-admin td:first-child { text-align: left; }
-.tableau-admin td.b { font-weight: 700; }
-.tableau-admin td.obs, .tableau-admin th.obs { text-align: left; white-space: normal; min-width: 160px; }
-.tableau-admin td.averif { font-size: 16px; }
-.tableau-admin td.actions { position: relative; width: 56px; height: 57px; box-sizing: border-box; }
-.tableau-admin tr.total { background: #1f5130; color: #fff; font-weight: 700; }
-.tableau-admin tr.total td.averif { color: #ffb4ab; }
 .admin .menu-actions { min-width: 240px; }
 .mi.bloque { color: #6a766e; cursor: not-allowed; flex-direction: column; align-items: flex-start; gap: 0; white-space: normal; }
 .mi.bloque .raison { font-size: 15px; font-weight: 400; }
@@ -262,7 +219,6 @@ table.tableau-admin { border-collapse: collapse; width: 100%; font-size: 18px; }
 .detail-controle .titre-erreurs { margin-top: 6px; color: #7f1d1d; }
 .detail-controle .croix { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 2px solid #1c2b22; border-radius: 10px; background: #fff; color: #1c2b22; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .tableau-admin tr.erreur { background: #fde2e2; }
-.valeur-lecture { font-size: 18px; font-weight: 700; }
 .message-ligne { display: block; font-size: 15px; font-weight: 700; color: #a3231b; white-space: normal; }
 .culture-ligne { display: inline-flex; align-items: center; gap: 8px; }
 .tableau-admin .pastille { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 4px; }
@@ -301,8 +257,6 @@ table.tableau-admin { border-collapse: collapse; width: 100%; font-size: 18px; }
 .onglets-achats .ctab { --c: #1f5130; }
 
 /* ---------- Formulaires (maquettes Nouvelle… / Modifier… .dc.html) ---------- */
-.entete-formulaire { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-.entete-formulaire h1 { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700; }
 .campagne-formulaire { margin: 4px 0 0; font-size: 19px; font-weight: 700; color: #14532d; }
 .annuler { font-size: 20px; font-weight: 700; color: #1c2b22; text-decoration: underline; text-underline-offset: 4px; min-height: 54px; display: inline-flex; align-items: center; gap: 8px; }
 .annuler:hover { color: #1f4d2c; }
@@ -583,3 +537,40 @@ main.contenu { padding-bottom: 110px; }
 .fenetre-signalement textarea { font-weight: 400; line-height: 1.4; resize: vertical; }
 /* Petit écran : « Envoyer » reste visible quand la fenêtre défile. */
 .fenetre-signalement form .boutons-detail { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 10px 0 20px; background: #fff; }
+
+/* ---------- Barre du haut toujours visible ; les en-têtes de tableau s'arrêtent dessous ---------- */
+@media (min-width: 901px) {
+  :root { --barre: 140px; } /* menu sur deux lignes */
+  html { scroll-padding-top: calc(var(--barre) + 50px); }
+  .barre { position: sticky; top: 0; }
+  :is(.tableau-livraisons, .tableau-ventes, .tableau-achats, .tableau-usages, .tableau-admin, .tableau-historique) th { top: var(--barre); }
+}
+
+@media (min-width: 1100px) { :root { --barre: 80px; } }
+
+/* ---------- Historique (Synthèse) ---------- */
+.choix-historique { display: flex; flex-wrap: wrap; gap: 10px; }
+.choix-historique .bouton-culture { min-height: 54px; padding: 4px 18px; }
+.choix-historique .bouton-culture.on { border-color: #1c2b22; background: #1c2b22; color: #fff; }
+.graphiques { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.graphique { margin: 0; background: #fff; border: 2px solid #d5d9d2; border-radius: 16px; padding: 14px 18px 8px; }
+.graphique figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
+.graphique h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.graphique .lecture { font-size: 18px; color: #3f4e45; }
+.graphique .lecture b { font-size: 24px; color: #1c2b22; }
+.graphique svg { display: block; width: 100%; height: auto; }
+.graphique text { font-size: 15px; fill: #3f4e45; font-variant-numeric: tabular-nums; }
+.graphique text.on { font-weight: 700; fill: #1c2b22; }
+.graphique .grille { stroke: #e2e5df; stroke-width: 1; }
+.graphique .zero { stroke: #6a766e; stroke-width: 1; }
+.graphique .positif { fill: #15803d; }
+.graphique .negatif { fill: #b91c1c; }
+.graphique .bande { fill: transparent; }
+.graphique .bande.on { fill: #f1f4ef; }
+.cadre-historique { background: #fff; border: 2px solid #d5d9d2; border-radius: 16px; padding: 4px 8px 8px; }
+table.tableau-historique { border-collapse: collapse; width: 100%; font-size: 19px; }
+.tableau-historique th { position: sticky; z-index: 1; background: #fff; text-align: right; font-size: 17px; color: #3f4e45; padding: 8px 10px; border-bottom: 2px solid #1c2b22; vertical-align: bottom; }
+.tableau-historique td { text-align: right; padding: 7px 10px; border-bottom: 1px solid #e2e5df; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tableau-historique :is(th, td):first-child { text-align: left; }
+.tableau-historique .neg, .tableau-historique .averif { color: #a3231b; }
+@media (max-width: 900px) { .graphiques { grid-template-columns: minmax(0, 1fr); } .graphique { overflow-x: auto; } .graphique svg { min-width: 560px; } }

@@ -9,7 +9,8 @@
  * - nombres à la française ; illisible, négatif, ou pourcentage > 100 : case en rouge.
  */
 import { z } from "zod";
-import { dateDansUneCampagne, dateValide, MESSAGE_DATE_HORS_CAMPAGNES, type CampagneDatee } from "@/lib/calculs/dates";
+import { idAirtable } from "@/lib/airtable/id";
+import { bandeauCases, erreurDate, MESSAGE_DATE_INVALIDE, tape, type ContexteDate } from "./saisie";
 import {
   champsDuFormulaire,
   lireNombreFr,
@@ -42,7 +43,7 @@ export const MESSAGES = {
   numeroBl: "Indiquez le n° du bon.",
   poidsBrutKg: "Le poids brut ne peut pas être vide ou à 0.",
   poidsNetKg: "Le poids net ne peut pas être vide ou à 0.",
-  dateInvalide: "Cette date n'existe pas.",
+  dateInvalide: MESSAGE_DATE_INVALIDE,
   illisible: "Tapez un nombre, par exemple 12,5.",
   negatif: "Ce nombre ne peut pas être négatif.",
   pctTropGrand: "Un pourcentage ne dépasse pas 100.",
@@ -70,8 +71,8 @@ const nbFacultatif = nb.nullable();
 
 /** Schéma d'ÉCRITURE strict : ce qui part vers Airtable (clé absente = champ non affiché, jamais écrit). */
 export const livraisonEcrite = z.strictObject({
-  syntheseId: z.string().regex(/^rec[A-Za-z0-9]{14}$/),
-  assolementId: z.string().regex(/^rec[A-Za-z0-9]{14}$/).nullable(),
+  syntheseId: idAirtable,
+  assolementId: idAirtable.nullable(),
   date: z.iso.date(),
   numeroBl: z.string().min(1),
   poidsBrutKg: nb.positive(),
@@ -95,20 +96,14 @@ export type Erreurs = Partial<Record<CleChampLivraison | "cultureId" | "assoleme
 
 export type Resultat = { ok: true; valeurs: LivraisonEcrite } | { ok: false; erreurs: Erreurs };
 
-const texte = (s: string | undefined) => (s ?? "").trim();
-
 /** Données de la base utiles aux contrôles (absentes = contrôle non fait). */
-export type ContexteLivraison = {
-  /** Une date n'est acceptée que dans une campagne existante (décision du 15/12/2026)… */
-  campagnes?: readonly CampagneDatee[];
-  /** … sauf celle déjà enregistrée, si on ne la change pas. */
-  dateActuelle?: string;
+export type ContexteLivraison = ContexteDate & {
   /** N° de bon enregistré : gardé tel quel s'il n'est pas changé (les bons RECONST-… ont des minuscules). */
   numeroActuel?: string;
 };
 
 /** Majuscules et minuscules = même bon (décision du 15/12/2026). */
-export const memeBon = (a: string | undefined, b: string | undefined) => texte(a).toUpperCase() === texte(b).toUpperCase();
+export const memeBon = (a: string | undefined, b: string | undefined) => tape(a).toUpperCase() === tape(b).toUpperCase();
 
 /** Lit et contrôle la saisie. `choix` = cultures proposées dans la campagne. */
 export function validerLivraison(saisie: SaisieBrute, choix: readonly ChoixCulture[], ctx: ContexteLivraison = {}): Resultat {
@@ -121,7 +116,7 @@ export function validerLivraison(saisie: SaisieBrute, choix: readonly ChoixCultu
 
   for (const k of affiches) {
     if (!estNombre(k)) continue;
-    const brut = texte(saisie[k]);
+    const brut = tape(saisie[k]);
     if (brut === "") {
       nombres[k] = null;
       continue;
@@ -147,11 +142,10 @@ export function validerLivraison(saisie: SaisieBrute, choix: readonly ChoixCultu
   if (affiches.includes("orgettesKg")) nombres.orgettesKg = retenues.orgettesKg;
 
   // Obligatoires (vide ou à 0) ; une erreur déjà posée (illisible, négatif) reste prioritaire.
-  const date = texte(saisie.date);
-  if (!date) erreurs.date = MESSAGES.date;
-  else if (!dateValide(date)) erreurs.date = MESSAGES.dateInvalide;
-  else if (ctx.campagnes && date !== ctx.dateActuelle && !dateDansUneCampagne(ctx.campagnes, date)) erreurs.date = MESSAGE_DATE_HORS_CAMPAGNES;
-  const numeroBl = ctx.numeroActuel && memeBon(saisie.numeroBl, ctx.numeroActuel) ? ctx.numeroActuel : texte(saisie.numeroBl).toUpperCase();
+  const date = tape(saisie.date);
+  const erreurDeDate = date ? erreurDate(date, ctx) : MESSAGES.date;
+  if (erreurDeDate) erreurs.date = erreurDeDate;
+  const numeroBl = ctx.numeroActuel && memeBon(saisie.numeroBl, ctx.numeroActuel) ? ctx.numeroActuel : tape(saisie.numeroBl).toUpperCase();
   if (!numeroBl) erreurs.numeroBl = MESSAGES.numeroBl;
   for (const k of ["poidsBrutKg", "poidsNetKg"] as const) {
     if (!erreurs[k] && !nombres[k]) erreurs[k] = MESSAGES[k];
@@ -161,7 +155,7 @@ export function validerLivraison(saisie: SaisieBrute, choix: readonly ChoixCultu
   if (!erreurs.poidsCalibreKg && net && calibre && calibre > net && affiches.includes("poidsCalibreKg"))
     erreurs.poidsCalibreKg = MESSAGES.calibreTropGrand;
 
-  const assolementId = texte(saisie.assolementId) || null;
+  const assolementId = tape(saisie.assolementId) || null;
   if (assolementId && !culture.assolementIds.includes(assolementId)) erreurs.assolementId = MESSAGES.champ;
 
   if (Object.keys(erreurs).length > 0) return { ok: false, erreurs };
@@ -170,7 +164,7 @@ export function validerLivraison(saisie: SaisieBrute, choix: readonly ChoixCultu
   for (const k of affiches) {
     if (k === "date" || k === "numeroBl") continue;
     if (estNombre(k)) valeurs[k] = nombres[k] ?? null;
-    else valeurs[k] = texte(saisie[k]) || null;
+    else valeurs[k] = tape(saisie[k]) || null;
   }
   return { ok: true, valeurs: livraisonEcrite.parse(valeurs) };
 }
@@ -183,7 +177,7 @@ export function messageBandeau(erreurs: Erreurs): string {
     return n > 1
       ? `${n} champs obligatoires sont vides ou à 0 : corrigez les cases en rouge.`
       : "1 champ obligatoire est vide ou à 0 : corrigez la case en rouge.";
-  return n > 1 ? `${n} cases sont à corriger : voyez les cases en rouge.` : "1 case est à corriger : voyez la case en rouge.";
+  return bandeauCases(n);
 }
 
 /** Valeur d'un nombre déjà enregistré, prête à être modifiée (« 12,5 » ; pas d'arrondi : rien ne change sans le vouloir). */

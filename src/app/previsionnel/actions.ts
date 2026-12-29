@@ -1,24 +1,23 @@
 "use server";
 /** Budgets prévisionnels : créer, enregistrer, supprimer. Chaque action vérifie la session et relit la base. */
 import { z } from "zod";
+import { estIdAirtable, idAirtable } from "@/lib/airtable/id";
 import { exigerSession } from "@/lib/auth/session";
 import { actualiserBudget, creerBudget, enregistrerBudget, lireBudget, supprimerBudget } from "@/lib/donnees/budget";
-import { chargerCampagnes, slugCampagne } from "@/lib/donnees/campagnes";
+import { campagneDuSlug, chargerCampagnes } from "@/lib/donnees/campagnes";
 import { saisieBudgetSchema, validerBudget, type ErreursBudget } from "@/lib/formulaires/budget";
+import { MSG_PANNE, MSG_SUPPRESSION_PARTIELLE, refus, type ResultatSimple } from "@/lib/formulaires/resultats";
 import { logError } from "@/lib/logger";
 
-const MSG_PANNE = "L'enregistrement n'a pas marché, rien n'a été changé. Réessayez dans un moment.";
 const MSG_PARTIEL = "L'enregistrement s'est arrêté en route. Cliquez de nouveau sur « Enregistrer le budget » pour le terminer.";
 const MSG_CREATION = "Le nouveau budget n'est pas terminé. Cliquez de nouveau sur « + Nouveau budget ».";
 const MSG_DISPARU = "Ce budget n'existe plus : il a peut-être été supprimé.";
-
-const recId = z.string().regex(/^rec[A-Za-z0-9]{14}$/);
 
 export type ResultatCreation = { ok: true; id: string } | { ok: false; message: string };
 const entreeCreation = z.strictObject({
   campagne: z.string().max(40),
   /** Budgets affichés. */
-  connus: z.array(recId).max(500),
+  connus: z.array(idAirtable).max(500),
   reprise: z.strictObject({ ecouleMs: z.number().min(0).max(7 * 86_400_000) }).optional(),
 });
 
@@ -27,7 +26,7 @@ export async function creerBudgetAction(brut: z.input<typeof entreeCreation>): P
   const e = entreeCreation.safeParse(brut);
   if (!e.success) return { ok: false, message: MSG_PANNE };
   try {
-    const campagne = (await chargerCampagnes()).find((c) => slugCampagne(c.nom!) === e.data.campagne);
+    const campagne = campagneDuSlug(await chargerCampagnes(), e.data.campagne);
     if (!campagne) return { ok: false, message: MSG_PANNE };
     return { ok: true, id: await creerBudget(campagne, e.data) };
   } catch (err) {
@@ -37,19 +36,19 @@ export async function creerBudgetAction(brut: z.input<typeof entreeCreation>): P
 }
 
 export type ResultatBudget = { ok: true } | { ok: false; erreurs: ErreursBudget; bandeau: string };
-const entree = z.strictObject({ id: recId, saisie: saisieBudgetSchema });
+const entree = z.strictObject({ id: idAirtable, saisie: saisieBudgetSchema });
 
 export async function enregistrerBudgetAction(brut: z.input<typeof entree>): Promise<ResultatBudget> {
   await exigerSession();
   const e = entree.safeParse(brut);
-  if (!e.success) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+  if (!e.success) return refus(MSG_PANNE);
   let ecritureCommencee = false;
   try {
     const budget = await lireBudget(e.data.id);
-    if (!budget) return { ok: false, erreurs: {}, bandeau: MSG_DISPARU };
+    if (!budget) return refus(MSG_DISPARU);
     const toutes = await chargerCampagnes();
     const campagne = toutes.find((c) => c.id === budget.campagne);
-    if (!campagne) return { ok: false, erreurs: {}, bandeau: MSG_PANNE };
+    if (!campagne) return refus(MSG_PANNE);
     const r = validerBudget(e.data.saisie, campagne.synthese);
     if (!r.ok) return r;
     ecritureCommencee = true;
@@ -57,13 +56,13 @@ export async function enregistrerBudgetAction(brut: z.input<typeof entree>): Pro
     return { ok: true };
   } catch (err) {
     logError("budget.enregistrer", err, { id: e.data.id });
-    return { ok: false, erreurs: {}, bandeau: ecritureCommencee ? MSG_PARTIEL : MSG_PANNE };
+    return refus(ecritureCommencee ? MSG_PARTIEL : MSG_PANNE);
   }
 }
 
-export async function actualiserBudgetAction(id: string): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function actualiserBudgetAction(id: string): Promise<ResultatSimple> {
   await exigerSession();
-  if (!recId.safeParse(id).success) return { ok: false, message: MSG_PANNE };
+  if (!estIdAirtable(id)) return { ok: false, message: MSG_PANNE };
   try {
     const budget = await lireBudget(id);
     if (!budget) return { ok: false, message: MSG_DISPARU };
@@ -78,9 +77,9 @@ export async function actualiserBudgetAction(id: string): Promise<{ ok: true } |
   }
 }
 
-export async function supprimerBudgetAction(id: string): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function supprimerBudgetAction(id: string): Promise<ResultatSimple> {
   await exigerSession();
-  if (!recId.safeParse(id).success) return { ok: false, message: MSG_PANNE };
+  if (!estIdAirtable(id)) return { ok: false, message: MSG_PANNE };
   try {
     const budget = await lireBudget(id);
     if (!budget) return { ok: true }; // déjà supprimé (réponse perdue, autre onglet)
@@ -90,6 +89,6 @@ export async function supprimerBudgetAction(id: string): Promise<{ ok: true } | 
     return { ok: true };
   } catch (err) {
     logError("budget.supprimer", err, { id });
-    return { ok: false, message: "La suppression s'est arrêtée en route. Cliquez de nouveau sur « Oui, supprimer » pour la terminer." };
+    return { ok: false, message: MSG_SUPPRESSION_PARTIELLE };
   }
 }

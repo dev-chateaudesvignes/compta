@@ -4,7 +4,7 @@
  * dans le bandeau), et un nouvel essai après une réponse perdue ne crée pas de doublon.
  */
 import { unstable_rethrow } from "next/navigation";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import type { Essais } from "@/lib/formulaires/essais";
 
 const HORS_LIGNE = "Pas de connexion internet. Votre saisie est toujours là : réessayez quand la connexion est revenue.";
@@ -50,4 +50,51 @@ export function useEssais<S>() {
     else if (r.incertain) ref.current = { depuis: ref.current?.depuis ?? debut, saisies: [...(ref.current?.saisies ?? []), saisie].slice(-5) };
   }, []);
   return { joindre, noter };
+}
+
+type Reponse = { ok: true } | { ok: false; erreurs: object; bandeau: string | null; incertain?: boolean; aConfirmer?: boolean };
+type Refus<R> = Extract<R, { ok: false }>;
+
+/** Enregistrement d'un formulaire `S` : erreurs, bandeau, envoi unique (double clic) et reprise des essais. */
+export function useEnregistrement<S, R extends Reponse>() {
+  const [erreurs, setErreurs] = useState<Refus<R>["erreurs"]>({});
+  const [bandeau, setBandeau] = useState<string | null>(null);
+  const [enCours, demarrer] = useTransition();
+  const essais = useEssais<S>();
+
+  const effacerErreurs = () => {
+    setErreurs({});
+    setBandeau(null);
+  };
+
+  function envoyer(o: {
+    saisie: S;
+    action: (saisie: S, essais: Essais<S> | undefined) => Promise<R>;
+    reussi: (r: Extract<R, { ok: true }>) => void;
+    refuse?: (r: Refus<R>) => void;
+    /** Le serveur n'a rien écrit et attend une confirmation (`aConfirmer`). */
+    aConfirmer?: () => void;
+  }) {
+    if (enCours) return;
+    demarrer(async () => {
+      const debut = Date.now();
+      const r = await appeler<Reponse>(
+        () => o.action(o.saisie, essais.joindre()),
+        (message) => ({ ok: false, erreurs: {}, bandeau: message, incertain: true }),
+      );
+      essais.noter(o.saisie, debut, r);
+      if (r.ok) {
+        effacerErreurs();
+        o.reussi(r as Extract<R, { ok: true }>);
+        return;
+      }
+      setErreurs(r.erreurs);
+      setBandeau(r.bandeau);
+      if (r.aConfirmer) return o.aConfirmer?.();
+      o.refuse?.(r as Refus<R>);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  return { erreurs, setErreurs, bandeau, setBandeau, effacerErreurs, enCours, demarrer, envoyer };
 }

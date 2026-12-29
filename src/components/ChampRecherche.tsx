@@ -5,8 +5,7 @@
  * qu'on appuie sur Entrée ou sur la loupe. Vider le champ ré-affiche tout de suite toute la liste.
  */
 import { useId, useState } from "react";
-
-const classe = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ") || undefined;
+import { classe } from "./affichage";
 
 export function ChampRecherche({
   id,
@@ -119,6 +118,20 @@ export function ChampRecherche({
           </ul>
         )}
       </div>
+    </div>
+  );
+}
+
+/** « Trier par » à droite de la recherche. */
+export function ChampTri<T extends string>({ tri, tris, changer }: { tri: T; tris: readonly { cle: T; libelle: string }[]; changer: (t: T) => void }) {
+  return (
+    <div className="champ-tri">
+      <label htmlFor="tri">Trier par</label>
+      <select id="tri" value={tri} onChange={(e) => changer(e.target.value as T)}>
+        {tris.map((o) => (
+          <option key={o.cle} value={o.cle}>{o.libelle}</option>
+        ))}
+      </select>
     </div>
   );
 }

@@ -3,19 +3,16 @@
  * Pur : ni React ni Airtable.
  */
 import {
-  afficherNombre,
   detailLivraison,
   DECIMALES,
-  type Cellule,
   type CultureCalc,
   type LigneLivraison,
   type OngletCulture,
-  type Texte,
 } from "@/lib/calculs/livraisons";
+import type { Cellule } from "@/lib/calculs/cellule";
 import { nombreFr } from "@/lib/calculs/format";
-import { slugNom, type Aff, type OngletVue } from "@/components/onglets";
-
-export type { Aff, OngletVue };
+import { nombreAff, texteAff, type Aff } from "@/components/affichage";
+import { slugNom } from "@/components/onglets";
 
 export type LigneVue = {
   id: string;
@@ -40,16 +37,6 @@ export const COLONNES = [
 
 /** Clé d'URL de l'onglet « livraisons sans culture » (lien Synthèse vide ou faux). */
 export const SLUG_SANS_CULTURE = "a-verifier";
-
-export function texteAff(t: Texte, vide = "—"): Aff {
-  if (t.aVerifier) return { texte: "à vérifier", aVerifier: true };
-  return { texte: t.valeur ?? vide, aVerifier: false };
-}
-
-export function nombreAff(c: Cellule, decimales: number, unite = ""): Aff {
-  const a = afficherNombre(c, decimales, unite);
-  return { texte: a.texte, aVerifier: a.etat === "a-verifier" };
-}
 
 /** « Orge d'hiver » → « orge-d-hiver » (paramètre d'URL lisible). */
 export function slugCulture(o: OngletCulture): string {
@@ -97,11 +84,3 @@ export function ligneVue(l: LigneLivraison, culture: CultureCalc | undefined): L
     })),
   };
 }
-
-/** Somme de poids ; une valeur « à vérifier » rend la somme « à vérifier ». */
-export function sommeCellules(cs: Cellule[]): Cellule {
-  if (cs.some((c) => c.aVerifier)) return { valeur: null, aVerifier: true };
-  return { valeur: cs.reduce((a, c) => a + (c.valeur ?? 0), 0), aVerifier: false };
-}
-
-export const enTonnes = (kg: Cellule): Cellule => (kg.valeur === null ? kg : { valeur: kg.valeur / 1000, aVerifier: false });

@@ -23,8 +23,6 @@ export type Signalement = {
   creeLe?: string;
 };
 
-export const bugTrackerConfigure = () => !!process.env.BUG_TOKEN && !!process.env.BUG_BASE_ID;
-
 async function appel(chemin: string, init: RequestInit = {}): Promise<unknown> {
   const token = process.env.BUG_TOKEN;
   const base = process.env.BUG_BASE_ID;
